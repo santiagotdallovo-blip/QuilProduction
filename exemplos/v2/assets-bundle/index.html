@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Assets V2</title>
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<h1>Assets V2</h1>
+<button id="run">Rodar testes</button>
+<div id="sum">aguardando…</div>
+<div id="out"></div>
+<script type="module">
+import { soma, origem } from './mod.js';
+const out = document.getElementById('out'), sum = document.getElementById('sum');
+const results = [];
+const eq = (a, b, m) => { if (JSON.stringify(a) !== JSON.stringify(b)) throw new Error((m || 'esperado') + ': ' + JSON.stringify(a) + ' !== ' + JSON.stringify(b)); };
+async function test(name, fn) {
+  let r;
+  try { const d = await fn(); r = { name, ok: true, detail: d === undefined ? '' : String(d) }; }
+  catch (e) { r = { name, ok: false, detail: e.message || String(e) }; }
+  results.push(r);
+  const el = document.createElement('div'); el.className = 'row ' + (r.ok ? 'ok' : 'bad');
+  el.textContent = (r.ok ? '✔ ' : '✘ ') + name + (r.detail ? ' — ' + r.detail : ''); out.appendChild(el);
+}
+async function runAll() {
+  out.innerHTML = ''; results.length = 0;
+  await test('módulo ES relativo', async () => { eq(soma(2, 3), 5); return origem; });
+  await test('CSS externo do pacote aplicado', async () => { const c = getComputedStyle(document.documentElement).getPropertyValue('--do-css').trim(); eq(c, 'sim'); });
+  await test('fetch JSON do pacote (UTF-8)', async () => { const j = await (await fetch('data.json')).json(); eq(j.acento, 'ação ✓'); });
+  await test('Content-Type correto (json, wasm, js, css)', async () => {
+    const t = async (p) => (await fetch(p)).headers.get('content-type');
+    eq(await t('data.json'), 'application/json'); eq(await t('add.wasm'), 'application/wasm');
+    eq(await t('mod.js'), 'text/javascript'); eq(await t('estilo.css'), 'text/css');
+  });
+  await test('WebAssembly.instantiateStreaming(add.wasm)', async () => {
+    const { instance } = await WebAssembly.instantiateStreaming(fetch('add.wasm')); eq(instance.exports.add(40, 2), 42);
+  });
+  await test('Web Worker do pacote', async () => {
+    const w = new Worker('worker.js'); const r = await new Promise((res, rej) => { w.onmessage = (e) => res(e.data); w.onerror = (e) => rej(new Error('worker: ' + e.message)); w.postMessage(21); });
+    eq(r.dobro, 42); w.terminate(); return 'worker isolated=' + r.isolated;
+  });
+  await test('Range 100-199: 206, Content-Range e bytes exatos', async () => {
+    const r = await fetch('big.bin', { headers: { Range: 'bytes=100-199' } });
+    eq(r.status, 206); eq(r.headers.get('content-range'), 'bytes 100-199/1048576');
+    const b = new Uint8Array(await r.arrayBuffer()); eq(b.length, 100); eq(b[0], 100 & 255); eq(b[99], 199 & 255);
+  });
+  await test('Range sufixo (-16) e aberto (1048560-)', async () => {
+    const tail = new Uint8Array(await (await fetch('big.bin', { headers: { Range: 'bytes=-16' } })).arrayBuffer()); eq(tail.length, 16); eq(tail[15], 255);
+    const open = await fetch('big.bin', { headers: { Range: 'bytes=1048560-' } }); eq(open.status, 206); eq((await open.arrayBuffer()).byteLength, 16);
+  });
+  await test('Range inicial além do fim não devolve dados falsos', async () => {
+    let r = null; try { r = await fetch('big.bin', { headers: { Range: 'bytes=9999999-' } }); } catch (_) { return 'o Chromium falha o fetch (esperado)'; }
+    eq(r.status === 416 || r.status >= 400, true); return 'status ' + r.status;
+  });
+  await test('sem Range: 200 inteiro com Accept-Ranges', async () => {
+    const whole = await fetch('big.bin'); eq(whole.status, 200); eq(whole.headers.get('accept-ranges'), 'bytes'); eq((await whole.arrayBuffer()).byteLength, 1048576);
+  });
+  await test('index de pasta: /docs/ e /docs', async () => {
+    const a = await (await fetch('/docs/')).text(), b = await (await fetch('/docs')).text(); eq(a.includes('pagina docs'), true); eq(b.includes('pagina docs'), true);
+  });
+  await test('arquivo inexistente com extensão é 404', async () => { eq((await fetch('/nao-existe.js')).status, 404); });
+  await test('/_quil/ reservado; travessia por %2f não vaza', async () => {
+    eq((await fetch('/_quil/outra')).status, 404);
+    for (const p of ['/..%2fquil.json', '/..%2f..%2fdata%2fx', '/_quil/data/..%2f..%2fwww%2findex.html']) eq((await fetch(p)).status, 404, p);
+  });
+  await test('método POST no host virtual é recusado', async () => { eq((await fetch('/data.json', { method: 'POST', body: 'x' })).status, 405); });
+  await test('limite conhecido: WebView sem SharedArrayBuffer/isolamento', async () => {
+    eq(self.crossOriginIsolated, false); eq(typeof SharedArrayBuffer, 'undefined'); return 'confirmado';
+  });
+  await test('internet NEGADA: fetch externo bloqueado', async () => {
+    // Estado "perguntar": o primeiro pedido abre o diálogo do Quil. Se o usuário nega, o pedido nem sai do aparelho (403 local,
+    // sem CORS => TypeError). Com "negado" a CSP offline bloqueia antes. (no-cors devolveria uma resposta opaca em qualquer caso.)
+    let falhou = false; try { await fetch('https://example.com/'); } catch (_) { falhou = true; }
+    eq(falhou, true);
+  });
+  await test('Service Worker registra e intercepta /sw-test', async () => {
+    if (!('serviceWorker' in navigator)) throw new Error('sem serviceWorker');
+    const reg = await navigator.serviceWorker.register('sw.js'); await navigator.serviceWorker.ready;
+    for (let i = 0; i < 20 && !navigator.serviceWorker.controller; i++) await new Promise((r) => setTimeout(r, 150));
+    const t = await (await fetch('/sw-test')).text(); eq(t, 'do-service-worker'); return 'escopo ' + reg.scope;
+  });
+  const bad = results.filter((r) => !r.ok).length;
+  sum.textContent = (bad ? '✘ ' + bad + ' falha(s) de ' : '✔ todos ok: ') + results.length + ' testes';
+  window.__results = results;
+  return results;
+}
+window.runAll = runAll;
+document.getElementById('run').onclick = runAll;
+</script>
+</body>
+</html>

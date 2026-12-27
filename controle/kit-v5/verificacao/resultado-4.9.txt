@@ -1,0 +1,20 @@
+APK QuilProduction-v4.9.0-60-checkpoint-v5.apk e31938d995cd1ac5dfa5b4d87fe21a363d6b510e5b39178cbd0e848c5923854e
+OK     C01 Bundle de controle aceito
+OK     C02 Notas JSON inválidas recusadas
+OK     C03 Módulo ES incompleto recusado
+OK     C04 Relatório vazio válido aceito
+OK     C05 Relatório inválido recusado
+FALHA  R1 Saídas _meta e Y preservadas na ponte simulada
+FALHA  R2a NNAPI sem permissão sinalizado
+FALHA  R2b Versão mínima insuficiente sinalizada
+OK     C06 NNAPI com versão e permissão válidas aceito
+OK     C07 CPU sem accelerator aceita
+FALHA  R3a Modelo HTML pede imersão
+FALHA  R3b Modelo multifile pede imersão
+FALHA  R4a Ferramenta ausente recusada na pasta
+FALHA  R4b Ferramenta ausente recusada no pacote
+OK     C08 Ferramenta com módulo e handler aceita
+FALHA  R5 Esquema declara created, display e zoom
+OK     C09 Conjuntos de nomes dos dois catálogos coincidem
+CONFERIR R6  packages.confirm = 4.0.0  | models.load = 3.5.0
+RESULTADO 9 de 17 verificações passaram. Sem execução Android ou ONNX real.

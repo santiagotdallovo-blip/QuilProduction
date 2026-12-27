@@ -1,0 +1,9 @@
+{
+  "appVersion": "1.0.0",
+  "changes": ["primeira versão: lista de itens em SQLite"],
+  "pending": [],
+  "limitations": [],
+  "testsDone": [],
+  "testsNotDone": ["aparelho físico"],
+  "fixedIssues": []
+}

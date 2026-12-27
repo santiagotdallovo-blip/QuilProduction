@@ -1,0 +1,8 @@
+{
+  "id": "com.quil.assets-v2",
+  "name": "Assets V2",
+  "version": "2.0.0",
+  "description": "Pacote .quil de teste: módulos ES, Worker, WASM, Range, Service Worker.",
+  "entry": "index.html",
+  "permissions": []
+}

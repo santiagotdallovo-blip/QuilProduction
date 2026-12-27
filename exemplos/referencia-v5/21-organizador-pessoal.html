@@ -1,0 +1,512 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Organizador pessoal</title>
+<script type="quil+json">
+{
+  "id": "com.quil.referencia.organizador-pessoal",
+  "name": "Organizador pessoal",
+  "version": "1.0.0",
+  "minQuil": "4.7.0",
+  "display": "immersive",
+  "description": "Tarefas com trava por biometria/PIN, agenda do Android, contato e compartilhamento nativos, widget, notificações e sincronização pelo Google Drive.",
+  "permissions": [
+    "calendar.read",
+    "calendar.write",
+    "contacts.read",
+    "notifications",
+    "schedule",
+    "widgets",
+    "network.internet"
+  ]
+}
+</script>
+<!-- Notas desta versão para a central Feedback e Erros (e para a próxima IA que mexer no app). -->
+<script type="application/quil-dev+json">
+{
+  "appVersion": "1.0.0",
+  "changes": [
+    "primeira versão da app de referência V5"
+  ],
+  "pending": [],
+  "limitations": [
+    "Sincronizar com o Drive: Quil.google.drive é marcado no SDK como \"não verificado com o Google\"; o login pode mostrar aviso de app não verificado.",
+    "Sincronizar com o Drive: O SDK não tem função para sobrescrever um arquivo do Drive: cada sincronização envia um arquivo novo e manda o anterior para a lixeira."
+  ],
+  "testsDone": [
+    "validador da skill (scripts/validate.mjs): 0 erros e 0 avisos"
+  ],
+  "testsNotDone": [
+    "aparelho Android físico",
+    "emulador Android",
+    "biometria real",
+    "conta Google conectada",
+    "widget na tela inicial",
+    "agendamento com o app fechado"
+  ],
+  "fixedIssues": []
+}
+</script>
+<!-- Limitações conhecidas (o Quil mostra em Detalhes do app). -->
+<script type="application/quil-limitations+json">
+{
+  "schemaVersion": 1,
+  "items": [
+    {
+      "id": "google.nao-verificado",
+      "feature": "Sincronizar com o Drive",
+      "summary": "Quil.google.drive é marcado no SDK como \"não verificado com o Google\"; o login pode mostrar aviso de app não verificado.",
+      "impact": "medium",
+      "evidence": "API do Quil 4.11.0 (scripts/api.json)",
+      "kind": "account",
+      "confidence": "reported"
+    },
+    {
+      "id": "drive.sem-atualizar",
+      "feature": "Sincronizar com o Drive",
+      "summary": "O SDK não tem função para sobrescrever um arquivo do Drive: cada sincronização envia um arquivo novo e manda o anterior para a lixeira.",
+      "impact": "low",
+      "evidence": "API do Quil 4.11.0 (scripts/api.json)",
+      "kind": "sdk_gap",
+      "confidence": "reported"
+    }
+  ]
+}
+</script>
+<style>
+  :root { color-scheme: dark; --fundo: #10131b; --cartao: #171b26; --borda: #343b4f; --texto: #e6e8ef; --suave: #a3abc6; --foco: #7aa2ff;
+    --ok: #4cc38a; --falha: #ff6b6b; --recusa: #f0b84a; --info: #7aa2ff; }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  /* Tela cheia sem esconder nada: as áreas seguras entram UMA vez, aqui na raiz. */
+  body { margin: 0; min-height: 100vh; min-height: 100dvh; background: var(--fundo); color: var(--texto); font: 1rem/1.5 system-ui, sans-serif;
+    padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); }
+  main { max-width: 46rem; margin: 0 auto; }
+  h1 { font-size: 1.45rem; margin: 0; }
+  h2 { font-size: 1.1rem; margin: 0 0 8px; }
+  h3 { font-size: 1rem; margin: 12px 0 6px; }
+  .topo { display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; margin-bottom: 8px; }
+  .intro { color: var(--suave); margin: 4px 0 12px; }
+  .card { background: var(--cartao); border: 1px solid var(--borda); border-radius: 16px; padding: 14px; margin: 12px 0; }
+  .linha { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 8px 0; }
+  :focus-visible { outline: 3px solid var(--foco); outline-offset: 2px; }
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
+  button, input, select, textarea { font: inherit; min-height: 48px; border-radius: 12px; border: 1px solid var(--borda); background: #1f2433; color: inherit; padding: 0 14px; }
+  textarea { padding: 10px 14px; width: 100%; min-height: 96px; resize: vertical; }
+  input, select { max-width: 100%; }
+  input[type="checkbox"], input[type="radio"] { min-height: 24px; width: 24px; height: 24px; }
+  label.opcao { display: inline-flex; align-items: center; gap: 8px; min-height: 48px; }
+  button { cursor: pointer; min-width: 48px; }
+  button.principal { background: #2b4fb3; border-color: #3f66d6; }
+  button.perigo { border-color: var(--falha); }
+  button:disabled { opacity: .55; cursor: default; }
+  button[aria-busy="true"]::after { content: " …"; }
+  .estado { margin: 8px 0; padding: 8px 12px; border-radius: 10px; border-left: 4px solid var(--borda); color: var(--suave); white-space: pre-wrap; overflow-wrap: anywhere; }
+  .estado:empty { display: none; }
+  .estado[data-tipo="carregando"] { border-color: var(--info); color: var(--texto); }
+  .estado[data-tipo="ok"] { border-color: var(--ok); color: var(--texto); }
+  .estado[data-tipo="vazio"] { border-color: var(--borda); }
+  .estado[data-tipo="recusa"] { border-color: var(--recusa); color: var(--texto); }
+  .estado[data-tipo="falha"] { border-color: var(--falha); color: var(--texto); }
+  .estado[data-tipo="info"] { border-color: var(--info); }
+  .aviso { background: #3a2c12; border: 1px solid var(--recusa); border-radius: 12px; padding: 10px 12px; }
+  ul.itens { list-style: none; padding: 0; margin: 8px 0; }
+  ul.itens li { padding: 8px 10px; border-bottom: 1px solid var(--borda); overflow-wrap: anywhere; }
+  ul.itens li.vazio { color: var(--suave); font-style: italic; }
+  ul.itens li button { margin: 4px 4px 0 0; }
+  pre { background: #0b0e14; border: 1px solid var(--borda); border-radius: 10px; padding: 10px; overflow: auto; max-height: 18rem; white-space: pre-wrap; overflow-wrap: anywhere; font: .85rem/1.4 ui-monospace, monospace; }
+  pre:empty { display: none; }
+  .neg { border-color: var(--recusa); }
+  .lacunas li { color: var(--suave); }
+  code { font: .9em ui-monospace, monospace; }
+  canvas { max-width: 100%; border-radius: 10px; background: #0b0e14; }
+  .medidor { height: 12px; background: #0b0e14; border-radius: 6px; overflow: hidden; border: 1px solid var(--borda); }
+  .medidor > span { display: block; height: 100%; background: var(--info); width: 0; }
+</style>
+</head>
+<body>
+<main>
+<header class="topo"><h1>Organizador pessoal</h1><button id="feedback" type="button">Enviar feedback</button></header>
+<p id="aviso-quil" class="aviso" role="alert" hidden></p>
+<p class="intro">Organizador com dados fictícios iniciais. As tarefas ficam num banco cifrado no aparelho e só aparecem depois de destravar com a trava do Android. A agenda é a do próprio Android (sincroniza com a conta do aparelho); a cópia das tarefas pode ir para o seu Google Drive, num arquivo criado por este app (escopo mínimo <code>drive.file</code>).</p>
+<section class="card" aria-labelledby="trava-t">
+  <h2 id="trava-t">1. Trava</h2>
+  <div class="linha">
+    <button id="destravar" class="principal" type="button">Destravar com a trava do Android</button>
+    <button id="travar" type="button">Travar de novo</button>
+  </div>
+  <p id="trava-estado" class="estado" role="status" data-tipo="recusa">Travado: as tarefas não aparecem.</p>
+</section>
+<section class="card" aria-labelledby="tar-t">
+  <h2 id="tar-t">2. Tarefas</h2>
+  <div class="linha">
+    <label for="tar-titulo">Nova tarefa</label><input id="tar-titulo" value="Revisar orçamento fictício">
+    <label for="tar-quando">Quando</label><input id="tar-quando" type="datetime-local">
+    <button id="tar-add" class="principal" type="button">Adicionar</button>
+    <button id="tar-contato" type="button">Ligar a um contato</button>
+  </div>
+  <p id="tar-estado" class="estado" role="status"></p>
+  <ul id="tar-lista" class="itens"></ul>
+</section>
+<section class="card" aria-labelledby="ag-t">
+  <h2 id="ag-t">3. Agenda do Android</h2>
+  <div class="linha">
+    <label for="ag-cal">Calendário</label><select id="ag-cal"></select>
+    <button id="ag-carregar" type="button">Ver próximos 7 dias</button>
+    <button id="ag-editor" type="button">Novo compromisso (editor do Android)</button>
+  </div>
+  <p id="ag-estado" class="estado" role="status"></p>
+  <ul id="ag-lista" class="itens"></ul>
+</section>
+<section class="card" aria-labelledby="av-t">
+  <h2 id="av-t">4. Widget e avisos</h2>
+  <div class="linha">
+    <button id="wd-atualizar" type="button">Atualizar widget</button>
+    <button id="wd-fixar" type="button">Fixar widget</button>
+    <button id="nt-atrasadas" type="button">Avisar atrasadas agora</button>
+    <button id="nt-diario" type="button">Resumo diário (agendado)</button>
+  </div>
+  <p id="av-estado" class="estado" role="status"></p>
+</section>
+<section class="card" aria-labelledby="sy-t">
+  <h2 id="sy-t">5. Sincronização (Google Drive)</h2>
+  <label class="opcao"><input id="sy-ok" type="checkbox"> Entendo que a cópia das tarefas vai para o meu Google Drive</label>
+  <div class="linha">
+    <button id="sy-conectar" type="button">Conectar conta Google</button>
+    <button id="sy-agora" class="principal" type="button">Sincronizar agora</button>
+    <button id="sy-sair" type="button">Desconectar</button>
+  </div>
+  <p id="sy-estado" class="estado" role="status"></p>
+</section>
+<section class="card neg" aria-labelledby="neg-t">
+  <h2 id="neg-t">Caso negativo</h2>
+  <p>Alterar um compromisso com um id que não existe (<code>999999999</code>).</p>
+  <p><strong>Resultado esperado:</strong> nada é alterado: <code>updated = 0</code> (ou recusa <code>not_found</code>/<code>bad_args</code>).</p>
+  <button id="neg-rodar" type="button">Executar caso negativo</button>
+  <p id="neg-saida" class="estado" role="status"></p>
+</section>
+<section class="card lacunas" aria-labelledby="lac-t"><h2 id="lac-t">Limitações declaradas</h2><ul class="itens"><li><strong>Sincronizar com o Drive</strong> — Quil.google.drive é marcado no SDK como "não verificado com o Google"; o login pode mostrar aviso de app não verificado.</li><li><strong>Sincronizar com o Drive</strong> — O SDK não tem função para sobrescrever um arquivo do Drive: cada sincronização envia um arquivo novo e manda o anterior para a lixeira.</li></ul></section>
+</main>
+<script>
+// Base comum das apps de referência V5 (igual em todas): estados visíveis, erros com e.code e e.message,
+// aviso fora do Quil, botão de feedback, caso negativo executável e navegação por teclado/controle (setas).
+window.UI = (function () {
+  'use strict';
+  const $ = (id) => document.getElementById(id);
+  const temQuil = typeof window.Quil === 'object' && window.Quil !== null;
+
+  /** Mostra um estado visível: carregando | vazio | recusa | falha | ok | info. */
+  function status(id, tipo, texto) {
+    const el = $(id);
+    if (!el) return;
+    el.dataset.tipo = tipo;
+    el.textContent = texto;
+  }
+  /** Sempre "código: mensagem", para quem lê o erro saber o que aconteceu. */
+  function erroTexto(e) {
+    if (!e) return 'erro: desconhecido';
+    return (e.code || e.name || 'erro') + ': ' + (e.message || String(e));
+  }
+  const RECUSAS = ['permission_denied', 'android_permission_denied', 'android_special_permission_needed', 'not_allowed', 'auth_failed', 'trusted_mode_off'];
+  const ENTRADA = ['not_found', 'bad_args', 'bad_path', 'bad_type'];
+  function tipoDoErro(e) {
+    if (e && e.code === 'cancelled') return 'info';
+    // entrada que não existe ou não serve (arquivo, modelo, argumento): o usuário corrige; não é defeito do app
+    if (e && ENTRADA.includes(e.code)) return 'entrada';
+    return e && RECUSAS.includes(e.code) ? 'recusa' : 'falha';
+  }
+  /** Falha tratada: estado na tela + registro na central Feedback e Erros (menos cancelamento e recusa). */
+  function falha(id, e, onde) {
+    const tipo = tipoDoErro(e);
+    const dica = tipo === 'recusa' ? ' — permita em Detalhes do app, no Quil, e toque de novo.'
+      : tipo === 'info' ? ' — nada foi alterado.' : tipo === 'entrada' ? ' — confira o que foi informado; nada foi alterado.' : ' — toque de novo para tentar outra vez.';
+    status(id, tipo === 'entrada' ? 'recusa' : tipo, (tipo === 'recusa' ? 'Recusado: ' : tipo === 'info' ? 'Cancelado: ' : tipo === 'entrada' ? 'Não deu: ' : 'Falhou: ') + erroTexto(e) + dica);
+    if (temQuil && Quil.errors && tipo === 'falha') Quil.errors.report(e, { code: onde || 'app' }).catch(() => {});
+    return tipo;
+  }
+  /** Liga um botão a uma ação assíncrona; desativa enquanto roda (evita toque duplo). */
+  function liga(id, fn) {
+    const b = $(id);
+    if (!b) return;
+    b.addEventListener('click', async () => {
+      if (b.disabled) return;
+      b.disabled = true;
+      b.setAttribute('aria-busy', 'true');
+      try { await fn(); } catch (e) { console.error(e); } finally { b.disabled = false; b.removeAttribute('aria-busy'); }
+    });
+  }
+  /** Preenche uma lista; sem itens mostra o estado vazio. fmt(item, li) pode devolver texto ou montar o li. */
+  function lista(id, itens, vazio, fmt) {
+    const ul = $(id);
+    if (!ul) return;
+    ul.textContent = '';
+    if (!itens || !itens.length) {
+      const li = document.createElement('li');
+      li.className = 'vazio';
+      li.textContent = vazio;
+      ul.appendChild(li);
+      return;
+    }
+    for (const it of itens) {
+      const li = document.createElement('li');
+      const r = fmt ? fmt(it, li) : String(it);
+      if (typeof r === 'string') li.textContent = r;
+      ul.appendChild(li);
+    }
+  }
+  /** Botão auxiliar dentro de listas. */
+  function botao(texto, fn, classe) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = texto;
+    if (classe) b.className = classe;
+    b.addEventListener('click', async () => { b.disabled = true; try { await fn(); } finally { b.disabled = false; } });
+    return b;
+  }
+  /**
+   * Caso negativo: fn deve REJEITAR com um dos códigos esperados (ou devolver {passou, obtido}).
+   * O resultado obtido aparece ao lado do esperado.
+   */
+  function negativo(codigos, fn) {
+    liga('neg-rodar', async () => {
+      status('neg-saida', 'carregando', 'Executando o caso negativo…');
+      try {
+        const r = await fn();
+        if (r && typeof r.passou === 'boolean') status('neg-saida', r.passou ? 'ok' : 'falha', (r.passou ? 'CONFERE — ' : 'DIVERGENTE — ') + 'obtido: ' + r.obtido);
+        else status('neg-saida', 'falha', 'DIVERGENTE — a chamada deveria falhar, mas resolveu: ' + JSON.stringify(r));
+      } catch (e) {
+        const confere = !codigos.length || codigos.includes(e.code);
+        status('neg-saida', confere ? 'ok' : 'falha', (confere ? 'CONFERE — recusou como esperado. ' : 'DIVERGENTE — recusou com outro código. ') + 'Obtido: ' + erroTexto(e));
+      }
+    });
+  }
+  /** Lê o manifesto embutido (para comparar minQuil com a versão do Quil). */
+  function manifesto() {
+    try { return JSON.parse(document.querySelector('script[type="quil+json"]').textContent); } catch (e) { return {}; }
+  }
+  function versaoMenor(a, b) {
+    const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number);
+    for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) < (y[i] || 0); }
+    return false;
+  }
+  // Setas (teclado, controle remoto de TV e D-pad de controle) movem o foco entre os controles da página.
+  function focaveis() {
+    return [...document.querySelectorAll('button, input, select, textarea, a[href], [tabindex="0"]')]
+      .filter((el) => !el.disabled && !el.hidden && el.offsetParent !== null);
+  }
+  document.addEventListener('keydown', (ev) => {
+    if (!['ArrowDown', 'ArrowUp'].includes(ev.key)) return;
+    const alvo = document.activeElement;
+    if (alvo && (alvo.tagName === 'TEXTAREA' || alvo.tagName === 'SELECT' || (alvo.tagName === 'INPUT' && alvo.type !== 'checkbox' && alvo.type !== 'radio'))) return;
+    const lista2 = focaveis();
+    if (!lista2.length) return;
+    const i = lista2.indexOf(alvo);
+    const prox = ev.key === 'ArrowDown' ? lista2[Math.min(lista2.length - 1, i + 1)] : lista2[Math.max(0, i - 1)];
+    if (prox) { prox.focus(); ev.preventDefault(); }
+  });
+  function iniciar() {
+    const aviso = $('aviso-quil');
+    const fb = $('feedback');
+    if (!temQuil) {
+      // Fora do Quil (navegador comum): explica e desativa o que depende do Quil; os botões data-livre continuam.
+      aviso.hidden = false;
+      aviso.textContent = 'Este app foi feito para o Quil Production. Fora dele (navegador comum) as funções do Quil não existem: '
+        + 'importe o arquivo no Quil para usar. Os botões que dependem do Quil ficam desativados.';
+      document.querySelectorAll('button:not([data-livre])').forEach((b) => { b.disabled = true; });
+      if (fb) fb.hidden = true;
+      return false;
+    }
+    const m = manifesto();
+    if (m.minQuil && Quil.version && versaoMenor(Quil.version, m.minQuil)) {
+      aviso.hidden = false;
+      aviso.textContent = 'Este app pede o Quil ' + m.minQuil + ' ou mais novo; este é o ' + Quil.version + '. Atualize o Quil: algumas funções vão falhar.';
+    }
+    if (fb) {
+      if (!Quil.feedback) fb.hidden = true;
+      else fb.addEventListener('click', () => Quil.feedback.open({ screen: document.title }).catch((e) => { aviso.hidden = false; falha('aviso-quil', e, 'feedback'); }));
+    }
+    return true;
+  }
+  return { $, temQuil, status, erroTexto, falha, liga, lista, botao, negativo, iniciar };
+})();
+</script>
+<script>
+(function () {
+  'use strict';
+  const { $, status, falha, liga, lista, botao, negativo } = UI;
+  if (!UI.iniciar()) return;
+
+  const NOME_SYNC = 'organizador-tarefas.json';
+  let db = null, destravado = false, tarefas = [], contatoPendente = null;
+  const agora = () => Date.now();
+  const fmt = (t) => (t ? new Date(t).toLocaleString([], { dateStyle: 'short', timeStyle: 'short' }) : 'sem data');
+  const uid = () => Array.from(crypto.getRandomValues(new Uint8Array(8)), (b) => b.toString(16).padStart(2, '0')).join('');
+
+  async function banco() {
+    if (db) return db;
+    db = await Quil.sql.open('organizador', { encrypted: true });
+    await db.exec('CREATE TABLE IF NOT EXISTS tarefas (id TEXT PRIMARY KEY, titulo TEXT, quando INTEGER, feita INTEGER DEFAULT 0, contato TEXT, evento TEXT, apagada INTEGER DEFAULT 0, alterada INTEGER)');
+    const n = await db.get('SELECT count(*) AS n FROM tarefas');
+    if (!n.n) { // dados fictícios iniciais
+      const d = 86400000;
+      for (const [t, q] of [['Pagar conta de luz (fictícia)', agora() - d / 2], ['Levar o carro à revisão', agora() + 2 * d], ['Comprar presente para a Ana (personagem fictícia)', agora() + 5 * d]])
+        await db.exec('INSERT INTO tarefas (id, titulo, quando, alterada) VALUES (?,?,?,?)', [uid(), t, Math.round(q), agora()]);
+    }
+    return db;
+  }
+  async function carregar() {
+    tarefas = await (await banco()).query('SELECT * FROM tarefas WHERE apagada = 0 ORDER BY feita, quando');
+    desenhar();
+  }
+  function desenhar() {
+    if (!destravado) { lista('tar-lista', [], 'Destrave para ver as tarefas.'); return; }
+    lista('tar-lista', tarefas, 'Nenhuma tarefa. Adicione uma acima.', (t, li) => {
+      const atrasada = !t.feita && t.quando && t.quando < agora();
+      li.textContent = (t.feita ? '✓ ' : atrasada ? '⚠ ' : '') + t.titulo + ' · ' + fmt(t.quando) + (t.contato ? ' · contato: ' + t.contato : '') + (t.evento ? ' · na agenda' : '') + ' ';
+      li.appendChild(botao(t.feita ? 'Reabrir' : 'Concluir', () => alterar(t.id, { feita: t.feita ? 0 : 1 })));
+      if (!t.evento && t.quando) li.appendChild(botao('Pôr na agenda', () => paraAgenda(t)));
+      li.appendChild(botao('Compartilhar', async () => { try { await Quil.share.text('Tarefa: ' + t.titulo + ' (' + fmt(t.quando) + ')'); } catch (e) { falha('tar-estado', e, 'compartilhar'); } }));
+      li.appendChild(botao('Apagar', () => alterar(t.id, { apagada: 1 }), 'perigo'));
+    });
+  }
+  async function alterar(id, campos) {
+    try {
+      const chaves = Object.keys(campos);
+      await (await banco()).exec('UPDATE tarefas SET ' + chaves.map((k) => k + ' = ?').join(', ') + ', alterada = ? WHERE id = ?', chaves.map((k) => campos[k]).concat([agora(), id]));
+      await carregar(); widget().catch(() => {});
+    } catch (e) { falha('tar-estado', e, 'alterar'); }
+  }
+
+  // ------------------------------------------------------------------ trava
+  liga('destravar', async () => {
+    try {
+      const a = await Quil.auth.available();
+      if (!a.deviceSecure) { status('trava-estado', 'recusa', 'O aparelho não tem PIN, padrão, senha ou biometria: configure a trava de tela do Android para proteger as tarefas.'); return; }
+      const ok = await Quil.auth.confirm({ title: 'Organizador pessoal', subtitle: 'Confirme para ver as tarefas' });
+      if (!ok) { status('trava-estado', 'recusa', 'Confirmação não concluída: continua travado.'); return; }
+      destravado = true; await carregar();
+      status('trava-estado', 'ok', 'Destravado' + (a.biometric ? ' (biometria disponível)' : '') + '. Trava de novo ao sair do app.');
+    } catch (e) { falha('trava-estado', e, 'auth'); }
+  });
+  function travar() { destravado = false; tarefas = []; desenhar(); status('trava-estado', 'recusa', 'Travado: as tarefas não aparecem.'); }
+  liga('travar', async () => travar());
+  document.addEventListener('visibilitychange', () => { if (document.hidden && destravado) travar(); });
+
+  // ------------------------------------------------------------------ tarefas e contato
+  liga('tar-contato', async () => {
+    try { const c = await Quil.contacts.pick('phone'); contatoPendente = c.name; status('tar-estado', 'ok', 'A próxima tarefa vai ligada a ' + c.name + '.'); }
+    catch (e) { falha('tar-estado', e, 'contato'); }
+  });
+  liga('tar-add', async () => {
+    if (!destravado) { status('tar-estado', 'recusa', 'Destrave primeiro.'); return; }
+    const titulo = $('tar-titulo').value.trim();
+    if (!titulo) { status('tar-estado', 'vazio', 'Escreva o título da tarefa.'); return; }
+    const q = $('tar-quando').value ? new Date($('tar-quando').value).getTime() : null;
+    try {
+      await (await banco()).exec('INSERT INTO tarefas (id, titulo, quando, contato, alterada) VALUES (?,?,?,?,?)', [uid(), titulo.slice(0, 200), q, contatoPendente, agora()]);
+      contatoPendente = null; $('tar-titulo').value = '';
+      await carregar(); widget().catch(() => {});
+      status('tar-estado', 'ok', 'Tarefa adicionada.');
+    } catch (e) { falha('tar-estado', e, 'adicionar'); }
+  });
+
+  // ------------------------------------------------------------------ agenda
+  liga('ag-carregar', async () => {
+    try {
+      const cals = (await Quil.calendar.list()).filter((c) => c.writable);
+      const sel = $('ag-cal'); const atual = sel.value; sel.textContent = '';
+      for (const c of cals) { const o = document.createElement('option'); o.value = c.id; o.textContent = c.name + (c.account ? ' (' + c.account + ')' : ''); sel.appendChild(o); }
+      if (atual) sel.value = atual; else { const p = cals.find((c) => c.primary); if (p) sel.value = p.id; }
+      const ev = await Quil.calendar.events({ from: agora(), to: agora() + 7 * 86400000, limit: 50 });
+      lista('ag-lista', ev, 'Nenhum compromisso nos próximos 7 dias.', (e) => fmt(e.start) + ' · ' + e.title + (e.location ? ' · ' + e.location : ''));
+      status('ag-estado', 'ok', cals.length + ' calendário(s) com escrita · ' + ev.length + ' compromisso(s).');
+    } catch (e) { falha('ag-estado', e, 'agenda'); }
+  });
+  async function paraAgenda(t) {
+    try {
+      const calendarId = $('ag-cal').value || undefined;
+      const r = await Quil.calendar.create({ title: t.titulo, start: t.quando, end: t.quando + 3600000, calendarId, reminderMinutes: 30, description: 'Criado pelo Organizador pessoal' });
+      await alterar(t.id, { evento: r.id });
+      status('ag-estado', 'ok', 'Compromisso criado na agenda (lembrete 30 min antes).');
+    } catch (e) { falha('ag-estado', e, 'criar-evento'); }
+  }
+  liga('ag-editor', async () => { try { await Quil.calendar.openEditor({ title: 'Compromisso fictício', start: agora() + 86400000 }); } catch (e) { falha('ag-estado', e, 'editor'); } });
+
+  // ------------------------------------------------------------------ widget e avisos
+  async function widget() {
+    const abertas = (await (await banco()).query('SELECT titulo, quando FROM tarefas WHERE apagada = 0 AND feita = 0 ORDER BY quando LIMIT 3'));
+    const total = await (await banco()).get('SELECT count(*) AS n, sum(feita) AS f FROM tarefas WHERE apagada = 0');
+    // o widget mostra só títulos curtos; quem quiser privacidade total pode limpar o widget
+    const r = await Quil.widgets.update({ title: 'Organizador', lines: abertas.map((t) => '• ' + t.titulo.slice(0, 28)), progress: total.n ? Math.round(((total.f || 0) / total.n) * 100) : 0, action: 'Nova tarefa' });
+    return r;
+  }
+  liga('wd-atualizar', async () => { try { const r = await widget(); status('av-estado', r.widgets ? 'ok' : 'vazio', r.widgets ? 'Widget atualizado.' : 'Conteúdo pronto; fixe o widget na tela inicial para vê-lo.'); } catch (e) { falha('av-estado', e, 'widget'); } });
+  liga('wd-fixar', async () => { try { const r = await Quil.widgets.pin(); status('av-estado', r.requested ? 'ok' : 'info', r.requested ? 'Confirme no Android.' : 'O launcher não aceita fixar.'); } catch (e) { falha('av-estado', e, 'pin'); } });
+  Quil.app.onLaunch((acao) => { if (acao === 'Nova tarefa') { $('tar-titulo').focus(); status('tar-estado', 'info', 'Aberto pelo widget: destrave e escreva a tarefa.'); } }).catch(() => {});
+  liga('nt-atrasadas', async () => {
+    try {
+      const n = await (await banco()).get('SELECT count(*) AS n FROM tarefas WHERE apagada = 0 AND feita = 0 AND quando < ?', [agora()]);
+      if (!n.n) { status('av-estado', 'vazio', 'Nenhuma tarefa atrasada.'); return; }
+      // a notificação não mostra o conteúdo das tarefas (fica na tela de bloqueio)
+      await Quil.notifications.show({ title: 'Organizador', body: n.n + ' tarefa(s) atrasada(s). Abra o app para ver.', tag: 'atrasadas' });
+      status('av-estado', 'ok', 'Aviso enviado (sem o conteúdo das tarefas).');
+    } catch (e) { falha('av-estado', e, 'notificar'); }
+  });
+  liga('nt-diario', async () => {
+    try {
+      const amanha8 = new Date(); amanha8.setDate(amanha8.getDate() + 1); amanha8.setHours(8, 0, 0, 0);
+      const r = await Quil.scheduler.set('resumo-diario', { at: amanha8, repeat: 86400000, notification: { title: 'Organizador', body: 'Bom dia! Confira as tarefas de hoje.' } });
+      status('av-estado', 'ok', 'Resumo diário agendado a partir de ' + fmt(r.at) + ' (horário aproximado).');
+    } catch (e) {
+      if (e.code === 'permission_not_permanent') status('av-estado', 'recusa', 'permission_not_permanent: deixe "schedule" e "notifications" como "Permitir sempre" em Detalhes do app.');
+      else falha('av-estado', e, 'agendar');
+    }
+  });
+
+  // ------------------------------------------------------------------ sincronização (última alteração vence, por tarefa)
+  let conta = null;
+  async function contaAtual() { const l = await Quil.accounts.list(); conta = l.find((c) => c.provider === 'google') || null; return conta; }
+  liga('sy-conectar', async () => {
+    if (!$('sy-ok').checked) { status('sy-estado', 'recusa', 'Marque a caixa de consentimento antes de conectar.'); return; }
+    try { conta = await Quil.accounts.connect({ provider: 'google', scopes: ['drive.file'] }); status('sy-estado', 'ok', 'Conectado como ' + (conta.email || conta.name || 'conta Google') + '.'); }
+    catch (e) { falha('sy-estado', e, 'conectar'); }
+  });
+  liga('sy-agora', async () => {
+    if (!destravado) { status('sy-estado', 'recusa', 'Destrave primeiro.'); return; }
+    if (!$('sy-ok').checked) { status('sy-estado', 'recusa', 'Marque a caixa de consentimento.'); return; }
+    status('sy-estado', 'carregando', 'Sincronizando…');
+    try {
+      if (!conta && !(await contaAtual())) { status('sy-estado', 'vazio', 'Conecte a conta Google primeiro.'); return; }
+      const d = await banco();
+      const locais = await d.query('SELECT * FROM tarefas');
+      const achados = await Quil.google.drive.list(conta, { q: "name = '" + NOME_SYNC + "' and trashed = false", orderBy: 'modifiedTime desc', pageSize: 5 });
+      let remotas = [];
+      if (achados.files.length) remotas = JSON.parse(new TextDecoder().decode(await Quil.google.drive.download(conta, achados.files[0].id))).tarefas || [];
+      const mapa = new Map(locais.map((t) => [t.id, t]));
+      let vindas = 0;
+      for (const r of remotas) { const l = mapa.get(r.id); if (!l || (r.alterada || 0) > (l.alterada || 0)) { mapa.set(r.id, r); vindas++; } }
+      for (const t of mapa.values()) await d.exec('INSERT OR REPLACE INTO tarefas (id, titulo, quando, feita, contato, evento, apagada, alterada) VALUES (?,?,?,?,?,?,?,?)', [t.id, t.titulo, t.quando, t.feita, t.contato, t.evento, t.apagada, t.alterada]);
+      const novo = await Quil.google.drive.upload(conta, NOME_SYNC, JSON.stringify({ versao: 1, em: agora(), tarefas: [...mapa.values()] }), { mimeType: 'application/json' });
+      for (const f of achados.files) if (f.id !== novo.id) await Quil.google.drive.trash(conta, f.id).catch(() => {});
+      await carregar();
+      status('sy-estado', 'ok', 'Sincronizado: ' + vindas + ' tarefa(s) vieram do Drive, ' + mapa.size + ' no total. (Tarefas apagadas também sincronizam, como marcadas.)');
+    } catch (e) { falha('sy-estado', e, 'sincronizar'); }
+  });
+  liga('sy-sair', async () => {
+    try { if (!conta && !(await contaAtual())) { status('sy-estado', 'vazio', 'Nenhuma conta conectada.'); return; } const r = await Quil.accounts.disconnect(conta); conta = null; status('sy-estado', 'ok', 'Desconectado' + (r.revokedAtProvider ? ' e acesso revogado no Google' : '') + '.'); }
+    catch (e) { falha('sy-estado', e, 'desconectar'); }
+  });
+
+  negativo([], async () => {
+    try { const r = await Quil.calendar.update('999999999', { title: 'não deveria existir' }); return { passou: r.updated === 0, obtido: 'updated = ' + r.updated }; }
+    catch (e) { return { passou: ['not_found', 'bad_args'].includes(e.code), obtido: UI.erroTexto(e) }; }
+  });
+
+  desenhar();
+  banco().catch((e) => falha('tar-estado', e, 'banco'));
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>IPC Teste</title>
+<script type="quil+json">{"id":"com.quil.teste.ipc-teste","name":"IPC Teste","version":"1.0.0","description":"Envia ao app IPC Eco e confere a resposta (teste do Quil.ipc).","permissions":["ipc"]}</script>
+<style>:root{color-scheme:dark}body{background:#10131b;color:#e6e8ef;font:16px system-ui;padding:16px}button{font:inherit;min-height:48px;padding:0 16px}</style></head>
+<body><h1>IPC Teste</h1><button id="go">Enviar</button><p id="s">—</p>
+<script>
+(function () {
+  var s = document.getElementById('s');
+  async function rodar() {
+    if (!window.Quil) { s.textContent = 'Abra no Quil.'; return; }
+    var chegou = new Promise(function (resolve) { Quil.ipc.listen(resolve).catch(function (e) { if (e.code !== 'busy') s.textContent = e.message; }); setTimeout(function () { resolve(null); }, 5000); });
+    try {
+      var pares = await Quil.ipc.peers();
+      var n = await Quil.ipc.send('com.quil.teste.ipc-eco', { oi: 42 });
+      var r = await chegou;
+      s.textContent = 'pares: ' + pares.map(function (p) { return p.name; }).join(',') + ' | entregues: ' + n + ' | resposta: ' + (r ? r.from.manifestId + ' ' + JSON.stringify(r.data) : 'nenhuma');
+    } catch (e) { s.textContent = e.code + ' ' + e.message; }
+  }
+  document.getElementById('go').onclick = rodar;
+})();
+</script></body></html>

@@ -1,0 +1,258 @@
+QUIL PRODUCTION    /    PARECER DE ENGENHARIA    /    18 DE DEZEMBRO DE 2026
+4.9.0 (60) → 4.11.0 (62)                                    V5 + V5.1
+
+DECISÃO
+
+Manter o build 62 como base de integração. Recusar o aceite como V5 final.
+A distribuição tem progresso verificável em ferramentas entre apps e na
+qualidade do SDK. A maior parte do peso continua nos mesmos binários. A
+diferença para o plano é de escopo, comportamento e comprovação em Android.
+
+A própria identificação continua em 4.11.0, código 62. As cinco novidades
+anunciadas em assets/novidades.json tratam do Nexus. Essa concentração é
+coerente com os arquivos alterados. Não recebi a 4.10 para separar os dois
+ciclos. O catálogo atribui models.timing à 4.10 e nexus à 4.11.
+
+1    O QUE A BALANÇA MOSTRA
+
+Build             Bytes do APK    Variação diante do anterior da tabela
+4.8.0  59          412.025.191    registro da auditoria anterior no kit
+4.9.0  60          412.082.227    +57.036
+4.11.0 62          412.252.378    +170.151  (+0,04129%)
+
+A 4.8 aparece apenas como contexto histórico. Recalculei diretamente as
+duas últimas. Em MB decimais inteiros, todas aparecem como 412 MB. De 4.8 a
+4.11, a variação acumulada foi de 227.187 bytes. Estes valores medem o APK
+distribuído. Instalação, caches, modelos e ambientes baixados têm custo à parte.
+
+De onde vieram os 170.151 bytes do salto 60 → 62, após compressão
+
+  +122.233    classes4.dex, código Android compilado e suas tabelas
+   +40.196    assets/skill, inclusive documentação, scripts e testes
+    +3.568    dois executores de ferramentas do Nexus
+    +2.683    módulos do SDK JS e arquivo principal
+    +1.471    catálogo, recursos, perfis, manifesto, bibliotecas e estrutura
+  +170.151    soma reconciliada contra o tamanho físico
+
+Somando o conteúdo descomprimido, o acréscimo é de 456.066 bytes. O DEX
+alterado cresce 329.096 bytes antes da compressão. Nenhuma dessas medidas
+equivale ao número de linhas-fonte ou ao esforço de desenvolvimento.
+
+A parte estável do build 62
+
+  330.874.946 bytes    lib/
+   56.502.690 bytes    assets/linux/
+    8.005.964 bytes    assets/runtimes/
+  395.383.600 bytes    soma de três grupos sem sobreposição, 95,91% do APK
+
+Os dois últimos grupos são idênticos. Em lib/ há 268 entradas em cada
+edição. Dessas, 222 são idênticas. Nas demais 46, substituí em memória só
+a seção ELF .note.gnu.build-id de uma cópia para comparação. Cada par então
+ficou idêntico byte por byte, inclusive .text. O efeito líquido na compressão
+de lib/ é de 12 bytes. Nenhum executável nativo novo nesse diretório.
+Mudanças no DEX e nos scripts podem ampliar muito o uso dos motores existentes.
+
+Arquivos no APK passaram de 931 para 934. Por conteúdo, 872 iguais, 59
+alterados, três acrescentados, nenhum removido. Os três novos caminhos são
+assets/nexus/tool-host.mjs, assets/nexus/tool-host.py e assets/sdk/35-nexus.js.
+A planilha de entradas inclui uma linha extra para a estrutura do contêiner.
+
+2    IDENTIDADE E COMPATIBILIDADE
+
+Pacote com.santiovox.quilproduction. minSdk 26, targetSdk e compileSdk 36.
+Na comparação do manifesto Android decodificado, só versionName e versionCode
+mudaram. Permanecem 51 declarações uses-permission. A permissão nexus é do
+Quil. Pode haver novos usos de permissões existentes sem alterar o manifesto.
+
+Verifiquei CRC das entradas, assinatura APK v2 RSA/SHA-512, digest do conteúdo
+protegido, igualdade do certificado e hashes internos do ZIP da skill e api.json.
+Certificado SHA-256 em ambos
+079b29b9170800ce6a44221dc7a6f613fb31c610419d74cd99da66e8310c5dea
+
+Arquivos utilizados e respectivos SHA-256
+QuilProduction-v4.9.0-60-checkpoint-v5.apk
+e31938d995cd1ac5dfa5b4d87fe21a363d6b510e5b39178cbd0e848c5923854e
+QuilProduction-v4.11.0-62-checkpoint-v5.apk
+4b2c38507f923cd4673f5c9044cae470272ee77f0e6f0427b2e12f6fcba63c35
+
+As quatro pastas ABI continuam com 106 entradas arm64-v8a, 104 x86_64,
+29 armeabi-v7a e 29 x86. Dos 260 ELF em lib/, todos os 202 ELF64 têm
+alinhamento mínimo PT_LOAD de 16 KiB. Os dois libquilprootloader32.so
+dentro das pastas de 64 bits são ELF32. Os outros oito arquivos de lib/
+têm conteúdo ZIP ou texto. Esse levantamento não certifica instalação,
+carga de bibliotecas em páginas de 16 KiB nem migração de dados. A identidade
+é compatível com a continuidade da atualização, que precisa ser testada.
+
+3    PROGRESSO CONCRETO
+
+Indicador                                        4.9        4.11
+Funções públicas no catálogo                      434         445
+Espaços de nomes                                   95          96
+Métodos da ponte                                  329         339
+Permissões internas                                44          45
+Entradas no ZIP da skill                           69          75
+Exemplos HTML                                       7           9
+Verificações locais do kit                       9/17       17/17
+Testes próprios da skill                        35/35       45/46
+Avisos do validador sobre os exemplos               15          21
+
+A comparação dos catálogos não encontrou remoção de função, método,
+namespace ou permissão. As 445 funções apareceram na montagem local do
+SDK em JavaScript. Isso atesta nomes expostos. O teste não chama todos os
+métodos Android nem verifica paridade semântica.
+
+Quil.models.timing permite consultar a duração sem tomar o nome de uma
+saída ONNX chamada _meta. Os dez outros acréscimos públicos são do Nexus.
+Todos os dez novos métodos da ponte também são do Nexus.
+
+  Quil.nexus.list, inspect, choose, invoke, cancel, bindings, unbind,
+  history, watch e exports
+
+O DEX contém NexusBroker, NexusStore, AndroidToolRunner, NexusScreenKt,
+ToolChoiceDialogKt e a referência nexus_catalog. O contrato quil.exports.json
+ou bloco inerte em HTML descreve entrada, saída, custo, efeitos e permissões.
+A ideia é reutilizar uma função de um app sem abrir a interface dele. O
+exemplo de leitura recebe uma imagem emprestada e devolve o texto ao consumidor.
+
+Executei os dois hosts extraídos no computador. O host Node carregou a função
+real do exemplo nexus-leitor.html e devolveu o texto e a confiança do OCR
+simulado. O host Python processou uma soma e devolveu 10. Ambos enviaram
+progresso e resultado. Isso confirma que os scripts fazem trabalho real.
+OCR, ponte nativa, isolamento e ciclo de vida Android ficaram fora do teste.
+
+O guia references/modules/nexus.md descreve catálogo consultável pelo agente
+interno. Para uma IA externa, a exportação opcional inclui uma cópia com
+revisão. Ela envelhece após instalar ou atualizar provedores. Com dois
+provedores ativos a escolha é do usuário, sem preferência marcada. A meta
+F01 também pedia recomendação explicável pela IA. Falta demonstrá-la usando
+compatibilidade, qualidade medida, falhas, custo, latência e privacidade.
+
+Permanecem limites expressos para ferramentas Nexus. Node e Python nativos
+exigem 64 bits, js usa Node, wasm e shell são aceitos no contrato mas não
+executados. Não há publicação dessas ferramentas por MCP nem preservação do
+estado Nexus em .quilbackup. Isso não exclui o uso de MCP ou WASM fora do Nexus.
+
+4    TESTES DO KIT E FALHAS ENCONTRADAS
+
+As oito verificações que passaram a funcionar cobrem cinco problemas.
+R1 preserva tensores _meta e Y na simulação.
+R2a/b identifica NNAPI explícito sem permissão e versão mínima insuficiente.
+R3a/b define display immersive nos modelos de HTML e pacote.
+R4a/b rejeita ferramenta com implementação ausente na pasta e no .quil.
+R5 inclui created, display e zoom no esquema.
+A conferência manual R6, fora do placar, agora retorna 4.8.0 para
+packages.confirm. O catálogo separa versões de funções e opções. Não
+reconstruí o histórico de todas as APIs a partir dos fontes antigos.
+
+Achado 1    Cancelamento durante a abertura de arquivos    Prioridade alta
+
+Em assets/sdk/35-nexus.js, função invoke, o sinal é verificado na entrada.
+Se o usuário cancela enquanto fs.openRead está pendente, a continuação de
+openFiles ainda envia nexus.invoke. A sequência observada na ponte simulada
+foi fs.openRead → nexus.cancel → nexus.invoke → files.close. No controle,
+o cancelamento anterior à chamada impediu o envio. A ponte simulada aceitou
+a chamada tardia. O despacho após cancelar é reproduzível no SDK. Não sei
+se o broker Android descarte esse pedido ou permita o efeito real.
+
+Critério de correção. Verificar o sinal entre aberturas e imediatamente
+antes do envio, fechar os arquivos já abertos e rejeitar como cancelled.
+Testar no Android com provedor contador. Cancelar antes, durante e depois
+da abertura. O caso anterior ao despacho deve terminar com zero invocações
+e nenhum handle abandonado. Testar revogação em andamento separadamente.
+
+Achado 2    Permissão ausente passa pelo validador
+
+No manifesto de teste 4.11, permissions vazio com Quil.nexus.list() ou
+Quil.nexus.invoke() não gera diagnóstico sobre a falta de nexus, embora
+o guia exija a declaração. O validador avisa corretamente se minQuil é
+4.9.0. Manter a exceção legítima de Quil.nexus.exports(). Trata-se da
+checagem prévia de criação. Não há demonstração de acesso indevido no Android.
+
+Achado 3    Falso positivo na análise de versão
+
+Em scripts/validate.mjs perto da linha 422, um método local.report() sem
+relação com a sessão do modelo é tratado como a API de modelos. O teste com
+minQuil 4.8.0 e Quil.models.load sem aceleração é aceito quando retiro só
+a chamada local.report(). Restringir o diagnóstico ao objeto da sessão ou
+sinalizar incerteza sem bloquear o app correto.
+
+Achado 4    Teste da skill depende do repositório
+
+tests/nexus.test.mjs a partir da linha 25 tenta abrir NexusContract.kt e
+NexusSchema.kt fora do pacote. Falha ENOENT no primeiro arquivo. Consultei
+as constantes do DEX de forma independente. Os cinco valores conferem com
+o JavaScript. Limites de 262.144 bytes, 64 ferramentas, 32.768 caracteres de
+esquema, 1.000.000 bytes de implementação e profundidade 16. A falha é de
+portabilidade do teste. Gerar os valores a partir do Kotlin durante o build
+e testar a cópia empacotada sem exigir o projeto fonte.
+
+Achado 5    Exemplos ensinam um padrão incompleto
+
+Nenhum erro bloqueante nos nove exemplos. O próprio validador acusa ausência
+de botão de feedback e de notas em todos, além de verificação de window.Quil
+em três. São 21 avisos. Os sete exemplos anteriores já somavam 15. Os dois
+novos exemplos Nexus repetem as três advertências cada. Corrigir os exemplos
+ou tornar explícita a exceção pedagógica com um exemplo completo de referência.
+
+5    O QUE IMPEDE O ACEITE DA V5
+
+Em ambas as versões, references/limitations.md é idêntico. Comparei esse
+guia com referências específicas. Limitação documentada precisa de um teste
+para determinar se o manual ficou desatualizado ou se a restrição permanece.
+
+• Linux. O guia references/runtimes/termux.md declara que o app externo
+  Termux não é necessário. O motor nativo usa o bootstrap e o repositório
+  do Termux. Os quatro libquiltermuxboot.so continuam idênticos e ocupam
+  juntos 125.251.923 bytes, já incluídos em lib/. Independência integral
+  exige demonstrar o fluxo de instalação e pacotes sem essa infraestrutura.
+
+• Computação. references/artificial-intelligence/llm-compute.md distingue
+  detecção de bibliotecas de uso efetivo. O guia declara que QNN/Hexagon
+  direto não está em uso. NNAPI, Vulkan, OpenGL ES e detecção OpenCL já
+  constavam na base em graus diferentes. Não há evidência de ganho em
+  aparelho físico. Exigir perfil por operador, resultados contra CPU,
+  repetições e temperatura, incluindo aparelho sem aceleração compatível.
+
+• Android. O guia ainda limita AR a medições de pontos, acessibilidade ao
+  bloqueio da tela e certas interações em janela flutuante. Não encontrei
+  comprovação nova de gestos externos, painel avançado, widgets, Home Xbox,
+  migração entre launchers ou adaptação universal em TVs e dobráveis.
+  Pedir testes de comportamento. Contar permissões não resolve essa análise.
+
+• Produto e distribuição. Não há prova nesta entrega de login real do
+  Órbita Drive, estabilidade de URLs, restauração integral entre aparelhos,
+  novas engines e linguagens de ponta a ponta, execução ampla de .exe/.bat,
+  Morph ou Horizon. Projetos e relatórios externos podem existir fora do APK.
+
+O CSV confronta os 57 IDs com o critério original. A classificação descreve
+a evidência predominante desta comparação. São 15 avanços parciais, quatro
+bases anteriores observadas, 13 lacunas identificadas e 25 itens sem nova
+demonstração específica. Categorias de revisão técnica não medem percentual
+de implementação. Um item pode ter código anterior e ainda precisar de prova.
+
+6    PRÓXIMO ACEITE
+
+1. Reproduzir e corrigir os cinco achados. Anexar os testes antigos e novos.
+2. Demonstrar dois provedores e um consumidor no Android. Executar com a UI
+   do provedor fechada. Trocar provedor, revogar, cancelar, impedir ciclos,
+   remover, restaurar catálogo, verificar histórico e impedir efeitos duplos.
+3. Comprovar Linux independente, inferência real e recuperação de backup.
+   Cada ensaio deve identificar build, ABI, aparelho, Android, entrada, saída
+   esperada, resultado observado e limitações. Manter alternativa explícita
+   para hardware incompatível.
+4. Apresentar fontes correspondentes, comandos de build, matriz preenchida
+   e evidências da suíte de 25 apps do kit, com instalação limpa e atualização
+   preservando dados. Os nove HTMLs de demonstração têm finalidade diferente.
+   Não há necessidade de embutir o kit de QA no APK.
+5. Aceitar pelo comportamento e pela cobertura dos critérios. Não exigir
+   aumento artificial do tamanho. Manter 4.11 como checkpoint enquanto
+   faltar comprovação dos fluxos essenciais.
+
+ESCOPO DA AUDITORIA
+
+Análise de artefatos locais, comparação de hashes, manifesto, ELF, DEX,
+catálogos, guias, testes Node e Python com simulações. Não instalei o APK,
+não executei a ponte em Android, não medi desempenho e não recebi nesta
+entrega a árvore atual do Android Studio nem relatórios de aparelhos.
+O pacote de evidências inclui logs, programas para reprodução local, matriz
+de aceite e inventário completo, sem redistribuir os APKs.

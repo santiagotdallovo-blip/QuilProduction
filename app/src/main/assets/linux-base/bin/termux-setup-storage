@@ -1,0 +1,2 @@
+#!/bin/sh
+echo "termux-setup-storage: não é necessário no Linux do Quil" >&2

@@ -1,0 +1,69 @@
+
+com.santiovox.quilproduction.RefAppsTest:.......
+Error in importsOpensWithoutErrorsAndItsNegativeCaseConfirms[08-computador-convidado.html](com.santiovox.quilproduction.RefAppsTest):
+java.lang.AssertionError: 08-computador-convidado.html: erro não tratado durante o caso negativo: [QuilError: Arquivo não encontrado] expected:<0> but was:<1>
+	at org.junit.Assert.fail(Assert.java:89)
+	at org.junit.Assert.failNotEquals(Assert.java:835)
+	at org.junit.Assert.assertEquals(Assert.java:120)
+	at com.santiovox.quilproduction.RefAppsTest.importsOpensWithoutErrorsAndItsNegativeCaseConfirms(RefAppsTest.kt:111)
+
+Error in importsOpensWithoutErrorsAndItsNegativeCaseConfirms[09-motor-conversa.html](com.santiovox.quilproduction.RefAppsTest):
+java.lang.AssertionError: 09-motor-conversa.html: erro não tratado durante o caso negativo: [QuilError: Modelo não encontrado] expected:<0> but was:<1>
+	at org.junit.Assert.fail(Assert.java:89)
+	at org.junit.Assert.failNotEquals(Assert.java:835)
+	at org.junit.Assert.assertEquals(Assert.java:120)
+	at com.santiovox.quilproduction.RefAppsTest.importsOpensWithoutErrorsAndItsNegativeCaseConfirms(RefAppsTest.kt:111)
+..
+Error in importsOpensWithoutErrorsAndItsNegativeCaseConfirms[12-regua-ar.html](com.santiovox.quilproduction.RefAppsTest):
+java.lang.AssertionError: 12-regua-ar.html: caso negativo → SEM RESULTADO: Executando o caso negativo…
+	at org.junit.Assert.fail(Assert.java:89)
+	at org.junit.Assert.assertTrue(Assert.java:42)
+	at com.santiovox.quilproduction.RefAppsTest.importsOpensWithoutErrorsAndItsNegativeCaseConfirms(RefAppsTest.kt:109)
+........
+Error in importsOpensWithoutErrorsAndItsNegativeCaseConfirms[21-organizador-pessoal.html](com.santiovox.quilproduction.RefAppsTest):
+java.lang.AssertionError: 21-organizador-pessoal.html: caso negativo → SEM RESULTADO: Executando o caso negativo…
+	at org.junit.Assert.fail(Assert.java:89)
+	at org.junit.Assert.assertTrue(Assert.java:42)
+	at com.santiovox.quilproduction.RefAppsTest.importsOpensWithoutErrorsAndItsNegativeCaseConfirms(RefAppsTest.kt:109)
+...
+Error in importsOpensWithoutErrorsAndItsNegativeCaseConfirms[25-migracao-completa.html](com.santiovox.quilproduction.RefAppsTest):
+java.lang.AssertionError: 25-migracao-completa.html: caso negativo → DIVERGENTE — obtido: internal: Erro interno · dados intactos: sim
+	at org.junit.Assert.fail(Assert.java:89)
+	at org.junit.Assert.assertTrue(Assert.java:42)
+	at com.santiovox.quilproduction.RefAppsTest.importsOpensWithoutErrorsAndItsNegativeCaseConfirms(RefAppsTest.kt:109)
+
+
+Time: 457.135
+There were 5 failures:
+1) importsOpensWithoutErrorsAndItsNegativeCaseConfirms[08-computador-convidado.html](com.santiovox.quilproduction.RefAppsTest)
+java.lang.AssertionError: 08-computador-convidado.html: erro não tratado durante o caso negativo: [QuilError: Arquivo não encontrado] expected:<0> but was:<1>
+	at org.junit.Assert.fail(Assert.java:89)
+	at org.junit.Assert.failNotEquals(Assert.java:835)
+	at org.junit.Assert.assertEquals(Assert.java:120)
+	at com.santiovox.quilproduction.RefAppsTest.importsOpensWithoutErrorsAndItsNegativeCaseConfirms(RefAppsTest.kt:111)
+2) importsOpensWithoutErrorsAndItsNegativeCaseConfirms[09-motor-conversa.html](com.santiovox.quilproduction.RefAppsTest)
+java.lang.AssertionError: 09-motor-conversa.html: erro não tratado durante o caso negativo: [QuilError: Modelo não encontrado] expected:<0> but was:<1>
+	at org.junit.Assert.fail(Assert.java:89)
+	at org.junit.Assert.failNotEquals(Assert.java:835)
+	at org.junit.Assert.assertEquals(Assert.java:120)
+	at com.santiovox.quilproduction.RefAppsTest.importsOpensWithoutErrorsAndItsNegativeCaseConfirms(RefAppsTest.kt:111)
+3) importsOpensWithoutErrorsAndItsNegativeCaseConfirms[12-regua-ar.html](com.santiovox.quilproduction.RefAppsTest)
+java.lang.AssertionError: 12-regua-ar.html: caso negativo → SEM RESULTADO: Executando o caso negativo…
+	at org.junit.Assert.fail(Assert.java:89)
+	at org.junit.Assert.assertTrue(Assert.java:42)
+	at com.santiovox.quilproduction.RefAppsTest.importsOpensWithoutErrorsAndItsNegativeCaseConfirms(RefAppsTest.kt:109)
+4) importsOpensWithoutErrorsAndItsNegativeCaseConfirms[21-organizador-pessoal.html](com.santiovox.quilproduction.RefAppsTest)
+java.lang.AssertionError: 21-organizador-pessoal.html: caso negativo → SEM RESULTADO: Executando o caso negativo…
+	at org.junit.Assert.fail(Assert.java:89)
+	at org.junit.Assert.assertTrue(Assert.java:42)
+	at com.santiovox.quilproduction.RefAppsTest.importsOpensWithoutErrorsAndItsNegativeCaseConfirms(RefAppsTest.kt:109)
+5) importsOpensWithoutErrorsAndItsNegativeCaseConfirms[25-migracao-completa.html](com.santiovox.quilproduction.RefAppsTest)
+java.lang.AssertionError: 25-migracao-completa.html: caso negativo → DIVERGENTE — obtido: internal: Erro interno · dados intactos: sim
+	at org.junit.Assert.fail(Assert.java:89)
+	at org.junit.Assert.assertTrue(Assert.java:42)
+	at com.santiovox.quilproduction.RefAppsTest.importsOpensWithoutErrorsAndItsNegativeCaseConfirms(RefAppsTest.kt:109)
+
+FAILURES!!!
+Tests run: 25,  Failures: 5
+
+

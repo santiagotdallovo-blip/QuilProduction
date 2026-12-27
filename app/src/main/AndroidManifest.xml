@@ -1,0 +1,687 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <!-- Estas são as permissões do ANDROID que o Quil (o host) declara. Cada app (SFWA) só usa o que
+         o usuário aprovou na importação; a checagem é feita no lado Kotlin (veja runtime/). -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <!-- Atualizações ao vivo (Android 16+) -->
+    <uses-permission android:name="android.permission.POST_PROMOTED_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
+    <!-- V2: rede (estado e interfaces), vibração, sensores, wake lock do segundo plano e arquivos.
+         Todas continuam atrás das permissões do Quil por app (permitir / perguntar / negar). -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
+    <!-- Receber multicast (Quil.udp com group). -->
+    <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" />
+    <uses-permission android:name="android.permission.VIBRATE" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <uses-permission android:name="android.permission.BODY_SENSORS" />
+    <uses-permission android:name="android.permission.ACTIVITY_RECOGNITION" />
+    <uses-permission android:name="android.permission.HIGH_SAMPLING_RATE_SENSORS" />
+    <!-- Só é usada se o usuário permitir `storage.all` a um app E liberar "Acesso a todos os arquivos" no Android. -->
+    <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE" tools:ignore="ScopedStorage" />
+
+    <!-- Segundo plano (serviço em primeiro plano com notificação fixa) e janela flutuante. Dois "usos especiais"
+         declarados abaixo; o app só os usa se o usuário aprovar `background`/`overlay` para o app web. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+    <!-- Android 12+: enquanto uma pergunta do Quil autoriza algo, nenhum app desenha por cima dela (window/Uncovered.kt) -->
+    <uses-permission android:name="android.permission.HIDE_OVERLAY_WINDOWS" />
+
+    <!-- V3: dados pessoais (cada uso passa pela permissão do Quil por app e pela do Android). -->
+    <uses-permission android:name="android.permission.READ_CONTACTS" />
+    <uses-permission android:name="android.permission.WRITE_CONTACTS" />
+    <uses-permission android:name="android.permission.READ_CALENDAR" />
+    <uses-permission android:name="android.permission.WRITE_CALENDAR" />
+    <!-- V3: hardware. Bluetooth: no Android 12+ as permissões novas; no 10 e 11 as antigas (a busca usa a localização). -->
+    <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />
+    <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" android:maxSdkVersion="30" />
+    <uses-permission android:name="android.permission.BLUETOOTH_SCAN" android:usesPermissionFlags="neverForLocation" tools:targetApi="31" />
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+    <uses-permission android:name="android.permission.NFC" />
+    <uses-feature android:name="android.hardware.bluetooth" android:required="false" />
+    <uses-feature android:name="android.hardware.bluetooth_le" android:required="false" />
+    <uses-feature android:name="android.hardware.usb.host" android:required="false" />
+    <uses-feature android:name="android.hardware.nfc" android:required="false" />
+    <uses-feature android:name="android.software.midi" android:required="false" />
+    <uses-feature android:name="android.hardware.telephony" android:required="false" />
+    <!-- Gravação da tela (Quil.screen.record): o Android pede o consentimento a cada gravação. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
+    <!-- Conexão Saúde (Android 14+): cada tipo é autorizado pelo usuário; cada app do Quil ainda precisa de health.read/write. -->
+    <uses-permission android:name="android.permission.health.READ_STEPS" />
+    <uses-permission android:name="android.permission.health.WRITE_STEPS" />
+    <uses-permission android:name="android.permission.health.READ_HEART_RATE" />
+    <uses-permission android:name="android.permission.health.WRITE_HEART_RATE" />
+    <uses-permission android:name="android.permission.health.READ_WEIGHT" />
+    <uses-permission android:name="android.permission.health.WRITE_WEIGHT" />
+    <uses-permission android:name="android.permission.health.READ_EXERCISE" />
+    <uses-permission android:name="android.permission.health.WRITE_EXERCISE" />
+    <uses-permission android:name="android.permission.health.READ_DISTANCE" />
+    <uses-permission android:name="android.permission.health.WRITE_DISTANCE" />
+    <uses-feature android:name="android.hardware.camera.ar" android:required="false" />
+    <!-- Agendamentos sobrevivem a reinicialização. -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <!-- Quil.auth: o diálogo biométrico do Android. -->
+    <uses-permission android:name="android.permission.USE_BIOMETRIC" />
+    <!-- Android 8 e 9: digital (antes do BiometricManager) e gravação em Download/galeria (antes do MediaStore novo). -->
+    <uses-permission android:name="android.permission.USE_FINGERPRINT" android:maxSdkVersion="28" />
+    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28" />
+
+    <queries>
+        <!-- SystemPicker: saber se este aparelho tem seletor de arquivos, câmera e navegador (a Android TV põe telas de mentira no lugar) -->
+        <intent><action android:name="android.intent.action.OPEN_DOCUMENT" /><category android:name="android.intent.category.OPENABLE" /><data android:mimeType="*/*" /></intent>
+        <intent><action android:name="android.intent.action.GET_CONTENT" /><category android:name="android.intent.category.OPENABLE" /><data android:mimeType="*/*" /></intent>
+        <intent><action android:name="android.intent.action.CREATE_DOCUMENT" /><category android:name="android.intent.category.OPENABLE" /><data android:mimeType="*/*" /></intent>
+        <intent><action android:name="android.intent.action.OPEN_DOCUMENT_TREE" /></intent>
+        <intent><action android:name="android.media.action.IMAGE_CAPTURE" /></intent>
+        <intent><action android:name="android.intent.action.VIEW" /><category android:name="android.intent.category.BROWSABLE" /><data android:scheme="https" /></intent>
+        <!-- reconhecimento e síntese de fala instalados -->
+        <intent><action android:name="android.speech.RecognitionService" /></intent>
+        <intent><action android:name="android.intent.action.TTS_SERVICE" /></intent>
+        <!-- Quil.launcher: os apps que aparecem na gaveta (permissão launcher do Quil) -->
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
+        <!-- e as entradas da TV (na Android TV quase todos os apps só têm esta) -->
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
+        </intent>
+        <!-- Quil.wallpaper.preview: o recortador do sistema ou do launcher (sem isto o Android 11+ esconde e só sobra
+             o seletor genérico "Usar como"; medido na 4.5.1) -->
+        <intent>
+            <action android:name="android.service.wallpaper.CROP_AND_SET_WALLPAPER" />
+            <data android:mimeType="image/*" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.HOME" />
+        </intent>
+    </queries>
+
+    <!-- Quil.wallpaper (permissão comum do Android; no Quil, a permissão wallpaper) -->
+    <uses-permission android:name="android.permission.SET_WALLPAPER" />
+    <!-- Central de controle e acessos especiais (4.5.0). Nenhum é concedido sozinho: o usuário liga cada um nas
+         Configurações do Android (Central de permissões do Quil) e cada app ainda precisa da permissão do Quil. -->
+    <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY" />
+    <uses-permission android:name="android.permission.WRITE_SETTINGS" tools:ignore="ProtectedPermissions" />
+    <uses-permission android:name="android.permission.PACKAGE_USAGE_STATS" tools:ignore="ProtectedPermissions" />
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
+
+    <!-- Hardware é opcional: o Quil instala em aparelhos sem câmera, microfone ou GPS. -->
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
+    <uses-feature android:name="android.hardware.camera.autofocus" android:required="false" />
+    <uses-feature android:name="android.hardware.microphone" android:required="false" />
+    <uses-feature android:name="android.hardware.location" android:required="false" />
+    <uses-feature android:name="android.hardware.location.gps" android:required="false" />
+    <uses-feature android:name="android.hardware.sensor.accelerometer" android:required="false" />
+    <uses-feature android:name="android.hardware.sensor.gyroscope" android:required="false" />
+    <uses-feature android:name="android.hardware.sensor.compass" android:required="false" />
+    <uses-feature android:name="android.hardware.sensor.light" android:required="false" />
+    <uses-feature android:name="android.hardware.sensor.proximity" android:required="false" />
+    <uses-feature android:name="android.hardware.sensor.barometer" android:required="false" />
+    <uses-feature android:name="android.hardware.sensor.stepcounter" android:required="false" />
+    <uses-feature android:name="android.hardware.sensor.heartrate" android:required="false" />
+    <uses-feature android:name="android.hardware.wifi" android:required="false" />
+    <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
+    <!-- Android TV (4.5.0): aparece no launcher da TV; controle remoto (D-pad) sem tela de toque. -->
+    <uses-feature android:name="android.software.leanback" android:required="false" />
+    <uses-feature android:name="android.software.live_wallpaper" android:required="false" />
+    <uses-feature android:name="android.hardware.faketouch" android:required="false" />
+
+    <application
+        android:name=".QuilApp"
+        android:allowBackup="false"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:fullBackupContent="false"
+        android:enableOnBackInvokedCallback="true"
+        tools:targetApi="33"
+        android:icon="@mipmap/ic_launcher"
+        android:banner="@drawable/tv_banner"
+        android:roundIcon="@mipmap/ic_launcher"
+        android:label="@string/app_name"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.App"
+        android:networkSecurityConfig="@xml/network_security_config"
+        tools:ignore="InsecureBaseConfiguration">
+
+        <!-- O WebView não relata ao Google o uso dos apps do Quil, nem quando o aparelho compartilha estatísticas. -->
+        <meta-data android:name="android.webkit.WebView.MetricsOptOut" android:value="true" />
+
+        <!-- V5 §15: OpenCL do fabricante (Android 12+ só deixa abrir bibliotecas do fabricante declaradas aqui). Opcional:
+             sem ela o app instala e o Quil responde "indisponível". -->
+        <uses-native-library android:name="libOpenCL.so" android:required="false" />
+        <uses-native-library android:name="libOpenCL-pixel.so" android:required="false" />
+
+        <!-- V5 AD-06: no Samsung DeX, abrir em tela cheia nas versões que ainda leem estas marcas; nas demais quem pede é window/DesktopMode.kt.
+             https://developer.samsung.com/samsung-dex/modify-optional.html -->
+        <meta-data android:name="com.samsung.android.keepalive.density" android:value="true" />
+        <meta-data android:name="com.samsung.android.dex.launchwidth" android:value="0" />
+        <meta-data android:name="com.samsung.android.dex.launchheight" android:value="0" />
+
+        <!-- Tela principal (launcher interno com os apps) + entrada de arquivos HTML. -->
+        <activity
+            android:name=".MainActivity"
+            android:theme="@style/Theme.Quil"
+            android:exported="true"
+            android:launchMode="singleTask"
+            android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
+            </intent-filter>
+
+            <!-- Abrir um .html "com o Quil" (gerenciador de arquivos, navegador, downloads). -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="content" />
+                <data android:scheme="file" />
+                <data android:mimeType="text/html" />
+                <data android:mimeType="application/xhtml+xml" />
+            </intent-filter>
+
+            <!-- Compartilhar qualquer arquivo com o Quil: o tipo é descoberto pelo conteúdo. A importação SEMPRE termina na tela de aprovação. -->
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <action android:name="android.intent.action.SEND_MULTIPLE" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="*/*" />
+            </intent-filter>
+
+            <!-- "Abrir com": código, programas e compactados. Fotos, vídeos e PDF ficam de fora para o Quil não aparecer em toda lista do Android. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="content" />
+                <data android:scheme="file" />
+                <data android:mimeType="application/x-7z-compressed" />
+                <data android:mimeType="application/gzip" />
+                <data android:mimeType="application/x-gzip" />
+                <data android:mimeType="application/x-tar" />
+                <data android:mimeType="application/x-xz" />
+                <data android:mimeType="application/x-bzip2" />
+                <data android:mimeType="application/x-shockwave-flash" />
+                <data android:mimeType="application/vnd.adobe.flash.movie" />
+                <data android:mimeType="application/wasm" />
+                <data android:mimeType="application/javascript" />
+                <data android:mimeType="text/javascript" />
+                <data android:mimeType="text/x-python" />
+                <data android:mimeType="application/x-msdownload" />
+                <data android:mimeType="application/x-msdos-program" />
+                <data android:mimeType="application/x-ms-dos-executable" />
+                <data android:mimeType="application/x-bat" />
+                <data android:mimeType="application/x-iso9660-image" />
+                <data android:mimeType="multipart/related" />
+                <data android:mimeType="message/rfc822" />
+                <data android:mimeType="application/x-mimearchive" />
+            </intent-filter>
+
+            <!-- V2: pacotes .quil / .zip com vários arquivos (site, jogo, WASM...). -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="content" />
+                <data android:scheme="file" />
+                <data android:mimeType="application/zip" />
+                <data android:mimeType="application/x-zip-compressed" />
+                <data android:mimeType="application/x-quil" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="content" />
+                <data android:scheme="file" />
+                <data android:host="*" />
+                <data android:mimeType="*/*" />
+                <data android:pathPattern=".*\\.quil" />
+                <data android:pathPattern=".*\\..*\\.quil" />
+            </intent-filter>
+            <!-- apps do Quil como destino direto do menu Compartilhar -->
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/quil_shortcuts" />
+        </activity>
+
+        <!-- Cada app roda no seu próprio "documento" (card separado nos recentes). Não exportada:
+             só o Quil abre. Atalhos fixados (etapa 4) usam o mesmo Intent interno. -->
+        <activity
+            android:name=".RunnerActivity"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|keyboard|navigation|smallestScreenSize|uiMode|density|fontScale|locale|layoutDirection|assetsPaths"
+            android:documentLaunchMode="intoExisting"
+            android:exported="false"
+            android:resizeableActivity="true"
+            android:supportsPictureInPicture="true"
+            android:windowSoftInputMode="adjustResize"
+            android:theme="@style/Theme.App.Abertura" />
+        <!-- V5 F03: um app como interface do Quil. A original (MainActivity) volta sozinha se ele falhar. -->
+        <activity
+            android:name=".ShellActivity"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|keyboard|navigation|smallestScreenSize|uiMode|density|fontScale|locale|layoutDirection|assetsPaths"
+            android:exported="false"
+            android:launchMode="singleTop"
+            android:resizeableActivity="true"
+            android:windowSoftInputMode="adjustResize"
+            android:theme="@style/Theme.App.Abertura" />
+        <!-- V5 M-03: Central aberta pelo botão Xbox/Guia, por cima do app. -->
+        <activity
+            android:name=".HubActivity"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|keyboard|navigation|smallestScreenSize|uiMode|density"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:launchMode="singleTask"
+            android:taskAffinity="com.santiovox.quilproduction.central"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+        <!-- A pergunta de um programa de fora (servidor MCP), por cima do que estiver aberto. -->
+        <activity
+            android:name=".AskActivity"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|keyboard|navigation|smallestScreenSize|uiMode|density"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:launchMode="singleTask"
+            android:taskAffinity="com.santiovox.quilproduction.pedido"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+        <!-- V5 §54: o mesmo executor para apps em modo offline estrito, num processo selado pelo kernel (sem rede). -->
+        <activity
+            android:name=".RunnerActivitySealed"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|keyboard|navigation|smallestScreenSize|uiMode|density|fontScale|locale|layoutDirection|assetsPaths"
+            android:documentLaunchMode="intoExisting"
+            android:exported="false"
+            android:process=":selado"
+            android:resizeableActivity="true"
+            android:supportsPictureInPicture="true"
+            android:windowSoftInputMode="adjustResize"
+            android:theme="@style/Theme.App.Abertura" />
+        <!-- Reinício do Quil (restauração de backup, leitor de tela ligado depois): processo próprio, encerra os outros e abre o destino. -->
+        <activity
+            android:name=".RestartActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:process=":reinicio"
+            android:taskAffinity="${applicationId}.reinicio"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+        <service
+            android:name=".runtime.SealedMaintenance"
+            android:exported="false"
+            android:process=":selado" />
+        <service
+            android:name=".runtime.SealedWebData"
+            android:exported="false"
+            android:process=":selado" />
+
+        <!-- Tela inicial do Android com o app do Quil escolhido (Quil.launcher.setAsHome). Desligada até alguém ser
+             escolhido: assim o Quil nem aparece como opção de launcher para quem não usa isso. -->
+        <activity
+            android:name=".HomeActivity"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|keyboard|navigation|smallestScreenSize|uiMode|density|fontScale|locale|layoutDirection|assetsPaths"
+            android:enabled="false"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:launchMode="singleTask"
+            android:stateNotNeeded="true"
+            android:taskAffinity="com.santiovox.quilproduction.home"
+            android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.HOME" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+
+        <!-- V5 AD-06: a Central do Quil num bloco das configurações rápidas. -->
+        <service
+            android:name=".runtime.CentralTile"
+            android:exported="true"
+            android:icon="@drawable/ic_stat_quil"
+            android:label="Central do Quil"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter><action android:name="android.service.quicksettings.action.QS_TILE" /></intent-filter>
+        </service>
+        <!-- Quil.tiles: 3 vagas de bloco nas configurações rápidas (o Android só aceita blocos declarados aqui). -->
+        <service
+            android:name=".runtime.QuilTile1"
+            android:exported="true"
+            android:icon="@drawable/ic_stat_quil"
+            android:label="Quil 1"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter><action android:name="android.service.quicksettings.action.QS_TILE" /></intent-filter>
+        </service>
+        <service
+            android:name=".runtime.QuilTile2"
+            android:exported="true"
+            android:icon="@drawable/ic_stat_quil"
+            android:label="Quil 2"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter><action android:name="android.service.quicksettings.action.QS_TILE" /></intent-filter>
+        </service>
+        <service
+            android:name=".runtime.QuilTile3"
+            android:exported="true"
+            android:icon="@drawable/ic_stat_quil"
+            android:label="Quil 3"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter><action android:name="android.service.quicksettings.action.QS_TILE" /></intent-filter>
+        </service>
+
+        <!-- Papel de parede animado (Quil.wallpaper.live): o usuário aplica na tela do Android. -->
+        <service
+            android:name=".runtime.QuilWallpaperService"
+            android:exported="true"
+            android:label="@string/app_name"
+            android:permission="android.permission.BIND_WALLPAPER">
+            <intent-filter><action android:name="android.service.wallpaper.WallpaperService" /></intent-filter>
+            <meta-data android:name="android.service.wallpaper" android:resource="@xml/quil_wallpaper" />
+        </service>
+
+        <!-- Acesso a notificações (o usuário liga nas Configurações): notifications.read e mídia da central de controle. -->
+        <service
+            android:name=".runtime.QuilNotificationListener"
+            android:exported="true"
+            android:label="@string/app_name"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter><action android:name="android.service.notification.NotificationListenerService" /></intent-filter>
+        </service>
+
+        <!-- Administrador do aparelho só para bloquear a tela (lockscreen.lock); o usuário ativa e desativa. -->
+        <receiver
+            android:name=".runtime.QuilDeviceAdmin"
+            android:description="@string/device_admin_description"
+            android:exported="true"
+            android:label="@string/device_admin_label"
+            android:permission="android.permission.BIND_DEVICE_ADMIN">
+            <meta-data android:name="android.app.device_admin" android:resource="@xml/quil_device_admin" />
+            <intent-filter><action android:name="android.app.action.DEVICE_ADMIN_ENABLED" /></intent-filter>
+        </receiver>
+
+        <!-- V5: acessibilidade mínima só para bloquear a tela como o botão liga/desliga (o administrador força o PIN, K15). -->
+        <service
+            android:name=".runtime.QuilTouchService"
+            android:exported="false"
+            android:label="@string/touch_label"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter><action android:name="android.accessibilityservice.AccessibilityService" /></intent-filter>
+            <meta-data android:name="android.accessibilityservice" android:resource="@xml/quil_touch" />
+        </service>
+        <service
+            android:name=".runtime.QuilAccessibilityService"
+            android:exported="false"
+            android:label="@string/accessibility_label"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter><action android:name="android.accessibilityservice.AccessibilityService" /></intent-filter>
+            <meta-data android:name="android.accessibilityservice" android:resource="@xml/quil_accessibility" />
+        </service>
+
+        <!-- Telas nativas abertas só pelo Quil (não exportadas): câmera (CameraX) e régua de RA (ARCore). -->
+        <activity
+            android:name=".CameraActivity"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|smallestScreenSize|uiMode|density"
+            android:exported="false"
+            android:theme="@android:style/Theme.Material.NoActionBar" />
+        <activity
+            android:name=".ReceiveFilesActivity"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|smallestScreenSize|uiMode|density"
+            android:exported="false"
+            android:theme="@android:style/Theme.Material.NoActionBar" />
+        <activity
+            android:name=".ArActivity"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|smallestScreenSize|uiMode|density"
+            android:exported="false"
+            android:screenOrientation="locked"
+            android:theme="@android:style/Theme.Material.NoActionBar"
+            tools:ignore="DiscouragedApi,LockedOrientationActivity" />
+        <meta-data android:name="com.google.ar.core" android:value="optional" />
+
+        <!-- Explicação exigida pelo Conexão Saúde; o Android abre pelo apelido protegido por permissão do sistema. -->
+        <activity android:name=".HealthRationaleActivity" android:exported="false" />
+        <activity-alias
+            android:name=".ViewPermissionUsageActivity"
+            android:exported="true"
+            android:permission="android.permission.START_VIEW_PERMISSION_USAGE"
+            android:targetActivity=".HealthRationaleActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW_PERMISSION_USAGE" />
+                <category android:name="android.intent.category.HEALTH_PERMISSIONS" />
+            </intent-filter>
+        </activity-alias>
+
+        <!-- O ONNX Runtime traz um provedor que liga a telemetria da Microsoft (1DS) em todo início do app.
+             Removido: sem ele a biblioteca não tem como enviar nada. O processo isolado ainda a desliga por código. -->
+        <provider
+            android:name="ai.onnxruntime.TelemetryInitializer"
+            android:authorities="${applicationId}.onnxruntime_telemetry_initializer"
+            tools:node="remove" />
+
+        <!-- Widget da tela inicial (conteúdo definido pelo app com a permissão `widgets`). -->
+        <receiver
+            android:name=".runtime.QuilWidgetProvider"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/quil_widget_info" />
+        </receiver>
+        <receiver
+            android:name=".runtime.QuilWidgetSmall"
+            android:label="@string/widget_small"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/quil_widget_small" />
+        </receiver>
+        <receiver
+            android:name=".runtime.QuilWidgetLarge"
+            android:label="@string/widget_large"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/quil_widget_large" />
+        </receiver>
+        <receiver android:name=".runtime.WidgetTapReceiver" android:exported="false" />
+        <!-- Escolher o que o widget mostra: quem abre é a tela inicial (outro app), por isso exportada; só aceita widgets do próprio Quil. -->
+        <activity
+            android:name=".WidgetConfigActivity"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:theme="@style/Theme.App">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" /></intent-filter>
+        </activity>
+        <receiver android:name=".runtime.WidgetPinReceiver" android:exported="false" />
+
+        <service
+            android:name=".runtime.ScreenRecordService"
+            android:exported="false"
+            android:foregroundServiceType="mediaProjection|microphone" />
+
+        <!-- Só para a foto da câmera (Quil.camera.takePhoto): pasta cache/photos, nada mais. Não exportado. -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.fileprovider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths" />
+        </provider>
+
+        <service
+            android:name=".runtime.KeepAliveService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Mantém um app web aprovado pelo usuário rodando com o Quil em segundo plano (notificação fixa com botão Parar)" />
+        </service>
+
+        <service
+            android:name=".runtime.FloatingService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Janela flutuante com um app web, aberta pelo usuário (notificação fixa com botão Fechar)" />
+        </service>
+
+        <!-- V3: shell em processo ISOLADO pelo Android (UID descartável, sem permissões, sem dados, sem rede). -->
+        <service
+            android:name=".runtime.ShellSandboxService"
+            android:exported="false"
+            android:isolatedProcess="true" />
+
+        <!-- Android 8 e 9: sem instâncias isoladas nomeadas; cada cópia abaixo é mais um processo isolado (IsolatedBinding). -->
+        <service android:name=".runtime.ShellSandboxSlot2" android:exported="false" android:isolatedProcess="true" />
+        <service android:name=".runtime.ShellSandboxSlot3" android:exported="false" android:isolatedProcess="true" />
+        <service android:name=".runtime.ShellSandboxSlot4" android:exported="false" android:isolatedProcess="true" />
+        <service android:name=".runtime.OnnxSandboxSlot2" android:exported="false" android:isolatedProcess="true" />
+        <service android:name=".runtime.LlmSandboxSlot2" android:exported="false" android:isolatedProcess="true" />
+        <service android:name=".runtime.GpuSandboxSlot2" android:exported="false" android:isolatedProcess="true" />
+        <service android:name=".runtime.RuntimeSandboxSlot2" android:exported="false" android:isolatedProcess="true" />
+        <service android:name=".runtime.ArchiveSandboxSlot2" android:exported="false" android:isolatedProcess="true" />
+        <service android:name=".runtime.VoiceSandboxSlot2" android:exported="false" android:isolatedProcess="true" />
+        <service android:name=".runtime.VoiceSandboxReader" android:exported="false" android:isolatedProcess="true" />
+
+        <!-- Leitura de RAR, CAB, LHA e ISO (libarchive) e fala offline (eSpeak NG), cada uma num processo ISOLADO. -->
+        <service android:name=".runtime.ArchiveSandboxService" android:exported="false" android:isolatedProcess="true" />
+        <service android:name=".runtime.VoiceSandboxService" android:exported="false" android:isolatedProcess="true" />
+
+        <!-- As vozes offline do Quil como mecanismo de voz do Android (leitor de tela e outros apps). -->
+        <service
+            android:name=".runtime.QuilTtsService"
+            android:exported="true"
+            android:label="@string/tts_engine_label">
+            <intent-filter>
+                <action android:name="android.intent.action.TTS_SERVICE" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+            <meta-data android:name="android.speech.tts" android:resource="@xml/tts_engine" />
+        </service>
+
+        <!-- V3: agendamentos (AlarmManager) e recriação após reinicialização/atualização. -->
+        <receiver
+            android:name=".runtime.ScheduleReceiver"
+            android:exported="false" />
+        <!-- Inferência ONNX num processo ISOLADO (o modelo vem do app). -->
+        <service
+            android:name=".runtime.OnnxSandboxService"
+            android:exported="false"
+            android:isolatedProcess="true" />
+
+        <!-- Compute shaders (GPU) num processo ISOLADO. -->
+        <service
+            android:name=".runtime.GpuSandboxService"
+            android:exported="false"
+            android:isolatedProcess="true" />
+
+        <!-- V5 §32: OAuth pelo navegador do sistema (padrão AppAuth). O retorno usa o esquema privado
+             <pacote>:/oauth2redirect (RFC 8252 §7.1); a FlowActivity fecha a Custom Tab no retorno. -->
+        <activity
+            android:name=".accounts.OAuthFlowActivity"
+            android:exported="false"
+            android:launchMode="singleTask"
+            android:excludeFromRecents="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+        <activity
+            android:name=".accounts.OAuthRedirectActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <!-- sem host o Android ignora o caminho: o gateway confere esquema, autoridade e caminho exatos -->
+                <data android:scheme="${applicationId}" />
+            </intent-filter>
+        </activity>
+        <activity
+            android:name=".accounts.IntentSenderActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+
+        <!-- V5 §12: sonda do NNAPI num processo PRÓPRIO, mas NÃO isolado: a biblioteca do Android (libneuralnetworks) cai
+             com SIGSEGV num processo isolado, que não enxerga o gerenciador de serviços de hardware (medido no Android 17).
+             Só roda o modelo de teste fixo do Quil, nunca código ou dados de app; uma queda não atinge o Quil. -->
+        <service
+            android:name=".runtime.AcceleratorProbeService"
+            android:exported="false"
+            android:process=":acel" />
+
+        <!-- V5 §12: ONNX com o NNAPI (NPU/DSP/GPU). Também NÃO isolado, pelo mesmo motivo, mas aqui roda um MODELO DE APP:
+             só é usado com a permissão "accelerator" (alto risco) e fica num processo à parte (:onnxacc), longe do :acel. -->
+        <service
+            android:name=".runtime.OnnxAccelService"
+            android:exported="false"
+            android:process=":onnxacc" />
+
+        <!-- CPython nativo num processo ISOLADO (arquivos e rede só pela ponte do Quil). -->
+        <service
+            android:name=".runtime.RuntimeSandboxService"
+            android:exported="false"
+            android:isolatedProcess="true" />
+
+        <!-- Modelos de linguagem (llama.cpp) num processo ISOLADO. -->
+        <service
+            android:name=".runtime.LlmSandboxService"
+            android:exported="false"
+            android:isolatedProcess="true" />
+
+        <service
+            android:name=".runtime.ScriptJobService"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
+
+        <!-- Gatilhos: tarefa que roda quando o aparelho carrega, ganha rede... -->
+        <service
+            android:name=".runtime.TriggerJobService"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
+
+        <!-- Exportado porque quem avisa é o processo do Bluetooth; a transmissão é protegida (só o sistema a envia) e o receptor só olha essa ação. -->
+        <receiver
+            android:name=".runtime.TriggerReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.bluetooth.device.action.ACL_CONNECTED" />
+            </intent-filter>
+        </receiver>
+
+        <receiver
+            android:name=".runtime.BootReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED" />
+            </intent-filter>
+        </receiver>
+
+        <!-- ações de notificação que não abrem o app (V5 M-04); só o próprio Quil envia (não exportado) -->
+        <receiver android:name=".runtime.NotificationActionReceiver" android:exported="false" />
+        <!-- botões do player (tocar, pausar, próxima) na notificação; só o próprio Quil envia (não exportado) -->
+        <receiver android:name=".runtime.MediaActionReceiver" android:exported="false" />
+    </application>
+
+</manifest>

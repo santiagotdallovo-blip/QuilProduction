@@ -1,0 +1,35 @@
+#!/bin/sh
+# Inicialização curta do Linux do Quil (sem OpenRC).
+marco() { [ -r /proc/uptime ] && read -r t _ < /proc/uptime && echo "$1 $t" >> /run/boot.log; }
+mount -o remount,rw / 2>/dev/null
+mount -t proc proc /proc 2>/dev/null
+mount -t sysfs sysfs /sys 2>/dev/null
+mount -t devtmpfs dev /dev 2>/dev/null
+mkdir -p /dev/pts /dev/shm /run /tmp /var/log
+mount -t devpts -o gid=5,mode=620 devpts /dev/pts 2>/dev/null
+mount -t tmpfs -o nosuid,nodev shm /dev/shm 2>/dev/null
+mount -t tmpfs -o nosuid,nodev,mode=1777 tmp /tmp 2>/dev/null
+mount -t tmpfs -o nosuid,nodev,mode=755 run /run 2>/dev/null
+hostname -F /etc/hostname
+marco montagens
+# Disco de dados (/root): separado do sistema para sobreviver a uma imagem nova do Quil
+if [ -b /dev/sdb ]; then
+    novo=
+    # só formata um disco EM BRANCO: um disco com dados que não monta fica intacto para recuperação
+    if [ "$(head -c 262144 /dev/sdb | md5sum)" = "$(head -c 262144 /dev/zero | md5sum)" ]; then
+        mkfs.ext4 -q -F -L quildados -i 65536 -J size=16 /dev/sdb && novo=1
+    fi
+    if mount -t ext4 -o noatime /dev/sdb /mnt/dados 2>>/run/dados.log; then
+        [ -n "$novo" ] && cp -a /root/. /mnt/dados/
+        mount --bind /mnt/dados /root
+    fi
+fi
+marco dados
+ip link set lo up
+modprobe -a virtio_pci 9pnet_virtio 9p 2>/dev/null
+mount -t 9p -o trans=virtio,version=9p2000.L,msize=131072 host9p /mnt/quil 2>/run/9p.log
+(
+    modprobe -a virtio_net ne2k-pci 2>/dev/null
+    ip link set eth0 up 2>/dev/null && udhcpc -i eth0 -n -q -t 4 -T 2
+) >/run/rede.log 2>&1 &
+marco fim-rcS

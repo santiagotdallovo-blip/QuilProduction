@@ -1,0 +1,543 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Estúdio Linux</title>
+<script type="quil+json">
+{
+  "id": "com.quil.referencia.estudio-linux",
+  "name": "Estúdio Linux",
+  "version": "1.0.0",
+  "minQuil": "4.4.0",
+  "display": "immersive",
+  "description": "Linux interno com terminal, projeto, pacote travado em lock, serviço persistente autorizado e restauração após reiniciar o sistema.",
+  "permissions": [
+    "linux",
+    "network.internet",
+    "background"
+  ]
+}
+</script>
+<!-- Notas desta versão para a central Feedback e Erros (e para a próxima IA que mexer no app). -->
+<script type="application/quil-dev+json">
+{
+  "appVersion": "1.0.0",
+  "changes": [
+    "primeira versão da app de referência V5"
+  ],
+  "pending": [],
+  "limitations": [
+    "Lock no Linux interno: O SDK declara Quil.packages.lock/restore testados só no Linux nativo; no Linux interno, apenas em testes de unidade. Se o lock falhar, o app cai para o formato antigo quil-apk-lock/1."
+  ],
+  "testsDone": [
+    "validador da skill (scripts/validate.mjs): 0 erros e 0 avisos"
+  ],
+  "testsNotDone": [
+    "aparelho Android físico",
+    "emulador Android",
+    "boot real da máquina virtual",
+    "Quil.packages.lock/restore no Linux interno (o SDK diz: só testes de unidade ali)",
+    "serviço com a tela apagada por mais de 10 minutos"
+  ],
+  "fixedIssues": []
+}
+</script>
+<!-- Limitações conhecidas (o Quil mostra em Detalhes do app). -->
+<script type="application/quil-limitations+json">
+{
+  "schemaVersion": 1,
+  "items": [
+    {
+      "id": "lock.linux-interno",
+      "feature": "Lock no Linux interno",
+      "summary": "O SDK declara Quil.packages.lock/restore testados só no Linux nativo; no Linux interno, apenas em testes de unidade. Se o lock falhar, o app cai para o formato antigo quil-apk-lock/1.",
+      "impact": "medium",
+      "evidence": "API do Quil 4.11.0 (scripts/api.json)",
+      "kind": "runtime",
+      "confidence": "reported"
+    }
+  ]
+}
+</script>
+<style>
+  :root { color-scheme: dark; --fundo: #10131b; --cartao: #171b26; --borda: #343b4f; --texto: #e6e8ef; --suave: #a3abc6; --foco: #7aa2ff;
+    --ok: #4cc38a; --falha: #ff6b6b; --recusa: #f0b84a; --info: #7aa2ff; }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  /* Tela cheia sem esconder nada: as áreas seguras entram UMA vez, aqui na raiz. */
+  body { margin: 0; min-height: 100vh; min-height: 100dvh; background: var(--fundo); color: var(--texto); font: 1rem/1.5 system-ui, sans-serif;
+    padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); }
+  main { max-width: 46rem; margin: 0 auto; }
+  h1 { font-size: 1.45rem; margin: 0; }
+  h2 { font-size: 1.1rem; margin: 0 0 8px; }
+  h3 { font-size: 1rem; margin: 12px 0 6px; }
+  .topo { display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; margin-bottom: 8px; }
+  .intro { color: var(--suave); margin: 4px 0 12px; }
+  .card { background: var(--cartao); border: 1px solid var(--borda); border-radius: 16px; padding: 14px; margin: 12px 0; }
+  .linha { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 8px 0; }
+  :focus-visible { outline: 3px solid var(--foco); outline-offset: 2px; }
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
+  button, input, select, textarea { font: inherit; min-height: 48px; border-radius: 12px; border: 1px solid var(--borda); background: #1f2433; color: inherit; padding: 0 14px; }
+  textarea { padding: 10px 14px; width: 100%; min-height: 96px; resize: vertical; }
+  input, select { max-width: 100%; }
+  input[type="checkbox"], input[type="radio"] { min-height: 24px; width: 24px; height: 24px; }
+  label.opcao { display: inline-flex; align-items: center; gap: 8px; min-height: 48px; }
+  button { cursor: pointer; min-width: 48px; }
+  button.principal { background: #2b4fb3; border-color: #3f66d6; }
+  button.perigo { border-color: var(--falha); }
+  button:disabled { opacity: .55; cursor: default; }
+  button[aria-busy="true"]::after { content: " …"; }
+  .estado { margin: 8px 0; padding: 8px 12px; border-radius: 10px; border-left: 4px solid var(--borda); color: var(--suave); white-space: pre-wrap; overflow-wrap: anywhere; }
+  .estado:empty { display: none; }
+  .estado[data-tipo="carregando"] { border-color: var(--info); color: var(--texto); }
+  .estado[data-tipo="ok"] { border-color: var(--ok); color: var(--texto); }
+  .estado[data-tipo="vazio"] { border-color: var(--borda); }
+  .estado[data-tipo="recusa"] { border-color: var(--recusa); color: var(--texto); }
+  .estado[data-tipo="falha"] { border-color: var(--falha); color: var(--texto); }
+  .estado[data-tipo="info"] { border-color: var(--info); }
+  .aviso { background: #3a2c12; border: 1px solid var(--recusa); border-radius: 12px; padding: 10px 12px; }
+  ul.itens { list-style: none; padding: 0; margin: 8px 0; }
+  ul.itens li { padding: 8px 10px; border-bottom: 1px solid var(--borda); overflow-wrap: anywhere; }
+  ul.itens li.vazio { color: var(--suave); font-style: italic; }
+  ul.itens li button { margin: 4px 4px 0 0; }
+  pre { background: #0b0e14; border: 1px solid var(--borda); border-radius: 10px; padding: 10px; overflow: auto; max-height: 18rem; white-space: pre-wrap; overflow-wrap: anywhere; font: .85rem/1.4 ui-monospace, monospace; }
+  pre:empty { display: none; }
+  .neg { border-color: var(--recusa); }
+  .lacunas li { color: var(--suave); }
+  code { font: .9em ui-monospace, monospace; }
+  canvas { max-width: 100%; border-radius: 10px; background: #0b0e14; }
+  .medidor { height: 12px; background: #0b0e14; border-radius: 6px; overflow: hidden; border: 1px solid var(--borda); }
+  .medidor > span { display: block; height: 100%; background: var(--info); width: 0; }
+</style>
+</head>
+<body>
+<main>
+<header class="topo"><h1>Estúdio Linux</h1><button id="feedback" type="button">Enviar feedback</button></header>
+<p id="aviso-quil" class="aviso" role="alert" hidden></p>
+<p class="intro">Usa o Linux interno do Quil (máquina virtual Alpine, sem Termux): terminal real, um projeto em Python, instalação de pacote com lock, um serviço que continua rodando com a tela apagada (só se você permitir) e restauração do projeto e dos pacotes depois de reiniciar o sistema.</p>
+<section class="card" aria-labelledby="maq-t">
+  <h2 id="maq-t">1. Máquina</h2>
+  <div class="linha">
+    <button id="maq-status" type="button">Ver estado</button>
+    <button id="maq-ligar" class="principal" type="button">Ligar (com rede)</button>
+    <button id="maq-stats" type="button">Memória e processos</button>
+    <button id="maq-desligar" type="button">Desligar</button>
+  </div>
+  <p id="maq-estado" class="estado" role="status" data-tipo="vazio">Estado ainda não lido.</p>
+</section>
+<section class="card" aria-labelledby="term-t">
+  <h2 id="term-t">2. Terminal</h2>
+  <div class="linha">
+    <button id="term-abrir" class="principal" type="button">Abrir terminal</button>
+    <button id="term-ctrlc" type="button">Ctrl+C</button>
+    <button id="term-fechar" type="button">Fechar terminal</button>
+  </div>
+  <div class="linha"><label for="term-linha">Comando</label><input id="term-linha" value="uname -a; cat /etc/os-release | head -2" autocomplete="off"><button id="term-enviar" type="button">Enviar</button></div>
+  <p id="term-estado" class="estado" role="status"></p>
+  <pre id="term-saida" aria-live="polite" tabindex="0"></pre>
+</section>
+<section class="card" aria-labelledby="proj-t">
+  <h2 id="proj-t">3. Projeto</h2>
+  <div class="linha">
+    <button id="proj-criar" class="principal" type="button">Criar projeto de exemplo</button>
+    <button id="proj-rodar" type="button">Rodar teste</button>
+    <button id="proj-ver" type="button">Ver arquivos</button>
+  </div>
+  <p id="proj-estado" class="estado" role="status"></p>
+  <pre id="proj-saida" tabindex="0"></pre>
+</section>
+<section class="card" aria-labelledby="pkg-t">
+  <h2 id="pkg-t">4. Pacote</h2>
+  <div class="linha"><label for="pkg-nome">Pacote apk</label><input id="pkg-nome" value="jq" autocomplete="off"></div>
+  <div class="linha">
+    <button id="pkg-instalar" class="principal" type="button">Instalar</button>
+    <button id="pkg-conferir" type="button">Conferir com which</button>
+    <button id="pkg-lock" type="button">Gravar lock</button>
+  </div>
+  <p id="pkg-estado" class="estado" role="status"></p>
+  <pre id="pkg-saida" tabindex="0"></pre>
+</section>
+<section class="card" aria-labelledby="svc-t">
+  <h2 id="svc-t">5. Processo persistente (permitido)</h2>
+  <label class="opcao"><input id="svc-permitir" type="checkbox"> Permito que o serviço continue com a tela apagada</label>
+  <div class="linha">
+    <button id="svc-iniciar" class="principal" type="button">Iniciar serviço "placar"</button>
+    <button id="svc-testar" type="button">Testar resposta</button>
+    <button id="svc-logs" type="button">Ver log</button>
+    <button id="svc-parar" type="button">Parar serviço</button>
+  </div>
+  <p id="svc-estado" class="estado" role="status" data-tipo="vazio">Nenhum serviço rodando.</p>
+  <pre id="svc-saida" tabindex="0"></pre>
+</section>
+<section class="card" aria-labelledby="rest-t">
+  <h2 id="rest-t">6. Restauração</h2>
+  <label class="opcao"><input id="rest-confirma" type="checkbox"> Entendo que reiniciar apaga o sistema (o projeto volta da cópia do app)</label>
+  <div class="linha">
+    <button id="rest-reset" class="perigo" type="button">Reiniciar sistema</button>
+    <button id="rest-plano" type="button">Ver plano de restauração</button>
+    <button id="rest-aplicar" class="principal" type="button">Restaurar pacotes e projeto</button>
+  </div>
+  <p id="rest-estado" class="estado" role="status"></p>
+  <pre id="rest-saida" tabindex="0"></pre>
+</section>
+<section class="card neg" aria-labelledby="neg-t">
+  <h2 id="neg-t">Caso negativo</h2>
+  <p>Ler um arquivo que não existe dentro do Linux (<code>/root/nao-existe.txt</code>).</p>
+  <p><strong>Resultado esperado:</strong> recusa (<code>not_found</code>, <code>io_error</code> ou <code>exit_nonzero</code>) com a mensagem do Linux, sem travar a máquina.</p>
+  <button id="neg-rodar" type="button">Executar caso negativo</button>
+  <p id="neg-saida" class="estado" role="status"></p>
+</section>
+<section class="card lacunas" aria-labelledby="lac-t"><h2 id="lac-t">Limitações declaradas</h2><ul class="itens"><li><strong>Lock no Linux interno</strong> — O SDK declara Quil.packages.lock/restore testados só no Linux nativo; no Linux interno, apenas em testes de unidade. Se o lock falhar, o app cai para o formato antigo quil-apk-lock/1.</li></ul></section>
+</main>
+<script>
+// Base comum das apps de referência V5 (igual em todas): estados visíveis, erros com e.code e e.message,
+// aviso fora do Quil, botão de feedback, caso negativo executável e navegação por teclado/controle (setas).
+window.UI = (function () {
+  'use strict';
+  const $ = (id) => document.getElementById(id);
+  const temQuil = typeof window.Quil === 'object' && window.Quil !== null;
+
+  /** Mostra um estado visível: carregando | vazio | recusa | falha | ok | info. */
+  function status(id, tipo, texto) {
+    const el = $(id);
+    if (!el) return;
+    el.dataset.tipo = tipo;
+    el.textContent = texto;
+  }
+  /** Sempre "código: mensagem", para quem lê o erro saber o que aconteceu. */
+  function erroTexto(e) {
+    if (!e) return 'erro: desconhecido';
+    return (e.code || e.name || 'erro') + ': ' + (e.message || String(e));
+  }
+  const RECUSAS = ['permission_denied', 'android_permission_denied', 'android_special_permission_needed', 'not_allowed', 'auth_failed', 'trusted_mode_off'];
+  const ENTRADA = ['not_found', 'bad_args', 'bad_path', 'bad_type'];
+  function tipoDoErro(e) {
+    if (e && e.code === 'cancelled') return 'info';
+    // entrada que não existe ou não serve (arquivo, modelo, argumento): o usuário corrige; não é defeito do app
+    if (e && ENTRADA.includes(e.code)) return 'entrada';
+    return e && RECUSAS.includes(e.code) ? 'recusa' : 'falha';
+  }
+  /** Falha tratada: estado na tela + registro na central Feedback e Erros (menos cancelamento e recusa). */
+  function falha(id, e, onde) {
+    const tipo = tipoDoErro(e);
+    const dica = tipo === 'recusa' ? ' — permita em Detalhes do app, no Quil, e toque de novo.'
+      : tipo === 'info' ? ' — nada foi alterado.' : tipo === 'entrada' ? ' — confira o que foi informado; nada foi alterado.' : ' — toque de novo para tentar outra vez.';
+    status(id, tipo === 'entrada' ? 'recusa' : tipo, (tipo === 'recusa' ? 'Recusado: ' : tipo === 'info' ? 'Cancelado: ' : tipo === 'entrada' ? 'Não deu: ' : 'Falhou: ') + erroTexto(e) + dica);
+    if (temQuil && Quil.errors && tipo === 'falha') Quil.errors.report(e, { code: onde || 'app' }).catch(() => {});
+    return tipo;
+  }
+  /** Liga um botão a uma ação assíncrona; desativa enquanto roda (evita toque duplo). */
+  function liga(id, fn) {
+    const b = $(id);
+    if (!b) return;
+    b.addEventListener('click', async () => {
+      if (b.disabled) return;
+      b.disabled = true;
+      b.setAttribute('aria-busy', 'true');
+      try { await fn(); } catch (e) { console.error(e); } finally { b.disabled = false; b.removeAttribute('aria-busy'); }
+    });
+  }
+  /** Preenche uma lista; sem itens mostra o estado vazio. fmt(item, li) pode devolver texto ou montar o li. */
+  function lista(id, itens, vazio, fmt) {
+    const ul = $(id);
+    if (!ul) return;
+    ul.textContent = '';
+    if (!itens || !itens.length) {
+      const li = document.createElement('li');
+      li.className = 'vazio';
+      li.textContent = vazio;
+      ul.appendChild(li);
+      return;
+    }
+    for (const it of itens) {
+      const li = document.createElement('li');
+      const r = fmt ? fmt(it, li) : String(it);
+      if (typeof r === 'string') li.textContent = r;
+      ul.appendChild(li);
+    }
+  }
+  /** Botão auxiliar dentro de listas. */
+  function botao(texto, fn, classe) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = texto;
+    if (classe) b.className = classe;
+    b.addEventListener('click', async () => { b.disabled = true; try { await fn(); } finally { b.disabled = false; } });
+    return b;
+  }
+  /**
+   * Caso negativo: fn deve REJEITAR com um dos códigos esperados (ou devolver {passou, obtido}).
+   * O resultado obtido aparece ao lado do esperado.
+   */
+  function negativo(codigos, fn) {
+    liga('neg-rodar', async () => {
+      status('neg-saida', 'carregando', 'Executando o caso negativo…');
+      try {
+        const r = await fn();
+        if (r && typeof r.passou === 'boolean') status('neg-saida', r.passou ? 'ok' : 'falha', (r.passou ? 'CONFERE — ' : 'DIVERGENTE — ') + 'obtido: ' + r.obtido);
+        else status('neg-saida', 'falha', 'DIVERGENTE — a chamada deveria falhar, mas resolveu: ' + JSON.stringify(r));
+      } catch (e) {
+        const confere = !codigos.length || codigos.includes(e.code);
+        status('neg-saida', confere ? 'ok' : 'falha', (confere ? 'CONFERE — recusou como esperado. ' : 'DIVERGENTE — recusou com outro código. ') + 'Obtido: ' + erroTexto(e));
+      }
+    });
+  }
+  /** Lê o manifesto embutido (para comparar minQuil com a versão do Quil). */
+  function manifesto() {
+    try { return JSON.parse(document.querySelector('script[type="quil+json"]').textContent); } catch (e) { return {}; }
+  }
+  function versaoMenor(a, b) {
+    const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number);
+    for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) < (y[i] || 0); }
+    return false;
+  }
+  // Setas (teclado, controle remoto de TV e D-pad de controle) movem o foco entre os controles da página.
+  function focaveis() {
+    return [...document.querySelectorAll('button, input, select, textarea, a[href], [tabindex="0"]')]
+      .filter((el) => !el.disabled && !el.hidden && el.offsetParent !== null);
+  }
+  document.addEventListener('keydown', (ev) => {
+    if (!['ArrowDown', 'ArrowUp'].includes(ev.key)) return;
+    const alvo = document.activeElement;
+    if (alvo && (alvo.tagName === 'TEXTAREA' || alvo.tagName === 'SELECT' || (alvo.tagName === 'INPUT' && alvo.type !== 'checkbox' && alvo.type !== 'radio'))) return;
+    const lista2 = focaveis();
+    if (!lista2.length) return;
+    const i = lista2.indexOf(alvo);
+    const prox = ev.key === 'ArrowDown' ? lista2[Math.min(lista2.length - 1, i + 1)] : lista2[Math.max(0, i - 1)];
+    if (prox) { prox.focus(); ev.preventDefault(); }
+  });
+  function iniciar() {
+    const aviso = $('aviso-quil');
+    const fb = $('feedback');
+    if (!temQuil) {
+      // Fora do Quil (navegador comum): explica e desativa o que depende do Quil; os botões data-livre continuam.
+      aviso.hidden = false;
+      aviso.textContent = 'Este app foi feito para o Quil Production. Fora dele (navegador comum) as funções do Quil não existem: '
+        + 'importe o arquivo no Quil para usar. Os botões que dependem do Quil ficam desativados.';
+      document.querySelectorAll('button:not([data-livre])').forEach((b) => { b.disabled = true; });
+      if (fb) fb.hidden = true;
+      return false;
+    }
+    const m = manifesto();
+    if (m.minQuil && Quil.version && versaoMenor(Quil.version, m.minQuil)) {
+      aviso.hidden = false;
+      aviso.textContent = 'Este app pede o Quil ' + m.minQuil + ' ou mais novo; este é o ' + Quil.version + '. Atualize o Quil: algumas funções vão falhar.';
+    }
+    if (fb) {
+      if (!Quil.feedback) fb.hidden = true;
+      else fb.addEventListener('click', () => Quil.feedback.open({ screen: document.title }).catch((e) => { aviso.hidden = false; falha('aviso-quil', e, 'feedback'); }));
+    }
+    return true;
+  }
+  return { $, temQuil, status, erroTexto, falha, liga, lista, botao, negativo, iniciar };
+})();
+</script>
+<script>
+(function () {
+  'use strict';
+  const { $, status, falha, liga, negativo } = UI;
+  if (!UI.iniciar()) return;
+
+  const dec = new TextDecoder();
+  const semAnsi = (s) => s.replace(/\x1b\[[0-9;?]*[A-Za-z]/g, '').replace(/\x1b\][^\x07]*\x07/g, '');
+  const saida = (id, r) => { $(id).textContent = 'código de saída ' + r.exitCode + '\n' + (r.stdout || '') + (r.stderr ? '\n[stderr]\n' + r.stderr : ''); };
+  const MB = 1048576;
+
+  // ------------------------------------------------------------------ máquina
+  Quil.linux.on('state', (s) => status('maq-estado', s === 'running' ? 'ok' : 'carregando', 'Estado da máquina: ' + s));
+  Quil.linux.on('fail', (m) => status('maq-estado', 'falha', 'A máquina parou: ' + m));
+  liga('maq-status', async () => {
+    try {
+      const s = await Quil.linux.status();
+      status('maq-estado', s.state === 'running' ? 'ok' : 'vazio', 'Motor: ' + s.engine + ' (' + s.backend + ') · ' + s.distro + ' ' + s.arch + ' · estado: ' + s.state + ' · memória ' + s.memoryMb + ' MB');
+    } catch (e) { falha('maq-estado', e, 'status'); }
+  });
+  liga('maq-ligar', async () => {
+    status('maq-estado', 'carregando', 'Ligando a máquina (cerca de 25 s na primeira vez)…');
+    try {
+      const b = await Quil.linux.start({ network: true, persist: true });
+      status('maq-estado', 'ok', 'Ligada em ' + (b.bootMs / 1000).toFixed(1) + ' s · Alpine ' + b.alpine + ' · kernel ' + b.kernel + ' · rede ' + (b.network ? 'sim' : 'não'));
+    } catch (e) { falha('maq-estado', e, 'ligar'); }
+  });
+  liga('maq-stats', async () => {
+    try {
+      const s = await Quil.linux.stats();
+      status('maq-estado', 'ok', 'Memória livre ' + (s.memory.available / MB).toFixed(0) + ' de ' + (s.memory.total / MB).toFixed(0) + ' MB · disco livre ' + (s.disk.free / MB).toFixed(0) + ' MB · ' + s.processes.length + ' processos · carga ' + s.load.join(' '));
+    } catch (e) { falha('maq-estado', e, 'stats'); }
+  });
+  liga('maq-desligar', async () => {
+    try { const r = await Quil.linux.stop(); status('maq-estado', 'vazio', 'Desligada' + (r.clean ? ' corretamente.' : '.')); }
+    catch (e) { falha('maq-estado', e, 'desligar'); }
+  });
+
+  // ------------------------------------------------------------------ terminal
+  let term = null;
+  liga('term-abrir', async () => {
+    if (term) { status('term-estado', 'info', 'O terminal já está aberto.'); return; }
+    status('term-estado', 'carregando', 'Abrindo o terminal…');
+    try {
+      term = await Quil.terminal.open({ cols: 80, rows: 24 });
+      term.on('data', (b) => { const p = $('term-saida'); p.textContent = (p.textContent + semAnsi(dec.decode(b))).slice(-20000); p.scrollTop = p.scrollHeight; });
+      term.on('exit', () => { term = null; status('term-estado', 'vazio', 'Terminal encerrado.'); });
+      status('term-estado', 'ok', 'Terminal aberto (PTY real). Digite e toque em "Enviar".');
+    } catch (e) { falha('term-estado', e, 'terminal'); }
+  });
+  liga('term-enviar', async () => {
+    if (!term) { status('term-estado', 'vazio', 'Abra o terminal primeiro.'); return; }
+    try { await term.write($('term-linha').value + '\n'); } catch (e) { falha('term-estado', e, 'enviar'); }
+  });
+  liga('term-ctrlc', async () => { if (term) await term.write('\x03').catch((e) => falha('term-estado', e, 'ctrlc')); });
+  liga('term-fechar', async () => {
+    if (!term) { status('term-estado', 'vazio', 'Nenhum terminal aberto.'); return; }
+    try { await term.close(); term = null; status('term-estado', 'vazio', 'Terminal fechado.'); } catch (e) { falha('term-estado', e, 'fechar'); }
+  });
+
+  // ------------------------------------------------------------------ projeto (com cópia de segurança no app)
+  const ARQUIVOS = {
+    'app.py': [
+      'import json, sys',
+      'from http.server import BaseHTTPRequestHandler, HTTPServer',
+      'PLACAR = {"azul": 3, "verde": 2}  # dados fictícios',
+      'class H(BaseHTTPRequestHandler):',
+      '    def do_GET(self):',
+      '        corpo = json.dumps(PLACAR).encode()',
+      '        self.send_response(200); self.send_header("Content-Type", "application/json"); self.end_headers(); self.wfile.write(corpo)',
+      'if __name__ == "__main__":',
+      '    if "--teste" in sys.argv:',
+      '        assert PLACAR["azul"] + PLACAR["verde"] == 5; print("teste ok:", PLACAR); sys.exit(0)',
+      '    HTTPServer(("127.0.0.1", 8090), H).serve_forever()',
+    ].join('\n') + '\n',
+    'LEIA-ME.txt': 'Projeto fictício do Estúdio Linux: servidor de placar em Python.\n',
+  };
+  async function pastaProjeto() { return Quil.linux.workspace('projeto'); }
+  async function gravarProjeto() {
+    const ws = await pastaProjeto();
+    const enc = new TextEncoder();
+    for (const [nome, txt] of Object.entries(ARQUIVOS)) {
+      await Quil.linux.writeFile(ws + '/' + nome, enc.encode(txt));
+      await Quil.fs.writeText('backup-projeto/' + nome, txt); // cópia fora da máquina para a restauração
+    }
+    return ws;
+  }
+  liga('proj-criar', async () => {
+    status('proj-estado', 'carregando', 'Gravando o projeto…');
+    try { const ws = await gravarProjeto(); status('proj-estado', 'ok', 'Projeto em ' + ws + ' (cópia de segurança guardada no app).'); }
+    catch (e) { falha('proj-estado', e, 'projeto'); }
+  });
+  liga('proj-rodar', async () => {
+    status('proj-estado', 'carregando', 'Rodando python3 app.py --teste…');
+    try {
+      const r = await Quil.linux.exec('cd "$1" && python3 app.py --teste', { args: [await pastaProjeto()], timeout: 60000 });
+      saida('proj-saida', r);
+      status('proj-estado', r.ok ? 'ok' : 'falha', r.ok ? 'Teste passou.' : 'Teste falhou (código ' + r.exitCode + '). Crie o projeto antes?');
+    } catch (e) { falha('proj-estado', e, 'rodar'); }
+  });
+  liga('proj-ver', async () => {
+    try { const r = await Quil.linux.exec('ls -la "$1"', { args: [await pastaProjeto()] }); saida('proj-saida', r); status('proj-estado', 'ok', 'Arquivos listados.'); }
+    catch (e) { falha('proj-estado', e, 'ver'); }
+  });
+
+  // ------------------------------------------------------------------ pacote + lock
+  const nomePkg = () => $('pkg-nome').value.trim().replace(/[^a-z0-9._+-]/gi, '');
+  liga('pkg-instalar', async () => {
+    const n = nomePkg();
+    if (!n) { status('pkg-estado', 'falha', 'Informe um nome de pacote válido.'); return; }
+    status('pkg-estado', 'carregando', 'Instalando ' + n + ' (precisa de internet)…');
+    $('pkg-saida').textContent = '';
+    try {
+      const r = await Quil.packages.install(n, { manager: 'apk', timeout: 300000, onStdout: (b) => { $('pkg-saida').textContent += dec.decode(b); } });
+      status('pkg-estado', r.ok ? 'ok' : 'falha', r.ok ? n + ' instalado.' : 'apk terminou com código ' + r.exitCode + ': ' + (r.stderr || '').slice(-300));
+    } catch (e) { falha('pkg-estado', e, 'instalar'); }
+  });
+  liga('pkg-conferir', async () => {
+    try { const w = await Quil.linux.which([nomePkg()]); const p = w[nomePkg()]; status('pkg-estado', p ? 'ok' : 'vazio', p ? 'Encontrado em ' + p : 'Não está instalado.'); }
+    catch (e) { falha('pkg-estado', e, 'which'); }
+  });
+  async function gravarLock() {
+    let lock;
+    try { lock = await Quil.packages.lock(); }
+    catch (e) { lock = await Quil.packages.lock({ legacy: true }); } // formato antigo quando o novo não está disponível no Linux interno
+    await Quil.fs.writeJSON('estudio.lock.json', lock);
+    return lock;
+  }
+  liga('pkg-lock', async () => {
+    status('pkg-estado', 'carregando', 'Gerando o lock…');
+    try {
+      const lock = await gravarLock();
+      const n = lock.entries ? lock.entries.length : lock.packages.length;
+      status('pkg-estado', 'ok', 'Lock ' + lock.format + ' gravado com ' + n + ' entrada(s) em estudio.lock.json.');
+    } catch (e) { falha('pkg-estado', e, 'lock'); }
+  });
+
+  // ------------------------------------------------------------------ serviço persistente
+  liga('svc-iniciar', async () => {
+    status('svc-estado', 'carregando', 'Iniciando o serviço…');
+    try {
+      if ($('svc-permitir').checked) {
+        const ok = await Quil.background.keepAlive(true);
+        if (!ok) status('svc-estado', 'recusa', 'O Android não permitiu manter o app ativo; o serviço roda só com o app aberto.');
+      } else await Quil.background.keepAlive(false);
+      const r = await Quil.linux.services.start('placar', 'python3 app.py', { cwd: await pastaProjeto() });
+      status('svc-estado', 'ok', 'Serviço "' + r.name + '" ' + r.state + ' (pid ' + r.pid + '). Tela apagada: ' + ($('svc-permitir').checked ? 'continua (permitido por você).' : 'pode parar (não permitido).'));
+    } catch (e) { falha('svc-estado', e, 'servico'); }
+  });
+  liga('svc-testar', async () => {
+    try { const r = await Quil.linux.http(8090, { path: '/', timeout: 5000 }); status('svc-estado', r.ok ? 'ok' : 'falha', 'HTTP ' + r.status + ': ' + (await r.text())); }
+    catch (e) { falha('svc-estado', e, 'testar'); }
+  });
+  liga('svc-logs', async () => {
+    try { $('svc-saida').textContent = (await Quil.linux.services.logs('placar', 50)) || '(log vazio)'; const s = await Quil.linux.services.status('placar'); status('svc-estado', s.running ? 'ok' : 'vazio', s.running ? 'Rodando (pid ' + s.pid + ').' : 'Parado.'); }
+    catch (e) { falha('svc-estado', e, 'logs'); }
+  });
+  liga('svc-parar', async () => {
+    try { await Quil.linux.services.stop('placar'); await Quil.background.keepAlive(false); status('svc-estado', 'vazio', 'Serviço parado e permissão de segundo plano devolvida.'); }
+    catch (e) { falha('svc-estado', e, 'parar'); }
+  });
+
+  // ------------------------------------------------------------------ restauração
+  liga('rest-reset', async () => {
+    if (!$('rest-confirma').checked) { status('rest-estado', 'recusa', 'Marque a confirmação antes de reiniciar o sistema.'); return; }
+    status('rest-estado', 'carregando', 'Desligando e apagando o disco do sistema…');
+    try {
+      await Quil.linux.stop().catch(() => {});
+      const r = await Quil.linux.reset({ data: true });
+      $('rest-confirma').checked = false;
+      status('rest-estado', 'ok', 'Sistema reiniciado (removido: ' + r.removed.join(', ') + '). Agora use "Restaurar pacotes e projeto".');
+    } catch (e) { falha('rest-estado', e, 'reset'); }
+  });
+  async function lerLock() {
+    if (!(await Quil.fs.exists('estudio.lock.json'))) return null;
+    return Quil.fs.readJSON('estudio.lock.json');
+  }
+  liga('rest-plano', async () => {
+    try {
+      const lock = await lerLock();
+      if (!lock) { status('rest-estado', 'vazio', 'Sem lock salvo: grave o lock na seção 4.'); return; }
+      const p = await Quil.packages.restore(lock, { dryRun: true });
+      $('rest-saida').textContent = p.plan.entries.map((x) => x.manager + ' ' + x.name + ' ' + x.version).join('\n') || '(nada a instalar)';
+      status('rest-estado', 'ok', 'Plano: ' + p.plan.entries.length + ' pacote(s).');
+    } catch (e) { falha('rest-estado', e, 'plano'); }
+  });
+  liga('rest-aplicar', async () => {
+    status('rest-estado', 'carregando', 'Restaurando pacotes e projeto…');
+    try {
+      const lock = await lerLock();
+      let msg = '';
+      if (lock) { const r = await Quil.packages.restore(lock); msg += 'Pacotes: ' + (r.ok ? 'ok' : 'com problemas') + '. '; }
+      else msg += 'Sem lock: pacotes não restaurados. ';
+      if (await Quil.fs.exists('backup-projeto')) {
+        const ws = await pastaProjeto();
+        const enc = new TextEncoder();
+        for (const e of (await Quil.fs.list('backup-projeto')).entries) await Quil.linux.writeFile(ws + '/' + e.name, enc.encode(await Quil.fs.readText('backup-projeto/' + e.name)));
+        msg += 'Projeto restaurado em ' + ws + '.';
+      } else msg += 'Sem cópia do projeto.';
+      status('rest-estado', 'ok', msg);
+    } catch (e) { falha('rest-estado', e, 'restaurar'); }
+  });
+
+  negativo(['not_found', 'io_error', 'exit_nonzero'], () => Quil.linux.readFile('/root/nao-existe.txt'));
+})();
+</script>
+</body>
+</html>

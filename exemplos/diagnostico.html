@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Diagnóstico Quil</title>
+<script type="quil+json">
+{
+  "id": "quil.exemplo.diagnostico",
+  "name": "Diagnóstico Quil",
+  "version": "1.0.0",
+  "description": "Exercita isolamento de origem, ponte window.Quil, rede, câmera, microfone, GPS e arquivos.",
+  "icon": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAABgCAIAAABt+uBvAAADNUlEQVR42u2aWVaUQQxGs5wswnme59mViaIoiiAtCNLa0oqiKO7qN24glaokVek+Vec+13fr9vkPL8AR/NthgJ4gGeiwwwBH8bDDQIH+dBh6oFSgY/i7w9ADpQMddBjgOB50GCjQr4YMgtPWEAIWCdULTuDPCgwOp445zGKampko0L4TQ8Xj9wo4ifvmDI2Ox1so0A9bhqbH/DkwN2mcMsEp/G7CEOxYvQvmso5hIwq0p2QIfPSvg9O4p2EIf5QPpEDfijF6QOMJHmhSZ1YW/wc6g18LKBYtm2s4DdUU9WmaOFCgaS75WlMnKpjAWZxmkeuUe380Hwq0KyffZrcCrlaOgerU8RaDc/hFSJaE/FornPRcAtWv42dIgSYScrYnDTH3hPM4kSBcFd7miq0qBfqcRP6zSG7zxtbWMlCEOubCcAE/JRHuSa6qg6EwzF8dW20KNOYRL41DYaUNF3HMI5lJXtIEE3MKtMMjm9kJiIl5D5QKdAk/Mgi/ZP6SVpjIGwSKWcfKnwJtM8gGtsOi94fLuM0gGeBvaIvenwJtMcgGtsKi9++BUoGu4AcGyQB/Q1v0/j1QOtAmg2xgMyx6f7iKmwySAf6Gtuj9KdAGg2xgwwn9it7fIJBfI+WKiTxcw/c8ko3kJWUoh0zMZyxQ1pZVoBGPbGbkhGbOxByu44hH+CUn7ymmbM5KmwKt84iX1v0oWLTShmK/yI0MheEGvksi3JNcpUE+aihsGShII1tbCrQmQTy55k1y11YVbuKaBPnPIrxQA7Nr7kmBVoXkbK96o/zfe/kQODkFb5QR6Ba+lZMlkXVzGWV1sibAVShmo9xAK1nk26y44u0Dt3Ell1yngok4JhToTS5lX37BUAQHqOlnkqnyNNzB12Vo/srOyiJRHkhpLFSvMJEMtKxhCH+UD4S7uKwkch396yjQKz1R6xg8zSZQwEZW74J7+NKKOHUMH2UZKEIm8+dQoCVz2tWxfwvcxyUnaqbxewUFeuGKfxpff/dAfpnqmMMDfF4TfZfKwrUDFfRqa0iBFjsM8BAXOwwU6FmHoQdKBXqETzsMPVA60EKHAR7jQoeBAj3pMPRACf4B5MI5LjTAZuIAAAAASUVORK5CYII=",
+  "permissions": ["storage.files", "network.internet", "network.local", "camera", "microphone", "location", "notifications", "foo.bar"]
+}
+</script>
+<style>
+  :root { color-scheme: dark; }
+  body { font: 15px/1.45 system-ui, sans-serif; margin: 0; padding: 16px; background: #10131b; color: #e6e8ef; }
+  h1 { font-size: 20px; margin: 0 0 4px; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+  button, input[type=file] { font: inherit; padding: 12px 14px; border-radius: 10px; border: 1px solid #3a4052; background: #1a1e29; color: inherit; min-height: 48px; }
+  pre { white-space: pre-wrap; word-break: break-word; background: #0b0d12; padding: 12px; border-radius: 10px; font-size: 12.5px; }
+  .ok { color: #7ee787 } .bad { color: #ff8a80 }
+</style>
+</head>
+<body>
+<h1>Diagnóstico Quil</h1>
+<div id="where"></div>
+<div class="row">
+  <button id="btnRun">Rodar testes</button>
+  <input id="file" type="file" multiple aria-label="Escolher arquivo">
+  <button id="btnCam">Câmera</button>
+  <button id="btnMic">Microfone</button>
+  <button id="btnGps">GPS</button>
+  <button id="btnOpen">window.open</button>
+  <button id="btnDown">Baixar arquivo</button>
+</div>
+<pre id="out">carregando…</pre>
+<script>
+(function () {
+  var out = document.getElementById('out');
+  var violations = [];
+  document.addEventListener('securitypolicyviolation', function (e) { violations.push(e.violatedDirective + ' <- ' + e.blockedURI); });
+  document.getElementById('where').textContent = location.origin;
+
+  function show(res) { out.textContent = JSON.stringify(res, null, 2); }
+  function tag(p) { return p.then(function (v) { return { ok: true, v: v }; }, function (e) { return { ok: false, e: String(e && e.name || e) + ': ' + String(e && e.message || '') }; }); }
+  function status(url, init) { return fetch(url, init).then(function (r) { return r.status; }); }
+
+  function idb() {
+    return new Promise(function (resolve, reject) {
+      var rq = indexedDB.open('diag', 1);
+      rq.onupgradeneeded = function () { rq.result.createObjectStore('k'); };
+      rq.onerror = function () { reject(rq.error); };
+      rq.onsuccess = function () {
+        var db = rq.result, tx = db.transaction('k', 'readwrite');
+        tx.objectStore('k').put('valor', 'chave');
+        tx.oncomplete = function () {
+          var g = db.transaction('k').objectStore('k').get('chave');
+          g.onsuccess = function () { db.close(); resolve(g.result); };
+        };
+        tx.onerror = function () { reject(tx.error); };
+      };
+    });
+  }
+
+  async function run() {
+    var r = { origin: location.origin, secureContext: isSecureContext, crossOriginIsolated: self.crossOriginIsolated };
+    var probe = document.createElement('div');
+    probe.style.cssText = 'position:absolute;width:1px;height:100vh;visibility:hidden';
+    document.body.appendChild(probe);
+    r.vh100 = probe.getBoundingClientRect().height; probe.remove();
+    r.viewportUnitsOk = Math.abs(r.vh100 - innerHeight) < 2 && matchMedia('(min-height: ' + Math.floor(innerHeight - 2) + 'px)').matches;
+    r.hasQuil = typeof window.Quil === 'object';
+    if (r.hasQuil) {
+      r.quilVersion = Quil.version;
+      r.info = await tag(Quil.app.info());
+      r.permissions = await tag(Quil.permissions.list());
+      r.hasCamera = await tag(Quil.permissions.has('camera'));
+      r.unknownMethod = await tag(Quil.call('nao.existe'));
+      r.forgedApp = await tag(Quil.call('app.info', { id: 'zzzzzzzzzzzzzzzz' }));
+    }
+    try { localStorage.setItem('k', 'v'); r.localStorage = localStorage.getItem('k') === 'v'; } catch (e) { r.localStorage = String(e); }
+    r.indexedDB = await tag(idb());
+    document.cookie = 'own=1; Path=/';
+    document.cookie = 'wide=1; Domain=invalid; Path=/';
+    r.cookieOwn = document.cookie.indexOf('own=1') >= 0;
+    r.cookieDomainInvalidAccepted = document.cookie.indexOf('wide=1') >= 0;
+    r.fetchRoot = await tag(status('/'));
+    r.fetchMissing = await tag(status('/nao-existe.json'));
+    r.fetchTraversal = await tag(status('/%2e%2e/%2e%2e/etc/hosts'));
+    r.fetchOtherApp = await tag(status('https://aaaaaaaaaaaaaaaa.invalid/', { mode: 'no-cors' }));
+    r.fetchExternal = await tag(status('https://example.com/', { mode: 'no-cors' }));
+    r.imageExternal = await tag(new Promise(function (res, rej) {
+      var i = new Image(); i.onload = function () { res('carregou'); }; i.onerror = function () { rej(new Error('bloqueada/erro')); };
+      i.src = 'https://www.google.com/favicon.ico?x=' + Date.now();
+      setTimeout(function () { rej(new Error('timeout')); }, 6000);
+    }));
+    r.webSocket = await tag(new Promise(function (res, rej) {
+      var w; try { w = new WebSocket('wss://echo.websocket.events/'); } catch (e) { rej(e); return; }
+      w.onopen = function () { w.close(); res('abriu'); };
+      w.onerror = function () { rej(new Error('erro/bloqueado')); };
+      setTimeout(function () { rej(new Error('timeout')); }, 7000);
+    }));
+    r.cspViolations = violations.slice();
+    r.userAgent = navigator.userAgent;
+    window.__lastDiag = r;
+    show(r);
+    console.log('QUIL_DIAG ' + JSON.stringify(r));
+    return r;
+  }
+  window.runDiag = run;
+
+  document.getElementById('btnRun').onclick = run;
+  document.getElementById('file').onchange = function (e) {
+    var names = Array.prototype.map.call(e.target.files, function (f) { return f.name + ' (' + f.size + ' B)'; });
+    show({ arquivos: names }); console.log('QUIL_FILE ' + JSON.stringify(names));
+  };
+  function media(constraints, label) {
+    return function () {
+      tag(navigator.mediaDevices.getUserMedia(constraints)).then(function (x) {
+        if (x.ok) x.v.getTracks().forEach(function (t) { t.stop(); });
+        var res = {}; res[label] = x.ok ? 'concedido' : x.e; show(res); console.log('QUIL_MEDIA ' + JSON.stringify(res));
+      });
+    };
+  }
+  document.getElementById('btnCam').onclick = media({ video: true }, 'camera');
+  document.getElementById('btnMic').onclick = media({ audio: true }, 'microfone');
+  document.getElementById('btnGps').onclick = function () {
+    navigator.geolocation.getCurrentPosition(
+      function (p) { var res = { gps: 'ok', lat: p.coords.latitude, lon: p.coords.longitude }; show(res); console.log('QUIL_GPS ' + JSON.stringify(res)); },
+      function (e) { var res = { gps: 'erro', code: e.code, msg: e.message }; show(res); console.log('QUIL_GPS ' + JSON.stringify(res)); },
+      { timeout: 8000 });
+  };
+  document.getElementById('btnOpen').onclick = function () {
+    var w = window.open('https://example.com/'); show({ windowOpen: w === null ? 'null (esperado)' : 'retornou janela' });
+  };
+  document.getElementById('btnDown').onclick = function () {
+    var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['teste'], { type: 'text/plain' })); a.download = 'teste.txt'; document.body.appendChild(a); a.click();
+  };
+  run();
+})();
+</script>
+</body>
+</html>

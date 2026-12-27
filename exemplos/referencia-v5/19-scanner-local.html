@@ -1,0 +1,558 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Scanner local</title>
+<script type="quil+json">
+{
+  "id": "com.quil.referencia.scanner-local",
+  "name": "Scanner local",
+  "version": "1.0.0",
+  "minQuil": "4.11.0",
+  "display": "immersive",
+  "description": "Fotografa documentos, faz OCR multilíngue no aparelho, gera PDF pesquisável e oferece a ferramenta imagem.ocr aos outros apps.",
+  "permissions": [
+    "camera",
+    "storage.files"
+  ]
+}
+</script>
+<!-- Notas desta versão para a central Feedback e Erros (e para a próxima IA que mexer no app). -->
+<script type="application/quil-dev+json">
+{
+  "appVersion": "1.0.0",
+  "changes": [
+    "primeira versão da app de referência V5"
+  ],
+  "pending": [],
+  "limitations": [
+    "OCR multilíngue: O Quil traz só por e eng; outros idiomas exigem o arquivo .traineddata (opção trainedData), que este app não baixa."
+  ],
+  "testsDone": [
+    "validador da skill (scripts/validate.mjs): 0 erros e 0 avisos",
+    "gerador de PDF (montarPdf) conferido no Node no PC: tabela xref e Length de cada stream batem"
+  ],
+  "testsNotDone": [
+    "aparelho Android físico",
+    "emulador Android",
+    "câmera real",
+    "abrir o PDF gerado num leitor de PDF",
+    "chamada da ferramenta por outro app"
+  ],
+  "fixedIssues": []
+}
+</script>
+<!-- Limitações conhecidas (o Quil mostra em Detalhes do app). -->
+<script type="application/quil-limitations+json">
+{
+  "schemaVersion": 1,
+  "items": [
+    {
+      "id": "ocr.idiomas",
+      "feature": "OCR multilíngue",
+      "summary": "O Quil traz só por e eng; outros idiomas exigem o arquivo .traineddata (opção trainedData), que este app não baixa.",
+      "impact": "low",
+      "evidence": "API do Quil 4.11.0 (scripts/api.json)",
+      "kind": "runtime",
+      "confidence": "reported"
+    }
+  ]
+}
+</script>
+<!-- Contrato Nexus (inerte: a página nunca o executa; o Quil lê ao instalar). -->
+<script type="application/quil-exports+json">
+{
+ "schemaVersion": 1,
+ "tools": [
+  {
+   "id": "imagem.ocr",
+   "version": "1.0.0",
+   "title": "Reconhecer texto em imagem (Scanner local)",
+   "description": "Extrai o texto de uma imagem emprestada pelo chamador, em português, inglês ou os dois, no próprio aparelho, com a confiança média.",
+   "entry": "#ocr",
+   "handler": "extract",
+   "runtime": "node",
+   "inputSchema": {
+    "type": "object",
+    "required": [
+     "imagem"
+    ],
+    "properties": {
+     "imagem": {
+      "type": "string"
+     },
+     "lang": {
+      "type": "string",
+      "enum": [
+       "por",
+       "eng",
+       "por+eng"
+      ]
+     }
+    },
+    "additionalProperties": false
+   },
+   "outputSchema": {
+    "type": "object",
+    "required": [
+     "text"
+    ],
+    "properties": {
+     "text": {
+      "type": "string"
+     },
+     "confidence": {
+      "type": "number"
+     },
+     "lang": {
+      "type": "string"
+     }
+    }
+   },
+   "effects": [
+    "read_granted_file",
+    "compute"
+   ],
+   "network": false,
+   "timeoutMs": 60000,
+   "cost": {
+    "kind": "local",
+    "estimatedMs": 2000,
+    "memoryMb": 150
+   },
+   "languages": [
+    "pt",
+    "en"
+   ],
+   "idempotent": true
+  }
+ ]
+}
+</script>
+<!-- Código da ferramenta (inerte: só o Quil o executa, isolado, quando outro app chama imagem.ocr). -->
+<script type="application/quil-tool" id="ocr">
+export async function extract(input, ctx) {
+  const lang = input.lang || 'por';
+  ctx.progress(0.1, 'lendo a imagem');
+  const r = await ctx.ocr(input.imagem, { lang });
+  ctx.progress(1, 'pronto');
+  return { text: r.text, confidence: r.confidence, lang };
+}
+</script>
+<style>
+  :root { color-scheme: dark; --fundo: #10131b; --cartao: #171b26; --borda: #343b4f; --texto: #e6e8ef; --suave: #a3abc6; --foco: #7aa2ff;
+    --ok: #4cc38a; --falha: #ff6b6b; --recusa: #f0b84a; --info: #7aa2ff; }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  /* Tela cheia sem esconder nada: as áreas seguras entram UMA vez, aqui na raiz. */
+  body { margin: 0; min-height: 100vh; min-height: 100dvh; background: var(--fundo); color: var(--texto); font: 1rem/1.5 system-ui, sans-serif;
+    padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); }
+  main { max-width: 46rem; margin: 0 auto; }
+  h1 { font-size: 1.45rem; margin: 0; }
+  h2 { font-size: 1.1rem; margin: 0 0 8px; }
+  h3 { font-size: 1rem; margin: 12px 0 6px; }
+  .topo { display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; margin-bottom: 8px; }
+  .intro { color: var(--suave); margin: 4px 0 12px; }
+  .card { background: var(--cartao); border: 1px solid var(--borda); border-radius: 16px; padding: 14px; margin: 12px 0; }
+  .linha { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 8px 0; }
+  :focus-visible { outline: 3px solid var(--foco); outline-offset: 2px; }
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
+  button, input, select, textarea { font: inherit; min-height: 48px; border-radius: 12px; border: 1px solid var(--borda); background: #1f2433; color: inherit; padding: 0 14px; }
+  textarea { padding: 10px 14px; width: 100%; min-height: 96px; resize: vertical; }
+  input, select { max-width: 100%; }
+  input[type="checkbox"], input[type="radio"] { min-height: 24px; width: 24px; height: 24px; }
+  label.opcao { display: inline-flex; align-items: center; gap: 8px; min-height: 48px; }
+  button { cursor: pointer; min-width: 48px; }
+  button.principal { background: #2b4fb3; border-color: #3f66d6; }
+  button.perigo { border-color: var(--falha); }
+  button:disabled { opacity: .55; cursor: default; }
+  button[aria-busy="true"]::after { content: " …"; }
+  .estado { margin: 8px 0; padding: 8px 12px; border-radius: 10px; border-left: 4px solid var(--borda); color: var(--suave); white-space: pre-wrap; overflow-wrap: anywhere; }
+  .estado:empty { display: none; }
+  .estado[data-tipo="carregando"] { border-color: var(--info); color: var(--texto); }
+  .estado[data-tipo="ok"] { border-color: var(--ok); color: var(--texto); }
+  .estado[data-tipo="vazio"] { border-color: var(--borda); }
+  .estado[data-tipo="recusa"] { border-color: var(--recusa); color: var(--texto); }
+  .estado[data-tipo="falha"] { border-color: var(--falha); color: var(--texto); }
+  .estado[data-tipo="info"] { border-color: var(--info); }
+  .aviso { background: #3a2c12; border: 1px solid var(--recusa); border-radius: 12px; padding: 10px 12px; }
+  ul.itens { list-style: none; padding: 0; margin: 8px 0; }
+  ul.itens li { padding: 8px 10px; border-bottom: 1px solid var(--borda); overflow-wrap: anywhere; }
+  ul.itens li.vazio { color: var(--suave); font-style: italic; }
+  ul.itens li button { margin: 4px 4px 0 0; }
+  pre { background: #0b0e14; border: 1px solid var(--borda); border-radius: 10px; padding: 10px; overflow: auto; max-height: 18rem; white-space: pre-wrap; overflow-wrap: anywhere; font: .85rem/1.4 ui-monospace, monospace; }
+  pre:empty { display: none; }
+  .neg { border-color: var(--recusa); }
+  .lacunas li { color: var(--suave); }
+  code { font: .9em ui-monospace, monospace; }
+  canvas { max-width: 100%; border-radius: 10px; background: #0b0e14; }
+  .medidor { height: 12px; background: #0b0e14; border-radius: 6px; overflow: hidden; border: 1px solid var(--borda); }
+  .medidor > span { display: block; height: 100%; background: var(--info); width: 0; }
+  .miniaturas { display: flex; gap: 8px; flex-wrap: wrap; }
+  .miniaturas img { width: 96px; height: 128px; object-fit: cover; border-radius: 8px; border: 1px solid var(--borda); }
+  textarea { width: 100%; min-height: 10rem; }
+  @media print { body * { visibility: hidden; } #ocr-texto { visibility: visible; position: absolute; left: 0; top: 0; width: 100%; border: 0; color: #000; background: #fff; } }
+</style>
+</head>
+<body>
+<main>
+<header class="topo"><h1>Scanner local</h1><button id="feedback" type="button">Enviar feedback</button></header>
+<p id="aviso-quil" class="aviso" role="alert" hidden></p>
+<p class="intro">Tudo acontece no aparelho, sem rede: foto ou imagem → tratamento (cinza e contraste) → OCR em português, inglês ou os dois → PDF pesquisável. Este app também <strong>oferece</strong> a ferramenta <code>imagem.ocr</code> para outros apps do Quil (por exemplo o "Arquivo inteligente").</p>
+<section class="card" aria-labelledby="cap-t">
+  <h2 id="cap-t">1. Capturar</h2>
+  <div class="linha">
+    <button id="cap-foto" class="principal" type="button">Fotografar página</button>
+    <button id="cap-escolher" type="button">Escolher imagem</button>
+    <button id="cap-pdf" type="button">Importar PDF</button>
+    <button id="cap-limpar" class="perigo" type="button">Apagar páginas</button>
+  </div>
+  <label class="opcao"><input id="cap-tratar" type="checkbox" checked> Tratar a imagem (tons de cinza, mais contraste, até 2000 px)</label>
+  <div id="miniaturas" class="miniaturas" aria-label="Páginas capturadas"></div>
+  <p id="cap-estado" class="estado" role="status" data-tipo="vazio">Nenhuma página ainda.</p>
+</section>
+<section class="card" aria-labelledby="ocr-t">
+  <h2 id="ocr-t">2. Reconhecer texto (OCR)</h2>
+  <div class="linha">
+    <label for="ocr-lang">Idioma</label>
+    <select id="ocr-lang"><option value="por">Português</option><option value="eng">Inglês</option><option value="por+eng" selected>Português + inglês</option></select>
+    <button id="ocr-rodar" class="principal" type="button">Reconhecer todas</button>
+  </div>
+  <p id="ocr-estado" class="estado" role="status"></p>
+  <label for="ocr-texto">Texto reconhecido (pode corrigir antes de gerar o PDF)</label>
+  <textarea id="ocr-texto" spellcheck="false"></textarea>
+</section>
+<section class="card" aria-labelledby="pdf-t">
+  <h2 id="pdf-t">3. PDF</h2>
+  <div class="linha">
+    <button id="pdf-gerar" class="principal" type="button">Gerar PDF pesquisável</button>
+    <button id="pdf-compartilhar" type="button">Compartilhar PDF</button>
+    <button id="pdf-imprimir" type="button">Imprimir texto pelo Android</button>
+  </div>
+  <p id="pdf-estado" class="estado" role="status"></p>
+</section>
+<section class="card" aria-labelledby="nx-t">
+  <h2 id="nx-t">4. Ferramenta para outros apps (Nexus)</h2>
+  <p>Este app declara <code>imagem.ocr</code>. O usuário liga ou desliga a oferta em <em>Ferramentas dos apps</em> no Quil.</p>
+  <div class="linha"><button id="nx-ver" type="button">Ver como o Quil leu o contrato</button></div>
+  <p id="nx-estado" class="estado" role="status"></p>
+  <ul id="nx-lista" class="itens"></ul>
+</section>
+<section class="card neg" aria-labelledby="neg-t">
+  <h2 id="neg-t">Caso negativo</h2>
+  <p>Pedir OCR num idioma que não vem no Quil (<code>tlh</code>) sem arquivo de treino.</p>
+  <p><strong>Resultado esperado:</strong> recusa com <code>ocr_language</code> (ou <code>bad_args</code>); o texto já reconhecido não muda.</p>
+  <button id="neg-rodar" type="button">Executar caso negativo</button>
+  <p id="neg-saida" class="estado" role="status"></p>
+</section>
+<section class="card lacunas" aria-labelledby="lac-t"><h2 id="lac-t">Limitações declaradas</h2><ul class="itens"><li><strong>OCR multilíngue</strong> — O Quil traz só por e eng; outros idiomas exigem o arquivo .traineddata (opção trainedData), que este app não baixa.</li></ul></section>
+</main>
+<script>
+// Base comum das apps de referência V5 (igual em todas): estados visíveis, erros com e.code e e.message,
+// aviso fora do Quil, botão de feedback, caso negativo executável e navegação por teclado/controle (setas).
+window.UI = (function () {
+  'use strict';
+  const $ = (id) => document.getElementById(id);
+  const temQuil = typeof window.Quil === 'object' && window.Quil !== null;
+
+  /** Mostra um estado visível: carregando | vazio | recusa | falha | ok | info. */
+  function status(id, tipo, texto) {
+    const el = $(id);
+    if (!el) return;
+    el.dataset.tipo = tipo;
+    el.textContent = texto;
+  }
+  /** Sempre "código: mensagem", para quem lê o erro saber o que aconteceu. */
+  function erroTexto(e) {
+    if (!e) return 'erro: desconhecido';
+    return (e.code || e.name || 'erro') + ': ' + (e.message || String(e));
+  }
+  const RECUSAS = ['permission_denied', 'android_permission_denied', 'android_special_permission_needed', 'not_allowed', 'auth_failed', 'trusted_mode_off'];
+  const ENTRADA = ['not_found', 'bad_args', 'bad_path', 'bad_type'];
+  function tipoDoErro(e) {
+    if (e && e.code === 'cancelled') return 'info';
+    // entrada que não existe ou não serve (arquivo, modelo, argumento): o usuário corrige; não é defeito do app
+    if (e && ENTRADA.includes(e.code)) return 'entrada';
+    return e && RECUSAS.includes(e.code) ? 'recusa' : 'falha';
+  }
+  /** Falha tratada: estado na tela + registro na central Feedback e Erros (menos cancelamento e recusa). */
+  function falha(id, e, onde) {
+    const tipo = tipoDoErro(e);
+    const dica = tipo === 'recusa' ? ' — permita em Detalhes do app, no Quil, e toque de novo.'
+      : tipo === 'info' ? ' — nada foi alterado.' : tipo === 'entrada' ? ' — confira o que foi informado; nada foi alterado.' : ' — toque de novo para tentar outra vez.';
+    status(id, tipo === 'entrada' ? 'recusa' : tipo, (tipo === 'recusa' ? 'Recusado: ' : tipo === 'info' ? 'Cancelado: ' : tipo === 'entrada' ? 'Não deu: ' : 'Falhou: ') + erroTexto(e) + dica);
+    if (temQuil && Quil.errors && tipo === 'falha') Quil.errors.report(e, { code: onde || 'app' }).catch(() => {});
+    return tipo;
+  }
+  /** Liga um botão a uma ação assíncrona; desativa enquanto roda (evita toque duplo). */
+  function liga(id, fn) {
+    const b = $(id);
+    if (!b) return;
+    b.addEventListener('click', async () => {
+      if (b.disabled) return;
+      b.disabled = true;
+      b.setAttribute('aria-busy', 'true');
+      try { await fn(); } catch (e) { console.error(e); } finally { b.disabled = false; b.removeAttribute('aria-busy'); }
+    });
+  }
+  /** Preenche uma lista; sem itens mostra o estado vazio. fmt(item, li) pode devolver texto ou montar o li. */
+  function lista(id, itens, vazio, fmt) {
+    const ul = $(id);
+    if (!ul) return;
+    ul.textContent = '';
+    if (!itens || !itens.length) {
+      const li = document.createElement('li');
+      li.className = 'vazio';
+      li.textContent = vazio;
+      ul.appendChild(li);
+      return;
+    }
+    for (const it of itens) {
+      const li = document.createElement('li');
+      const r = fmt ? fmt(it, li) : String(it);
+      if (typeof r === 'string') li.textContent = r;
+      ul.appendChild(li);
+    }
+  }
+  /** Botão auxiliar dentro de listas. */
+  function botao(texto, fn, classe) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = texto;
+    if (classe) b.className = classe;
+    b.addEventListener('click', async () => { b.disabled = true; try { await fn(); } finally { b.disabled = false; } });
+    return b;
+  }
+  /**
+   * Caso negativo: fn deve REJEITAR com um dos códigos esperados (ou devolver {passou, obtido}).
+   * O resultado obtido aparece ao lado do esperado.
+   */
+  function negativo(codigos, fn) {
+    liga('neg-rodar', async () => {
+      status('neg-saida', 'carregando', 'Executando o caso negativo…');
+      try {
+        const r = await fn();
+        if (r && typeof r.passou === 'boolean') status('neg-saida', r.passou ? 'ok' : 'falha', (r.passou ? 'CONFERE — ' : 'DIVERGENTE — ') + 'obtido: ' + r.obtido);
+        else status('neg-saida', 'falha', 'DIVERGENTE — a chamada deveria falhar, mas resolveu: ' + JSON.stringify(r));
+      } catch (e) {
+        const confere = !codigos.length || codigos.includes(e.code);
+        status('neg-saida', confere ? 'ok' : 'falha', (confere ? 'CONFERE — recusou como esperado. ' : 'DIVERGENTE — recusou com outro código. ') + 'Obtido: ' + erroTexto(e));
+      }
+    });
+  }
+  /** Lê o manifesto embutido (para comparar minQuil com a versão do Quil). */
+  function manifesto() {
+    try { return JSON.parse(document.querySelector('script[type="quil+json"]').textContent); } catch (e) { return {}; }
+  }
+  function versaoMenor(a, b) {
+    const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number);
+    for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) < (y[i] || 0); }
+    return false;
+  }
+  // Setas (teclado, controle remoto de TV e D-pad de controle) movem o foco entre os controles da página.
+  function focaveis() {
+    return [...document.querySelectorAll('button, input, select, textarea, a[href], [tabindex="0"]')]
+      .filter((el) => !el.disabled && !el.hidden && el.offsetParent !== null);
+  }
+  document.addEventListener('keydown', (ev) => {
+    if (!['ArrowDown', 'ArrowUp'].includes(ev.key)) return;
+    const alvo = document.activeElement;
+    if (alvo && (alvo.tagName === 'TEXTAREA' || alvo.tagName === 'SELECT' || (alvo.tagName === 'INPUT' && alvo.type !== 'checkbox' && alvo.type !== 'radio'))) return;
+    const lista2 = focaveis();
+    if (!lista2.length) return;
+    const i = lista2.indexOf(alvo);
+    const prox = ev.key === 'ArrowDown' ? lista2[Math.min(lista2.length - 1, i + 1)] : lista2[Math.max(0, i - 1)];
+    if (prox) { prox.focus(); ev.preventDefault(); }
+  });
+  function iniciar() {
+    const aviso = $('aviso-quil');
+    const fb = $('feedback');
+    if (!temQuil) {
+      // Fora do Quil (navegador comum): explica e desativa o que depende do Quil; os botões data-livre continuam.
+      aviso.hidden = false;
+      aviso.textContent = 'Este app foi feito para o Quil Production. Fora dele (navegador comum) as funções do Quil não existem: '
+        + 'importe o arquivo no Quil para usar. Os botões que dependem do Quil ficam desativados.';
+      document.querySelectorAll('button:not([data-livre])').forEach((b) => { b.disabled = true; });
+      if (fb) fb.hidden = true;
+      return false;
+    }
+    const m = manifesto();
+    if (m.minQuil && Quil.version && versaoMenor(Quil.version, m.minQuil)) {
+      aviso.hidden = false;
+      aviso.textContent = 'Este app pede o Quil ' + m.minQuil + ' ou mais novo; este é o ' + Quil.version + '. Atualize o Quil: algumas funções vão falhar.';
+    }
+    if (fb) {
+      if (!Quil.feedback) fb.hidden = true;
+      else fb.addEventListener('click', () => Quil.feedback.open({ screen: document.title }).catch((e) => { aviso.hidden = false; falha('aviso-quil', e, 'feedback'); }));
+    }
+    return true;
+  }
+  return { $, temQuil, status, erroTexto, falha, liga, lista, botao, negativo, iniciar };
+})();
+</script>
+<script>
+(function () {
+  'use strict';
+  const { $, status, falha, liga, lista, negativo } = UI;
+  if (!UI.iniciar()) return;
+
+  // gerador de PDF mínimo (imagens JPEG + texto invisível do OCR); conferido no Node no PC
+  function montarPdf(paginas) { // paginas: [{jpeg: Uint8Array, w, h, texto}]
+    const enc = new TextEncoder();
+    const partes = []; let tam = 0; const offs = [];
+    const put = (x) => { const b = typeof x === 'string' ? enc.encode(x) : x; partes.push(b); tam += b.length; };
+    const n = paginas.length;
+    // objetos: 1 catálogo, 2 páginas, 3 fonte, depois por página: página, imagem, conteúdo
+    const obj = (id, corpo) => { offs[id] = tam; put(id + ' 0 obj\n'); corpo(); put('\nendobj\n'); };
+    put('%PDF-1.4\n%\xE2\xE3\xCF\xD3\n');
+    const kids = paginas.map((_, i) => (4 + i * 3) + ' 0 R').join(' ');
+    obj(1, () => put('<< /Type /Catalog /Pages 2 0 R >>'));
+    obj(2, () => put('<< /Type /Pages /Kids [' + kids + '] /Count ' + n + ' >>'));
+    obj(3, () => put('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>'));
+    paginas.forEach((p, i) => {
+      const id = 4 + i * 3; const W = 595, H = 842; // A4 em pontos
+      const esc = Math.min((W - 40) / p.w, (H - 40) / p.h); const dw = p.w * esc, dh = p.h * esc;
+      // texto do OCR invisível (modo 3) por cima: o PDF fica pesquisável
+      const linhas = (p.texto || '').split('\n').slice(0, 80).map((l) => l.replace(/[\\()]/g, (c) => '\\' + c).replace(/[^\x20-\x7e\xa0-\xff]/g, '?'));
+      let cont = 'q ' + dw.toFixed(2) + ' 0 0 ' + dh.toFixed(2) + ' 20 ' + (H - 20 - dh).toFixed(2) + ' cm /Im' + i + ' Do Q\n';
+      if (linhas.length) cont += 'BT 3 Tr /F1 10 Tf 24 ' + (H - 34) + ' Td 12 TL ' + linhas.map((l) => '(' + l + ') \'').join(' ') + ' ET';
+      const contBytes = Uint8Array.from(cont, (c) => c.charCodeAt(0) & 0xff);
+      obj(id, () => put('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ' + W + ' ' + H + '] /Resources << /XObject << /Im' + i + ' ' + (id + 1) + ' 0 R >> /Font << /F1 3 0 R >> >> /Contents ' + (id + 2) + ' 0 R >>'));
+      obj(id + 1, () => { put('<< /Type /XObject /Subtype /Image /Width ' + p.w + ' /Height ' + p.h + ' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ' + p.jpeg.length + ' >>\nstream\n'); put(p.jpeg); put('\nendstream'); });
+      obj(id + 2, () => { put('<< /Length ' + contBytes.length + ' >>\nstream\n'); put(contBytes); put('\nendstream'); });
+    });
+    const total = 4 + n * 3; const xref = tam;
+    let x = 'xref\n0 ' + total + '\n0000000000 65535 f \n';
+    for (let i = 1; i < total; i++) x += String(offs[i]).padStart(10, '0') + ' 00000 n \n';
+    put(x + 'trailer\n<< /Size ' + total + ' /Root 1 0 R >>\nstartxref\n' + xref + '\n%%EOF\n');
+    const out = new Uint8Array(tam); let o = 0; for (const b of partes) { out.set(b, o); o += b.length; } return out;
+  }
+
+  let paginas = []; // [{path, texto, confianca}]
+  async function salvarEstado() { await Quil.fs.writeJSON('scans/paginas.json', paginas); }
+  function miniaturas() {
+    const m = $('miniaturas'); m.textContent = '';
+    paginas.forEach((p, i) => { const img = document.createElement('img'); img.src = Quil.fs.url(p.path) + '?v=' + (p.v || 0); img.alt = 'Página ' + (i + 1); m.appendChild(img); });
+    status('cap-estado', paginas.length ? 'ok' : 'vazio', paginas.length ? paginas.length + ' página(s).' : 'Nenhuma página ainda.');
+  }
+  async function preparar(origem) {
+    const n = paginas.length + 1;
+    let path = origem;
+    if ($('cap-tratar').checked) {
+      const r = await Quil.media.transform(origem, 'scans/pagina-' + n + '.jpg', { grayscale: true, contrast: 1.4, resize: { maxSide: 2000 }, format: 'jpeg', quality: 85 });
+      path = r.path;
+    }
+    paginas.push({ path, texto: '', confianca: null, v: Date.now() });
+    await salvarEstado(); miniaturas();
+  }
+  liga('cap-foto', async () => {
+    try { await Quil.fs.mkdir('scans').catch(() => {}); const r = await Quil.camera.capture({ mode: 'photo', lens: 'back', path: 'scans/foto-' + Date.now() + '.jpg' }); await preparar(r.path); }
+    catch (e) { falha('cap-estado', e, 'camera'); }
+  });
+  liga('cap-escolher', async () => {
+    try {
+      const [arq] = await Quil.files.pick({ accept: ['image/*'] });
+      if (!arq) { status('cap-estado', 'info', 'Nenhuma imagem escolhida.'); return; }
+      const f = await Quil.files.read(arq);
+      await Quil.fs.mkdir('scans').catch(() => {});
+      const dest = 'scans/importada-' + Date.now() + '.img';
+      await Quil.fs.writeFile(dest, f);
+      await preparar(dest);
+    } catch (e) { falha('cap-estado', e, 'escolher'); }
+  });
+  liga('cap-pdf', async () => {
+    try {
+      const [arq] = await Quil.files.pick({ accept: ['application/pdf'] });
+      if (!arq) { status('cap-estado', 'info', 'Nenhum PDF escolhido.'); return; }
+      await Quil.fs.mkdir('scans').catch(() => {});
+      await Quil.fs.writeFile('scans/entrada.pdf', await Quil.files.read(arq));
+      const { pages } = await Quil.media.pdfInfo('scans/entrada.pdf');
+      const limite = Math.min(pages, 20);
+      for (let i = 0; i < limite; i++) {
+        status('cap-estado', 'carregando', 'Convertendo página ' + (i + 1) + ' de ' + limite + '…');
+        await Quil.media.pdfPage('scans/entrada.pdf', i, 'scans/pdf-' + i + '.jpg', { width: 1600, format: 'jpeg', quality: 85 });
+        paginas.push({ path: 'scans/pdf-' + i + '.jpg', texto: '', confianca: null, v: Date.now() });
+      }
+      await salvarEstado(); miniaturas();
+      if (pages > limite) status('cap-estado', 'info', 'O PDF tem ' + pages + ' páginas; só as 20 primeiras foram importadas.');
+    } catch (e) { falha('cap-estado', e, 'pdf'); }
+  });
+  liga('cap-limpar', async () => {
+    for (const p of paginas) await Quil.fs.remove(p.path).catch(() => {});
+    paginas = []; await salvarEstado(); miniaturas(); $('ocr-texto').value = '';
+  });
+
+  // OCR
+  Quil.ocr.languages().then((l) => { status('ocr-estado', 'vazio', 'Idiomas incluídos no Quil: ' + l.join(', ') + '.'); }).catch((e) => falha('ocr-estado', e, 'idiomas'));
+  liga('ocr-rodar', async () => {
+    if (!paginas.length) { status('ocr-estado', 'vazio', 'Capture ou importe uma página primeiro.'); return; }
+    const lang = $('ocr-lang').value; let soma = 0;
+    try {
+      for (let i = 0; i < paginas.length; i++) {
+        status('ocr-estado', 'carregando', 'Reconhecendo página ' + (i + 1) + ' de ' + paginas.length + ' (' + lang + ')…');
+        const r = await Quil.ocr.recognize(paginas[i].path, { lang });
+        paginas[i].texto = r.text; paginas[i].confianca = r.confidence; soma += r.confidence;
+      }
+      $('ocr-texto').value = paginas.map((p, i) => '--- página ' + (i + 1) + ' ---\n' + p.texto.trim()).join('\n\n');
+      await salvarEstado();
+      const media = soma / paginas.length;
+      status('ocr-estado', media >= 60 ? 'ok' : 'falha', 'Confiança média ' + media.toFixed(0) + '/100' + (media < 60 ? ' — baixa: tente mais luz, foto reta ou outro idioma.' : '.'));
+    } catch (e) { falha('ocr-estado', e, 'ocr'); }
+  });
+  // correções do usuário voltam para as páginas
+  $('ocr-texto').addEventListener('change', () => {
+    const blocos = $('ocr-texto').value.split(/--- página \d+ ---\n?/).slice(1);
+    blocos.forEach((b, i) => { if (paginas[i]) paginas[i].texto = b.trim(); });
+    salvarEstado().catch(() => {});
+  });
+
+  // PDF
+  async function jpegRgb(path) {
+    const bmp = await createImageBitmap(await Quil.fs.readBlob(path));
+    const c = document.createElement('canvas'); c.width = bmp.width; c.height = bmp.height;
+    c.getContext('2d').drawImage(bmp, 0, 0);
+    const blob = await new Promise((ok) => c.toBlob(ok, 'image/jpeg', 0.85));
+    return { jpeg: new Uint8Array(await blob.arrayBuffer()), w: c.width, h: c.height };
+  }
+  liga('pdf-gerar', async () => {
+    if (!paginas.length) { status('pdf-estado', 'vazio', 'Sem páginas.'); return; }
+    status('pdf-estado', 'carregando', 'Montando o PDF…');
+    try {
+      const pags = [];
+      for (const p of paginas) pags.push(Object.assign(await jpegRgb(p.path), { texto: p.texto }));
+      const pdf = montarPdf(pags);
+      await Quil.fs.writeFile('scans/documento.pdf', pdf);
+      const r = await Quil.files.save(pdf, { name: 'documento-escaneado.pdf', mime: 'application/pdf' });
+      status('pdf-estado', 'ok', 'PDF com ' + pags.length + ' página(s), ' + Math.round(pdf.length / 1024) + ' KB' + (r.path ? ', salvo em ' + r.path : '') + '. O texto do OCR fica invisível por cima da imagem (dá para pesquisar).');
+    } catch (e) { falha('pdf-estado', e, 'pdf'); }
+  });
+  liga('pdf-compartilhar', async () => {
+    try { if (!(await Quil.fs.exists('scans/documento.pdf'))) { status('pdf-estado', 'vazio', 'Gere o PDF primeiro.'); return; } await Quil.share.file('scans/documento.pdf', { text: 'Documento escaneado' }); }
+    catch (e) { falha('pdf-estado', e, 'compartilhar'); }
+  });
+  liga('pdf-imprimir', async () => { try { await Quil.print.page('texto-escaneado'); } catch (e) { falha('pdf-estado', e, 'imprimir'); } });
+
+  // Nexus: o que o Quil entendeu do contrato deste app
+  liga('nx-ver', async () => {
+    try {
+      const r = await Quil.nexus.exports();
+      lista('nx-lista', r.tools.map((t) => t.id + ' ' + t.version + ': ' + t.status + (t.reason ? ' (' + t.reason + ')' : '')).concat(r.problems.map((p) => 'problema: ' + p)), 'O Quil não encontrou ferramentas declaradas.');
+      status('nx-estado', r.declares && r.enabled && !r.problems.length ? 'ok' : 'info', 'Declara: ' + (r.declares ? 'sim' : 'não') + ' · oferta ligada: ' + (r.enabled ? 'sim' : 'não') + ' · revisão ' + r.revision);
+    } catch (e) { falha('nx-estado', e, 'exports'); }
+  });
+
+  // caso negativo: idioma inexistente numa imagem gerada aqui
+  negativo(['ocr_language', 'bad_args'], async () => {
+    const c = document.createElement('canvas'); c.width = 200; c.height = 60;
+    const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, 200, 60); g.fillStyle = '#000'; g.font = '28px sans-serif'; g.fillText('TESTE 123', 10, 40);
+    await Quil.fs.mkdir('scans').catch(() => {});
+    await Quil.fs.writeFile('scans/negativo.png', await new Promise((ok) => c.toBlob(ok, 'image/png')));
+    return Quil.ocr.recognize('scans/negativo.png', { lang: 'tlh' });
+  });
+
+  Quil.fs.exists('scans/paginas.json').then((s) => (s ? Quil.fs.readJSON('scans/paginas.json') : [])).then((p) => { paginas = p || []; miniaturas(); if (paginas.some((x) => x.texto)) $('ocr-texto').value = paginas.map((x, i) => '--- página ' + (i + 1) + ' ---\n' + (x.texto || '').trim()).join('\n\n'); }).catch((e) => falha('cap-estado', e, 'restaurar'));
+})();
+</script>
+</body>
+</html>

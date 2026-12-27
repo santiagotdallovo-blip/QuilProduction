@@ -1,0 +1,10 @@
+{
+ "fonte": "app/src/main/java/com/santiovox/quilproduction/nexus/NexusContract.kt (NexusLimits) e NexusSchema.kt (MAX_DEPTH); gerado por tools/build-skill.py",
+ "limits": {
+  "fileBytes": 262144,
+  "tools": 64,
+  "schemaChars": 32768,
+  "schemaDepth": 16,
+  "entryBytes": 1000000
+ }
+}

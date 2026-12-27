@@ -1,0 +1,245 @@
+v	gmw/af	Afrikaans	af
+v	ine/sq	Albanian	sq
+v	sem/am	Amharic	am
+v	sem/ar	Arabic	ar
+v	roa/an	Aragonese	an
+v	ine/hy	Armenian (East Armenia)	hy hy-arevela
+v	ine/hyw	Armenian (West Armenia)	hyw hy-arevmda hy
+v	inc/as	Assamese	as
+v	trk/az	Azerbaijani	az
+v	trk/ba	Bashkir	ba
+v	eu	Basque	eu
+v	zle/be	Belarusian	be
+v	inc/bn	Bengali	bn
+v	inc/bpy	Bishnupriya Manipuri	bpy
+v	zls/bs	Bosnian	bs
+v	zls/bg	Bulgarian	bg
+v	roa/ca	Catalan	ca
+v	roa/ca-ba	Catalan (Balearic)	ca-ba
+v	roa/ca-nw	Catalan (North-western)	ca-nw
+v	roa/ca-va	Catalan (Valencian)	ca-va
+v	iro/chr	Cherokee //https://github.com/espeak-ng/espeak-ng/blob/master/docs/voices.md	chr-us-qaaa-x-west
+v	sit/yue	Chinese (Cantonese)	yue zh-yue zh
+v	sit/yue-latn-jyutping	Chinese (Cantonese, latin as Jyutping)	yue zh-yue zh
+v	sit/cmn	Chinese (Mandarin, latin as English)	cmn zh zh-cmn
+v	sit/cmn-latn-pinyin	Chinese (Mandarin, latin as Pinyin)	cmn-latn-pinyin zh zh-cmn
+v	trk/cv	Chuvash	cv
+v	zls/hr	Croatian	hr hbs
+v	zlw/cs	Czech	cs
+v	gmq/da	Danish	da
+v	gmw/nl	Dutch	nl
+v	gmw/en-us	English (America)	en-us en
+v	gmw/en-us-nyc	English (America, New York City)	en-us-nyc
+v	gmw/en-029	English (Caribbean)	en-029 en
+v	gmw/en	English (Great Britain)	en-gb en
+v	gmw/en-gb-x-gbclan	English (Lancaster)	en-gb-x-gbclan en-gb en
+v	gmw/en-gb-x-rp	English (Received Pronunciation)	en-gb-x-rp en-gb en
+v	gmw/en-gb-scotland	English (Scotland)	en-gb-scotland en
+v	gmw/en-shaw	English (Shavian alphabet)	en-shaw
+v	gmw/en-gb-x-gbcwmd	English (West Midlands)	en-gb-x-gbcwmd en en-gb
+v	art/eo	Esperanto	eo
+v	urj/et	Estonian	et
+v	gmq/fo	Faroese	fo
+v	urj/fi	Finnish	fi
+v	roa/fr-be	French (Belgium)	fr-be fr
+v	roa/fr	French (France)	fr-fr fr
+v	roa/fr-ch	French (Switzerland)	fr-ch fr
+v	cel/ga	Gaelic (Irish)	ga
+v	cel/gd	Gaelic (Scottish)	gd
+v	ccs/ka	Georgian	ka
+v	gmw/de	German	de
+v	grk/el	Greek	el
+v	grk/grc	Greek (Ancient)	grc
+v	esx/kl	Greenlandic	kl
+v	sai/gn	Guarani	gn
+v	inc/gu	Gujarati	gu
+v	roa/ht	Haitian Creole	ht
+v	sit/hak	Hakka Chinese	hak
+v	map/haw	Hawaiian	haw
+v	sem/he	Hebrew	he
+v	inc/hi	Hindi	hi
+v	urj/hu	Hungarian	hu
+v	gmq/is	Icelandic	is
+v	art/io	Ido	io
+v	poz/id	Indonesian	id
+v	art/ia	Interlingua	ia
+v	roa/it	Italian	it
+v	jpx/ja	Japanese	ja
+v	myn/quc	K'iche'	quc
+v	dra/kn	Kannada	kn
+v	trk/kaa	Karakalpak	kaa
+v	trk/kk	Kazakh	kk
+v	art/piqd	Klingon	piqd
+v	inc/kok	Konkani	kok
+v	ko	Korean	ko
+v	ira/ku	Kurdish	ku
+v	trk/ky	Kyrgyz	ky
+v	art/qdb	Lang Belta	qdb
+v	bat/ltg	Latgalian	ltg
+v	itc/la	Latin	la
+v	bat/lv	Latvian	lv
+v	art/lfn	Lingua Franca Nova	lfn
+v	bat/lt	Lithuanian	lt
+v	art/jbo	Lojban	jbo
+v	urj/smj	Lule Saami	smj
+v	gmw/lb	Luxembourgish	lb
+v	zls/mk	Macedonian	mk
+v	poz/ms	Malay	ms
+v	dra/ml	Malayalam	ml
+v	sem/mt	Maltese	mt
+v	inc/mr	Marathi	mr
+v	sit/my	Myanmar (Burmese)	my
+v	poz/mi	Māori	mi
+v	azc/nci	Nahuatl (Classical)	nci
+v	inc/ne	Nepali	ne
+v	trk/nog	Nogai	nog
+v	gmq/nb	Norwegian Bokmål	nb no
+v	inc/or	Oriya	or
+v	cus/om	Oromo	om
+v	roa/pap	Papiamento	pap
+v	ira/fa	Persian	fa
+v	ira/fa-latn	Persian (Pinglish)	fa-latn
+v	zlw/pl	Polish	pl
+v	roa/pt-br	Portuguese (Brazil)	pt-br pt
+v	roa/pt	Portuguese (Portugal)	pt pt-pt
+v	inc/pa	Punjabi	pa
+v	art/py	Pyash	py
+v	qu	Quechua	qu
+v	art/qya	Quenya	qya
+v	roa/ro	Romanian	ro
+v	zle/ru	Russian	ru
+v	zle/ru-cl	Russian (Classic)	ru-cl
+v	zle/ru-lv	Russian (Latvia)	ru-lv
+v	zls/sr	Serbian	sr
+v	bnt/tn	Setswana	tn
+v	tai/shn	Shan (Tai Yai)	shn
+v	art/sjn	Sindarin	sjn
+v	inc/sd	Sindhi	sd
+v	inc/si	Sinhala	si
+v	zlw/sk	Slovak	sk
+v	zls/sl	Slovenian	sl
+v	roa/es-419	Spanish (Latin America)	es-419 es-mx
+v	roa/es	Spanish (Spain)	es
+v	bnt/sw	Swahili	sw
+v	gmq/sv	Swedish	sv
+v	dra/ta	Tamil	ta
+v	trk/tt	Tatar	tt
+v	dra/te	Telugu	te
+v	tai/th	Thai	th
+v	sem/ti	Tigrinya	ti
+v	miz/mto	Totontepec Mixe	mto
+v	trk/tr	Turkish	tr
+v	trk/tk	Turkmen	tk
+v	zle/uk	Ukrainian	uk
+v	inc/ur	Urdu	ur
+v	trk/ug	Uyghur	ug
+v	trk/uz	Uzbek	uz
+v	aav/vi-vn-x-central	Vietnamese (Central)	vi-vn-x-central
+v	aav/vi	Vietnamese (Northern)	vi
+v	aav/vi-vn-x-south	Vietnamese (Southern)	vi-vn-x-south
+v	cel/cy	Welsh	cy
+v	art/xex	xextan-test	xex
+t	adam
+t	alex
+t	alicia
+t	andrea
+t	andy
+t	anika
+t	anikarobot
+t	annie
+t	announcer
+t	antonio
+t	anxiousandy
+t	aunty
+t	belinda
+t	benjamin
+t	boris
+t	caleb
+t	croak
+t	david
+t	demonic
+t	denis
+t	diogo
+t	ed
+t	edward
+t	edward2
+t	f1
+t	f2
+t	f3
+t	f4
+t	f5
+t	fast
+t	gene
+t	gene2
+t	grandma
+t	grandpa
+t	gustave
+t	henrique
+t	hugo
+t	ian
+t	iven
+t	iven2
+t	iven3
+t	iven4
+t	jacky
+t	john
+t	kaukovalta
+t	klatt
+t	klatt2
+t	klatt3
+t	klatt4
+t	klatt5
+t	klatt6
+t	lee
+t	linda
+t	m1
+t	m2
+t	m3
+t	m4
+t	m5
+t	m6
+t	m7
+t	m8
+t	marcelo
+t	marco
+t	mario
+t	max
+t	michael
+t	michel
+t	miguel
+t	mike
+t	mike2
+t	mr serious
+t	nguyen
+t	norbert
+t	pablo
+t	paul
+t	pedro
+t	quincy
+t	reed
+t	ricishaymax
+t	ricishaymax2
+t	ricishaymax3
+t	rob
+t	robert
+t	robosoft
+t	robosoft2
+t	robosoft3
+t	robosoft4
+t	robosoft5
+t	robosoft6
+t	robosoft7
+t	robosoft8
+t	sandro
+t	shelby
+t	steph
+t	steph2
+t	steph3
+t	storm
+t	travis
+t	tweaky
+t	unirobot
+t	victor
+t	whisper
+t	whisperf
+t	zac

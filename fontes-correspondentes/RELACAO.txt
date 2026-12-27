@@ -1,0 +1,207 @@
+Fontes correspondentes dos componentes livres do Quil Production
+
+tamanho  sha256  arquivo
+555754  5f2bdbad629707aa7d85c623f994aa8a1d2dec55a73de5205bac0bf6058a2f7c  alpine/acl-8bac74716d06/acl-2.3.2.tar.gz
+3144  4959498abbadaa1e50894a266f8d0d94500101cfe5b5f09dcad82e9d5bdfab46  alpine/alpine-baselayout-5b1304f9d08f/protocols-6.4
+12813  f6183055fd949f9c53d49ee620f85d0150123ea691d25ed1bba0c641b4ee2f48  alpine/alpine-baselayout-5b1304f9d08f/services-6.4
+3144  4959498abbadaa1e50894a266f8d0d94500101cfe5b5f09dcad82e9d5bdfab46  alpine/alpine-baselayout-60a7585bbab2/protocols-6.4
+12813  f6183055fd949f9c53d49ee620f85d0150123ea691d25ed1bba0c641b4ee2f48  alpine/alpine-baselayout-60a7585bbab2/services-6.4
+415883  50f23cec34222831071604efb9bcfeb497a5d18ede32196356226f73644c3986  alpine/apk-tools-0c92661cfd78/apk-tools-v3.0.14.tar.gz
+392363  0063029a3eb228fd494b6804613ac53c30372a1a79ac83e23cefa78368767726  alpine/apk-tools-13685e8f2cf1/apk-tools-v3.0.9.tar.gz
+492539  39bf67452fa41d0948c2197601053f48b3d78a029389734332a6309a680c6c87  alpine/attr-40760f1909b6/attr-2.5.2.tar.gz
+11355854  0d5cd86965f869a26cf64f4b71be7b96f90a3ba8b3d74e27e8e9d9d5550f31ba  alpine/bash-052899da729d/bash-5.3-1.tar.gz
+1531  1f608434364af86b9b45c8b0ea3fb3b165fb830d27697e6cdfc7ac17dee3287f  alpine/bash-052899da729d/bash53-001
+2635  e385548a00130765ec7938a56fbdca52447ab41fabc95a25f19ade527e282001  alpine/bash-052899da729d/bash53-002
+2683  f245d9c7dc3f5a20d84b53d249334747940936f09dc97e1dcb89fc3ab37d60ed  alpine/bash-052899da729d/bash53-003
+1266  9591d245045529f32f0812f94180b9d9ce9023f5a765c039b852e5dfc99747d0  alpine/bash-052899da729d/bash53-004
+1072  cca1ef52dbbf433bc98e33269b64b2c814028efe2538be1e2c9a377da90bc99d  alpine/bash-052899da729d/bash53-005
+1346  29119addefed8eff91ae37fd51822c31780ee30d4a28376e96002706c995ff10  alpine/bash-052899da729d/bash53-006
+1437  c0976bbfffa1453c7cfdd62058f206a318568ff2d690f5d4fa048793fa3eb299  alpine/bash-052899da729d/bash53-007
+5717  097cd723cbfb8907674ac32214063a3fd85282657ec5b4e544d2c0f719653fb4  alpine/bash-052899da729d/bash53-008
+2468  eee30fe78a4b0cb2fe20e010e00308899cfc613e0774ebb3c8557a1552f24f8c  alpine/bash-052899da729d/bash53-009
+11355854  0d5cd86965f869a26cf64f4b71be7b96f90a3ba8b3d74e27e8e9d9d5550f31ba  alpine/bash-1522c3193610/bash-5.3-1.tar.gz
+1531  1f608434364af86b9b45c8b0ea3fb3b165fb830d27697e6cdfc7ac17dee3287f  alpine/bash-1522c3193610/bash53-001
+2635  e385548a00130765ec7938a56fbdca52447ab41fabc95a25f19ade527e282001  alpine/bash-1522c3193610/bash53-002
+2683  f245d9c7dc3f5a20d84b53d249334747940936f09dc97e1dcb89fc3ab37d60ed  alpine/bash-1522c3193610/bash53-003
+1266  9591d245045529f32f0812f94180b9d9ce9023f5a765c039b852e5dfc99747d0  alpine/bash-1522c3193610/bash53-004
+1072  cca1ef52dbbf433bc98e33269b64b2c814028efe2538be1e2c9a377da90bc99d  alpine/bash-1522c3193610/bash53-005
+1346  29119addefed8eff91ae37fd51822c31780ee30d4a28376e96002706c995ff10  alpine/bash-1522c3193610/bash53-006
+1437  c0976bbfffa1453c7cfdd62058f206a318568ff2d690f5d4fa048793fa3eb299  alpine/bash-1522c3193610/bash53-007
+5717  097cd723cbfb8907674ac32214063a3fd85282657ec5b4e544d2c0f719653fb4  alpine/bash-1522c3193610/bash53-008
+2468  eee30fe78a4b0cb2fe20e010e00308899cfc613e0774ebb3c8557a1552f24f8c  alpine/bash-1522c3193610/bash53-009
+6004232  9e1443a40a72a30272cbc3196d020a6b2e26937111c83e59e101e82e1e3b4fef  alpine/bind-3ada9e03336d/bind-9.20.30.tar.xz
+2695723  34f9ea6ff8636f2c9241153b9114eefa9e65674a45318ae1ef95bb5f31c53bb2  alpine/busybox-4d62dac8d4f4/busybox-1.38.0.tar.bz2
+2565764  3311dff32e746499f4df0d5df04d7eb396382d7e108bb9250e7b519b837043a4  alpine/busybox-c3ef5d10e6ef/busybox-1.37.0.tar.bz2
+230531  1048bc7f50fa42a6621bc2f8816173f89a0c0098f26dff072bc8fe40af714400  alpine/ca-certificates-1c5642bff0a8/ca-certificates-20261020.tar.bz2
+230531  1048bc7f50fa42a6621bc2f8816173f89a0c0098f26dff072bc8fe40af714400  alpine/ca-certificates-e78f5987166c/ca-certificates-20261020.tar.bz2
+6562420  394024eda0a5955217ceda9cd1201e65dc8fa3aa29c2951135a49521d57c3cc3  alpine/coreutils-82170bb6a1bb/coreutils-9.11.tar.xz
+6562420  394024eda0a5955217ceda9cd1201e65dc8fa3aa29c2951135a49521d57c3cc3  alpine/coreutils-8e261cdab4fd/coreutils-9.11.tar.xz
+13357057  4f0fffbffc4edeab6994db6062e47c841c8c1679fc9010bf4d03c707514dacd4  alpine/cryptsetup-d2f0440960e6/cryptsetup-2.8.6.tar.gz
+2942666  ebf28b3427535e2b5abd9991cd839b61622a0dbfb8c86df0f7af1f69dcaa8371  alpine/device-mapper-a9f462dee63c/LVM2.2.03.35.tgz
+1938800  7c8b7f9fc8609141fdea9cece85249d308624391ff61dedaf528fcb337727dfd  alpine/diffutils-75d3777e6a0e/diffutils-3.12.tar.xz
+10152465  9f82eaa7002673291629077b80ee005cadfcd49854907a22007fed70b0ef596e  alpine/e2fsprogs-8683a6972cb2/e2fsprogs-1.47.4.tar.gz
+2451424  bfd19cb06cc71f3352d567e90284d8cdac02ac89774bbeadf0b533b0c11432fd  alpine/findutils-8e6e18f4a505/findutils-4.11.0.tar.xz
+3749260  f8c3486509de705192138b00ef2c00bbbdd0e84c30d5c07d23fc73a9dc4cc9cc  alpine/gawk-730f2f5bdc97/gawk-5.3.2.tar.xz
+101056276  438fd996826b0c82485a29da03a72d71d6e3541a83ec702df4271f6fe025d24e  alpine/gcc-21530a8b7b00/gcc-15.2.0.tar.xz
+101056276  438fd996826b0c82485a29da03a72d71d6e3541a83ec702df4271f6fe025d24e  alpine/gcc-423a8ad043d0/gcc-15.2.0.tar.xz
+1226591  6a24504a14de4a744103dcb936be976df6fbe88ccff26065e54c1c47946f4a5e  alpine/gdbm-1ea03990396d/gdbm-1.26.tar.gz
+10721600  71132a3fb71e68245b8f2ac4e9e97137d3e5c02f415636eb508ae607bc01add7  alpine/gettext-a0b12dbf67fb/gettext-1.0.tar.xz
+8079532  ca988eb9af7d8770339df7cdc38106fec8244664ff886840767cb9be3ef0e16c  alpine/git-e1bb2d7fd69b/git-2.54.1.tar.xz
+8494608  f0b0bf89264b9bd2e1c640363e7529643989da76281600473c50745cd34a607f  alpine/git-f2a107417b57/git-2.56.1.tar.xz
+1918448  2649b27c0e90e632eadcd757be06c6e9a4f48d941de51e7c0f83ff76408a07b9  alpine/grep-4cbb86a7e576/grep-3.12.tar.xz
+808900  9aa0cc780dec156b8282844833b342ab7cb08c25d2cd9a1869cdd0df31deff48  alpine/gzip-33c49c8bf542/gzip-1.15.tar.xz
+137022  a61d5706136ae4c05bd48f86186bcfdbd88dd8bd5107e3e195c924cfc1b39bb4  alpine/keyutils-8bac74716d06/keyutils-1.6.3.tar.gz
+443748  5a5d5073070cc7e0c7a7a3c6ec2a0e1780850c8b47b3e3892226b93ffcb9cb54  alpine/kmod-206e7b39f788/kmod-34.2.tar.xz
+2178596  f24b1965f5b353ad93fb2844edcb5ac7c41a7d19faec67694810fa03314ce649  alpine/lddtree-007305e7880a/lddtree-1.27.tar.gz
+1017103  d1008fb78dcae1323ddab664bcb352a61f022b1b131bd8018548e021d975ec7a  alpine/less-d1f50baf95a5/less-710.tar.gz
+201040  0d621e562fd932ccf67b9660fb018e468a683d7b827541df27813228c996bb11  alpine/libcap-0c35848136c4/libcap-2.78.tar.xz
+2234804  f557911bf6171621e1f72ff35f5b1825bb35b52ed45325dcdee931e5d3c0787a  alpine/libidn2-8240e09aa2fd/libidn2-2.3.8.tar.gz
+2786084  5b46e74377ed7409c5b75e7a96f95377b095623b689d8522620927964a41499c  alpine/libunistring-30d9f1934038/libunistring-1.4.2.tar.xz
+154309096  9106a4605da9e31ff17659d958782b815f9591ab308d03b0ee21aad6c7dced4b  alpine/linux-lts-2559e452e8d4/linux-6.18.tar.xz
+6243504  9c2a6f4c72e2b7f47fc3c8618e20fb3f602bafa308dcffd8f2ddc0c37390c8ed  alpine/linux-lts-2559e452e8d4/patch-6.18.65.patch.xz
+387114  537512904744b35e232912055ccf8ec66d768639ff3abe5788d90d792ec5f48b  alpine/lz4-1f16962f3423/lz4-1.10.0.tar.gz
+2348200  dd16fb1d67bfab79a72f5e8390735c49e3e8e70b4945a15ab1f81ddb78658fb3  alpine/make-9368161bd37f/make-4.4.1.tar.gz
+43974  1f9078bc3630b974fc63c1660518d09cef69a5afb04c6cb28299db19fe0bd648  alpine/mkinitfs-0baaf041a1e4/mkinitfs-3.14.1.tar.gz
+1082499  d585fd3b613c66151fc3249e8ed44f77020cb5e6c1e635a616d3f9f82460512a  alpine/musl-68e3a21a1aa6/musl-1.2.6.tar.gz
+1082499  d585fd3b613c66151fc3249e8ed44f77020cb5e6c1e635a616d3f9f82460512a  alpine/musl-8f79d39391b4/musl-1.2.6.tar.gz
+1800468  f3b688f50d7458cd6cfcea1200a8dad7405fe92da7036200eb7ecf42480c99be  alpine/nano-794c9966b2cf/nano-9.4.tar.xz
+940364  3240c7959c5347c8ed347e3c4201c0337bf4240d5cf09d68889e58eeaba30e17  alpine/patch-ae244ce2afde/patch-2.8.1.tar.xz
+123608  0ca000bca244e22589e38f1db0daaeaf4cc8b2960381fc7cf673cc3296b8d6f5  alpine/pax-utils-b52be3442ea6/pax-utils-1.3.11.tar.xz
+123560  7409f246b3c59b3e2d459d2232a6f7374469637ae6cf616c115b8d5830cab840  alpine/pax-utils-c61801eeacb3/pax-utils-1.3.9.tar.xz
+1588352  9d2021f47a4501c667862c9942a92d1953694b21d11bcd1702e83eb594e3d67d  alpine/procps-ng-2355dadf700a/procps-ng-4.0.7.tar.xz
+3419642  fe5383204467828cd495ee8d1d3c037a7eba1389c22bc6a041f627976f9061cc  alpine/readline-a854c03acdac/readline-8.3.tar.gz
+1846  21f0a03106dbe697337cd25c70eb0edbaa2bdb6d595b45f83285cdd35bac84de  alpine/readline-a854c03acdac/readline83-001.patch
+1613  e27364396ba9f6debf7cbaaf1a669e2b2854241ae07f7eca74ca8a8ba0c97472  alpine/readline-a854c03acdac/readline83-002.patch
+2284  72dee13601ce38f6746eb15239999a7c56f8e1ff5eb1ec8153a1f213e4acdb29  alpine/readline-a854c03acdac/readline83-003.patch
+1977884  a10d591825251e070f74c98df3daad195def4ed81b4a2de16169026aea33f6c8  alpine/rsync-257a12f67853/rsync-3.5.2.tar.gz
+1732800  b8e72182b2ec96a3574e2998c47b7aaa64cc20ce000d8e9ac313cc07cecf28c7  alpine/sed-b1d5c5891f86/sed-4.10.tar.xz
+2317208  4d62ff37342ec7aed748535323930c7cf94acf71c3591882b26a7ea50f3edc16  alpine/tar-a9e2a2dc46f3/tar-1.35.tar.xz
+1033923  b25f68a46930549553f6d679106d99d5a00b4d8f39a178baaeae6a50018e37ae  alpine/tcc-7d28fa03ec6e/tcc-0.9.27_git20260714.tar.gz
+70834  513a53cbc42ca1f4ea06af2bab1f5283524a3848266b1d162416f8033afc4985  alpine/tree-429bf8299b27/unix-tree-2.3.2.tar.gz
+1376845  036d96991646d0449ed0aa952e4fbe21b476ce994abc276e49d30e686708bd37  alpine/unzip-b7410ac718d5/unzip60.tgz
+684175  26687ec84e3e114759454c884a08abeaf79dec09b041895ddf4c45ec150acb6d  alpine/userspace-rcu-e7494294eddc/userspace-rcu-0.15.3.tar.bz2
+10716216  66ac7c0e725278eb2b039e3104f2c91119341d941b41bac7a285c695f940bd57  alpine/util-linux-d98c55af5905/util-linux-2.42.3.tar.xz
+5263736  766e48423e79359ea31e41db9e5c289675947a7fcf2efdcedb726ac9d0da3784  alpine/wget-7a02ccbc115c/wget-1.25.0.tar.gz
+1670561  b6b34c52e672e810d339db14e0c10b5b6f5f67a30d8d05cdac5d8cb4d82f78d5  alpine/xz-0c088d609f9f/xz-5.8.4.tar.gz
+1859135  bb8cd43164df8cc54ed3359a66a78e8805a1fed0d40c7bac04ba89fac837c4f1  alpine/xz-9d880e4d52b4/xz-5.8.5.tar.gz
+2583537  289bb207935e5b4f241239f9832e665fa6b9636c3f87f479e125371e13842b8e  alpine/zstd-8875de0237da/zstd-1.6.0.tar.gz
+2583537  289bb207935e5b4f241239f9832e665fa6b9636c3f87f479e125371e13842b8e  alpine/zstd-feb6f46f38c5/zstd-1.6.0.tar.gz
+524300  06be9865c6f418d851ff4494e12406568353b891ffe1f596b34693c387af26c7  outros/boxedwine-bibliotecas/acl-2.2.53.tar.gz
+383  8af26d853515fee4cfd5b656807e111186c20090a6793a1fba4bbaaec2aaebf1  outros/boxedwine-bibliotecas/alsa-lib-1.1.3_gid.patch
+1107150  9f3f2f69b995f9ad37359072fbc69a3a88bfba081fc83e9be30e14662795bb4d  outros/boxedwine-bibliotecas/alsa-lib-1.2.11.tar.bz2
+467840  5ead72b358ec709ed00bbf7a9eaef1654baad937c001c044fe8b74c57f5324e7  outros/boxedwine-bibliotecas/attr-2.4.48.tar.gz
+7122  6062ba5dfef1276d5cca940b8fd506125699a7950c267d828862a77202042ab5  outros/boxedwine-bibliotecas/build-mpg123.sh
+615  d9103c32a66a1d91707a2bfedb19220145d3baf12e231dc8cf244546975299d3  outros/boxedwine-bibliotecas/compile_alsa-lib
+2236  fe8711233efaae077915574d8b8ade9217b8930fd8ed78875ccda0d5ae2a641e  outros/boxedwine-bibliotecas/compile_glib2
+3771  f9dfdace1b53c73299edd7fba3271c2345b89f6599d3d1c745b7cbb7b51fdc09  outros/boxedwine-bibliotecas/compile_libidn2
+998  03756c537d33677ad9a1eeafd70602c6399a27dacf753e22b198d479e2fdcd37  outros/boxedwine-bibliotecas/compile_lzo
+2410  bd91be0e6e1cb52525f7808ee11061b1d668030477a54161413525da44d2a3b3  outros/boxedwine-bibliotecas/compile_udev
+9575932  2290461f467c08ab801731ed412d8e724a5511d6c33173654bd9c1d2e25d0617  outros/boxedwine-bibliotecas/ffmpeg-4.4.6.tar.xz
+5331892  24b8e0672dca120cc32d394bccb85844e732e04fe75d18bb0573b2dbc7548f63  outros/boxedwine-bibliotecas/glib-2.78.4.tar.xz
+3076  8f9ee9f4a6a08c49c9c912241c63d55b969950c49f4d40337c6fd9557b9daa1b  outros/boxedwine-bibliotecas/glib-skip_warnings-1.patch
+5942064  bfacf16e342949ffd977a9232556092c47164bd26e166736cf3459a870506c4b  outros/boxedwine-bibliotecas/gnutls-3.6.12.tar.xz
+9466288  c724f612700c15a933c7356fbeabb0bb9571fb5538f8b1b54d4d2d94188deef2  outros/boxedwine-bibliotecas/gst-libav-1.16.2.tar.xz
+3939868  b13e73e2fe74a4166552f9577c3dcb24bed077021b9c7fa600d910ec6987816a  outros/boxedwine-bibliotecas/gst-plugins-base-1.16.2.tar.xz
+3897172  40bb3bafda25c0b739c8fc36e48380fccf61c4d3f83747e97ac3f9b0171b1319  outros/boxedwine-bibliotecas/gst-plugins-good-1.16.2.tar.xz
+3328600  e3f044246783fd685439647373fa13ba14f7ab0b346eadd06437092f8419e94e  outros/boxedwine-bibliotecas/gstreamer-1.16.2.tar.xz
+1347071  a446ac5e40b801edfc4f6ba50fdeb614dcfeb34ab0d8c6868e29f359b877c201  outros/boxedwine-bibliotecas/libidn2-2.0.4.tar.lz
+1891703  7e528e8c317ddd156230c4e31d082cd13e7ddeb7a54824be82632209550c8cca  outros/boxedwine-bibliotecas/libtasn1-4.13.tar.gz
+973080  7c87a8c2c8c0fc9cd5019e402bed4292462d00a718a7cd5f11218153bf28b26f  outros/boxedwine-bibliotecas/libtool-2.4.6.tar.xz
+2051320  eb8fb2c3e4b6e2d336608377050892b54c3c983b646c561836550863003c05d7  outros/boxedwine-bibliotecas/libunistring-0.9.10.tar.xz
+600622  c0f892943208266f9b6543b3ae308fab6284c5c90e627931446fb49b4221a072  outros/boxedwine-bibliotecas/lzo-2.10.tar.gz
+1094474  1ca77d3a69a5ff845b7a0536f783fee554e1041139a6b978f6afe14f5814ad1a  outros/boxedwine-bibliotecas/mpg123-1.31.3.tar.bz2
+1947053  f941cf1535cd5d1819be5ccae5babef01f6db611f9b5a777bae9c7604b8a92ad  outros/boxedwine-bibliotecas/nettle-3.4.1.tar.gz
+788885  e865de2c1f559fff0d3fc936e660c0efaf7afe662064f2fb97ccad1ec28d208a  outros/boxedwine-bibliotecas/sysfsutils-2.1.0.tar.gz
+516516  3bbe91191189e9289928ed95a9ed6e727d34751c6756fff3040fafb8c6c02d66  outros/boxedwine-bibliotecas/udev-174.tar.xz
+24277576  827e9c4e9f19c97b9c1b182145291cf7926a3b01519dde46fd72409bd2bd4304  outros/boxedwine/Boxedwine-f64bb0bc.tar.gz
+25297  6a32c47d5319c11f1e748ab320d678704166f34d0cd6ef4b857fdaf182f4ed69  outros/freedos/attrib.zip
+66636  d4e8e05a170fc543327e194808bc0dfffdcb9b4fc5d7c0d51c8d612118373b2e  outros/freedos/fdapm.zip
+2038253  3a7cfa03cce242031926cd67b69e1fd030d1c27127885d927629945f3137b6f0  outros/freedos/freecom.zip
+772692  43ed55fec6e795bb24e658302c7fae9eec9eb8dfeaba15734317b3f8302706d6  outros/freedos/kernel.zip
+106677  ec98eb5e7afa15f587e0f85f4a748611c398cbe88bf571b17e6341532b9b746d  outros/freedos/mem.zip
+69829  a968c39b4de3a946f0d8e3138668991b97c328c8c95f2a380e249e6fd11da91e  outros/freedos/more.zip
+84444  d075f4e59c3c7008c0f4d8c0c8b5b2dd06210e7c4e0b53eec646db66f7e5ddaf  outros/freedos/xcopy.zip
+408182  8eb771fdaea9b5fb0383872dfe1d531ee3f85034720857732ff3ed3b65c07f0f  outros/js-dos/js-dos-8.5.4.tar.gz
+1270  a8f202fa9d26874cc99d47ca5aa8ae9fb4e4658d6e17a18be599e4ecde8c9eab  outros/tinycore/busybox-1.27.1-wget-make-default-timeout-configurable.patch
+519  0545dfa94703a69dd2b89e92cc385a5904988e4723195a6929b08db8a5498f28  outros/tinycore/busybox-1.29.3_root_path.patch
+3423  abe67af6603f98910c249f8d22bed657271ab86c8bb35ec14b0ac3cfdda2104e  outros/tinycore/busybox-1.33.0_modprobe.patch
+355  3a2d2840a74badf71de1ed0a93fa84bb886705215f4388695df11ff04e0d85bd  outros/tinycore/busybox-1.33.0_tc_depmod.patch
+2525473  b8cc24c9574d809e7279c3be349795c5d5ceb6fdf19ca709f80cde50e47de314  outros/tinycore/busybox-1.36.1.tar.bz2
+33534  53438c5081a08c5546a9a405d1745370e6f2204c6b13a76237c9a9fd78463325  outros/tinycore/busybox-1.36.1_config_nosuid
+37704  029a8070f24807c63412cace04a773ea6d37feed270522bf5012f89b71b14ca0  outros/tinycore/busybox-1.36.1_config_suid
+1248  140e698b0e8aeb32f6bc5f767b492efc7a2be8b34f8b4347a44382812788a95f  outros/tinycore/compile_busybox
+31740  1bfbdeacc45026026f6f5b2373e7408f4ba56fda48d21914aad516fd310903a0  outros/tinycore/compile_tc15_x86
+205630  7d2fbcc3610420a4c982043e4d88db4034ce4dc7d3cc2b33a7ba9113ce68fa6c  outros/tinycore/config-6.6.8-tinycore
+9637717  6667afde56eef0c6af26684974400e4d2288ea49e9441bf5e6229195d51a3578  outros/tinycore/e2fsprogs-1.47.0.tar.gz
+87858592  e275e76442a6067341a27f04c5c6b83d8613144004c0413528863dc6b5c743da  outros/tinycore/gcc-13.2.0.tar.xz
+2804  643552db030e2f2d7ffde4f558e0f5f83d3fabf34a2e0e56ebdb49750ac27b0d  outros/tinycore/glibc-2.38-fhs-1.patch
+27342  bf21557df0b0c522ed059a4b4d310f872758278c80a1228024e2d12065709b1a  outros/tinycore/glibc-2.38-upstream_fixes-3.patch
+18913712  fb82998998b2b29965467bc1b69d152e9c307d2cf301c9eafb4555b770ef3fd2  outros/tinycore/glibc-2.38.tar.xz
+2094196  a3c2b80201b89e68616f4ad30bc66aee4927c3ce50e33929ca819d5c43538898  outros/tinycore/gmp-6.3.0.tar.xz
+134178820  53b75249150beab55a2e725deb4b91f28b0ee42839800a41515f8916313c9ac1  outros/tinycore/linux-6.6.8-patched.txz
+8362220  87abdfaa8e490f8be6dde976f7c80b9b5ff9f301e1b67e3899e1f05a59a1531f  outros/tinycore/util-linux-2.39.2.tar.xz
+33172240  c07a6857933c1fc60dff5448d79f39c92481c1e9db5aa628db9d0358446e0701  outros/wine/wine-11.0.tar.xz
+
+Pacotes da Alpine e a receita que os compilou:
+  acl-libs 2.3.2-r1 (LGPL-2.1-or-later AND GPL-2.0-or-later) -> alpine/acl-8bac74716d06
+  alpine-baselayout 3.7.2-r1 (GPL-2.0-only); alpine-baselayout-data 3.7.2-r1 (GPL-2.0-only) -> alpine/alpine-baselayout-60a7585bbab2
+  alpine-baselayout 3.8.0-r0 (GPL-2.0-only); alpine-baselayout-data 3.8.0-r0 (GPL-2.0-only) -> alpine/alpine-baselayout-5b1304f9d08f
+  apk-tools 3.0.14-r0 (GPL-2.0-only); libapk 3.0.14-r0 (GPL-2.0-only) -> alpine/apk-tools-0c92661cfd78
+  apk-tools 3.0.9-r0 (GPL-2.0-only); libapk 3.0.9-r0 (GPL-2.0-only) -> alpine/apk-tools-13685e8f2cf1
+  bash 5.3.9-r1 (GPL-3.0-or-later) -> alpine/bash-1522c3193610
+  bash 5.3.9-r2 (GPL-3.0-or-later) -> alpine/bash-052899da729d
+  bind-libs 9.20.30-r1 (MPL-2.0); bind-tools 9.20.30-r1 (MPL-2.0) -> alpine/bind-3ada9e03336d
+  bridge 1.5-r5 (GPL-2.0-or-later) -> alpine/bridge-8bac74716d06
+  busybox 1.37.0-r31 (GPL-2.0-only); busybox-binsh 1.37.0-r31 (GPL-2.0-only); busybox-mdev-openrc 1.37.0-r31 (GPL-2.0-only); busybox-openrc 1.37.0-r31 (GPL-2.0-only); busybox-suid 1.37.0-r31 (GPL-2.0-only); ssl_client 1.37.0-r31 (GPL-2.0-only) -> alpine/busybox-c3ef5d10e6ef
+  busybox 1.38.0-r13 (GPL-2.0-only); busybox-binsh 1.38.0-r13 (GPL-2.0-only); ssl_client 1.38.0-r13 (GPL-2.0-only) -> alpine/busybox-4d62dac8d4f4
+  ca-certificates 20261020-r0 (MPL-2.0 AND MIT); ca-certificates-bundle 20261020-r0 (MPL-2.0 AND MIT) -> alpine/ca-certificates-1c5642bff0a8
+  ca-certificates 20261020-r0 (MPL-2.0 AND MIT); ca-certificates-bundle 20261020-r0 (MPL-2.0 AND MIT) -> alpine/ca-certificates-e78f5987166c
+  coreutils 9.11-r0 (GPL-3.0-or-later); coreutils-env 9.11-r0 (GPL-3.0-or-later); coreutils-fmt 9.11-r0 (GPL-3.0-or-later); coreutils-sha512sum 9.11-r0 (GPL-3.0-or-later) -> alpine/coreutils-8e261cdab4fd
+  coreutils 9.11-r3 (GPL-3.0-or-later); coreutils-env 9.11-r3 (GPL-3.0-or-later); coreutils-fmt 9.11-r3 (GPL-3.0-or-later); coreutils-sha512sum 9.11-r3 (GPL-3.0-or-later) -> alpine/coreutils-82170bb6a1bb
+  cryptsetup-libs 2.8.6-r0 (GPL-2.0-or-later WITH cryptsetup-OpenSSL-exception) -> alpine/cryptsetup-d2f0440960e6
+  device-mapper-libs 2.03.35-r3 (GPL-2.0-or-later AND LGPL-2.1-or-later) -> alpine/device-mapper-a9f462dee63c
+  diffutils 3.12-r0 (GPL-3.0-or-later) -> alpine/diffutils-75d3777e6a0e
+  e2fsprogs 1.47.4-r0 (GPL-2.0-or-later AND LGPL-2.0-or-later AND BSD-3-Clause AND MIT); e2fsprogs-libs 1.47.4-r0 (GPL-2.0-or-later AND LGPL-2.0-or-later AND BSD-3-Clause AND MIT); libcom_err 1.47.4-r0 (GPL-2.0-or-later AND LGPL-2.0-or-later AND BSD-3-Clause AND MIT) -> alpine/e2fsprogs-8683a6972cb2
+  findutils 4.11.0-r2 (GPL-3.0-or-later) -> alpine/findutils-8e6e18f4a505
+  gawk 5.3.2-r2 (GPL-3.0-or-later) -> alpine/gawk-730f2f5bdc97
+  gdbm 1.26-r0 (GPL-3.0-or-later) -> alpine/gdbm-1ea03990396d
+  git 2.54.1-r0 (GPL-2.0-only); git-init-template 2.54.1-r0 (GPL-2.0-only) -> alpine/git-e1bb2d7fd69b
+  git 2.56.1-r0 (GPL-2.0-only) -> alpine/git-f2a107417b57
+  grep 3.12-r0 (GPL-3.0-or-later) -> alpine/grep-4cbb86a7e576
+  gzip 1.15-r0 (GPL-3.0-or-later) -> alpine/gzip-33c49c8bf542
+  keyutils-libs 1.6.3-r4 (GPL-2.0-or-later AND LGPL-2.0-or-later) -> alpine/keyutils-8bac74716d06
+  kmod 34.2-r1 (GPL-2.0-or-later); kmod-libs 34.2-r1 (LGPL-2.1-or-later) -> alpine/kmod-206e7b39f788
+  lddtree 1.27-r0 (GPL-2.0-only) -> alpine/lddtree-007305e7880a
+  less 710-r0 (GPL-3.0-or-later OR BSD-2-Clause) -> alpine/less-d1f50baf95a5
+  libattr 2.5.2-r2 (LGPL-2.1-or-later) -> alpine/attr-40760f1909b6
+  libblkid 2.42.3-r1 (LGPL-2.1-or-later) -> alpine/util-linux-d98c55af5905
+  libcap2 2.78-r0 (BSD-3-Clause OR GPL-2.0-only) -> alpine/libcap-0c35848136c4
+  libgcc 15.2.0-r5 (GPL-2.0-or-later AND LGPL-2.1-or-later); libstdc++ 15.2.0-r5 (GPL-2.0-or-later AND LGPL-2.1-or-later) -> alpine/gcc-423a8ad043d0
+  libgcc 15.2.0-r9 (GPL-2.0-or-later AND LGPL-2.1-or-later); libstdc++ 15.2.0-r9 (GPL-2.0-or-later AND LGPL-2.1-or-later) -> alpine/gcc-21530a8b7b00
+  libidn2 2.3.8-r0 (GPL-2.0-or-later OR LGPL-3.0-or-later) -> alpine/libidn2-8240e09aa2fd
+  libintl 1.0-r0 (LGPL-2.1-or-later) -> alpine/gettext-a0b12dbf67fb
+  libproc2 4.0.7-r2 (GPL-2.0-or-later AND LGPL-2.1-or-later); procps-ng 4.0.7-r2 (GPL-2.0-or-later AND LGPL-2.1-or-later) -> alpine/procps-ng-2355dadf700a
+  libunistring 1.4.2-r0 (GPL-2.0-or-later OR LGPL-3.0-or-later) -> alpine/libunistring-30d9f1934038
+  linux-virt 6.18.65-r0 (GPL-2.0-only) -> alpine/linux-lts-2559e452e8d4
+  lz4-libs 1.10.0-r1 (BSD-2-Clause AND GPL-2.0-or-later) -> alpine/lz4-1f16962f3423
+  make 4.4.1-r4 (GPL-3.0-or-later) -> alpine/make-9368161bd37f
+  mkinitfs 3.14.1-r0 (GPL-2.0-only) -> alpine/mkinitfs-0baaf041a1e4
+  musl-utils 1.2.6-r3 (MIT AND BSD-2-Clause AND GPL-2.0-or-later) -> alpine/musl-8f79d39391b4
+  musl-utils 1.2.6-r7 (MIT AND BSD-2-Clause AND GPL-2.0-or-later) -> alpine/musl-68e3a21a1aa6
+  nano 9.4-r0 (GPL-3.0-or-later) -> alpine/nano-794c9966b2cf
+  patch 2.8.1-r0 (GPL-3.0-or-later) -> alpine/patch-ae244ce2afde
+  readline 8.3.3-r1 (GPL-3.0-or-later) -> alpine/readline-a854c03acdac
+  rsync 3.5.2-r1 (GPL-3.0-or-later) -> alpine/rsync-257a12f67853
+  scanelf 1.3.11-r0 (GPL-2.0-only) -> alpine/pax-utils-b52be3442ea6
+  scanelf 1.3.9-r1 (GPL-2.0-only) -> alpine/pax-utils-c61801eeacb3
+  sed 4.10-r0 (GPL-3.0-or-later) -> alpine/sed-b1d5c5891f86
+  tar 1.35-r5 (GPL-3.0-or-later) -> alpine/tar-a9e2a2dc46f3
+  tcc 0.9.27_git20260714-r1 (LGPL-2.1-or-later); tcc-dev 0.9.27_git20260714-r1 (LGPL-2.1-or-later); tcc-libs 0.9.27_git20260714-r1 (LGPL-2.1-or-later); tcc-libs-static 0.9.27_git20260714-r1 (LGPL-2.1-or-later) -> alpine/tcc-7d28fa03ec6e
+  tree 2.3.2-r0 (GPL-2.0-or-later) -> alpine/tree-429bf8299b27
+  unzip 6.0-r16 (custom) -> alpine/unzip-b7410ac718d5
+  userspace-rcu 0.15.3-r0 (LGPL-2.1-or-later) -> alpine/userspace-rcu-e7494294eddc
+  wget 1.25.0-r3 (GPL-3.0-or-later WITH OpenSSL-Exception) -> alpine/wget-7a02ccbc115c
+  xz 5.8.5-r0 (GPL-2.0-or-later AND 0BSD AND Public-Domain AND LGPL-2.1-or-later); xz-libs 5.8.5-r0 (GPL-2.0-or-later AND 0BSD AND Public-Domain AND LGPL-2.1-or-later) -> alpine/xz-9d880e4d52b4
+  xz-libs 5.8.4-r0 (GPL-2.0-or-later AND 0BSD AND Public-Domain AND LGPL-2.1-or-later) -> alpine/xz-0c088d609f9f
+  zstd-libs 1.6.0-r1 (BSD-3-Clause OR GPL-2.0-or-later) -> alpine/zstd-8875de0237da
+  zstd-libs 1.6.0-r1 (BSD-3-Clause OR GPL-2.0-or-later) -> alpine/zstd-feb6f46f38c5

@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bancada vizinha</title>
+<script type="quil+json">
+{
+  "id": "com.quil.bancada-vizinha",
+  "name": "Bancada vizinha",
+  "version": "1.0.0",
+  "minQuil": "3.0.0",
+  "description": "App sem permissões e sem runtimes, para conferir o que ele NÃO consegue ver nem usar.",
+  "permissions": []
+}
+</script>
+<style>:root { color-scheme: dark; } body { margin: 0; padding: 14px; background: #10131b; color: #e6e8ef; font: 15px/1.45 system-ui, sans-serif; } pre { white-space: pre-wrap; word-break: break-all; }</style>
+</head>
+<body>
+<h1 style="font-size:20px">Bancada vizinha</h1>
+<p>Este app não declarou nenhuma permissão nem runtime. Cada linha abaixo deve ser uma recusa ou um vazio.</p>
+<pre id="out">rodando…</pre>
+<script>
+'use strict';
+async function code(p) { try { var v = await p; return { ok: true, v: v }; } catch (e) { return { code: e.code || e.name, message: String(e.message || e).slice(0, 160) }; } }
+window.run = async function () {
+  var out = {};
+  out.runtimeDireto = await code(fetch('/_quil/runtime/pyodide/pyodide.js').then(function (r) { return r.status; }));
+  out.runtimePeloSdk = await code(Quil.pyodide.load().then(function () { return 'carregou'; }));
+  out.runtimes = await code(Quil.runtimes.list());
+  out.segredos = await code(Quil.secrets.keys());
+  out.segredoAlheio = await code(Quil.secrets.get('chave'));
+  out.arquivos = await code(Quil.fs.list(''));
+  out.ocrAlheio = await code(Quil.fs.readText('jobs/conta.json'));
+  out.modelos = await code(Quil.models.list());
+  out.widgets = await code(Quil.widgets.update({ title: 'x' }));
+  return out;
+};
+window.run().then(function (r) { document.getElementById('out').textContent = JSON.stringify(r, null, 2); window.__out = r; });
+</script>
+</body>
+</html>

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    <!-- Só as fotos que o Quil pede à câmera; nada mais é exposto por este provedor. -->
+    <cache-path name="photos" path="photos/" />
+    <!-- Só a skill (.txt) enviada pelo botão "Enviar como .txt". -->
+    <cache-path name="share" path="share/" />
+    <!-- Só a imagem da prévia de papel de parede (Quil.wallpaper.preview), apagada a cada nova prévia. -->
+    <cache-path name="wallpaper" path="wallpaper/" />
+    <!-- Só o app exportado sem dados (Detalhes > Exportar app sem dados > Compartilhar), recriado a cada exportação. -->
+    <cache-path name="export" path="export/" />
+    <!-- Só o que chegou pela tela "Receber arquivos" (ReceiveFilesActivity); o que passa de uma hora é apagado na próxima vez. -->
+    <cache-path name="recebidos" path="recebidos/" />
+    <!-- Só o arquivo salvo num aparelho sem seletor de arquivos até o Android 9 (nos outros vai para Downloads/Quil). -->
+    <external-files-path name="baixados" path="Download/" />
+    <!-- Central de arquivos: só o arquivo que a pessoa mandou abrir ou compartilhar recebe permissão de leitura, um por vez. -->
+    <files-path name="arquivos" path="arquivos/" />
+    <external-path name="aparelho" path="." />
+</paths>

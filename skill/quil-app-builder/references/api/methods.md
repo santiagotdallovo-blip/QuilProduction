@@ -1,0 +1,95 @@
+# Métodos nativos (para `Quil.call(nome, params)`)
+
+Prefira as funções do SDK. `Quil.app.info().methods` devolve esta mesma lista. Gerado a partir do código.
+
+**Versão mínima:** † já existia no Quil 2.0.0; ‡ novo na 3.5.0; § novo na 4.x, com a versão exata ao lado (`§4.7.0`; `§4.0.0` = `"minQuil": "4.0.0"`); sem marca, 3.0.0. A versão de cada método 4.x vem dos fontes de cada versão (tools/since-historico.py). Opções novas de uma função (como `accelerator` em `models.load`, 4.9.0) estão em `scripts/api.json` (`since.options`). Android 8 (API 26) ou mais novo; veja compatibility.md.
+
+- **access:** `access.open` §4.5.0, `access.status` §4.5.0
+- **accounts:** `accounts.addProvider` §4.7.0, `accounts.chooseDevice` §4.7.0, `accounts.connect` §4.7.0, `accounts.disconnect` §4.7.0, `accounts.fetch` §4.7.0, `accounts.list` §4.7.0, `accounts.providers` §4.7.0, `accounts.release` §4.7.0
+- **app:** `app.info` †, `app.launchAction` ‡, `app.launchListen` ‡, `app.pinShortcut` §4.12.0, `app.shared` §4.12.0
+- **appWidgets:** `appWidgets.add` §4.5.0, `appWidgets.list` §4.5.0, `appWidgets.place` §4.5.0, `appWidgets.providers` §4.5.0, `appWidgets.remove` §4.5.0
+- **ar:** `ar.drop` §4.12.0, `ar.hit` §4.12.0, `ar.measure` ‡, `ar.open` §4.12.0, `ar.photo` §4.12.0, `ar.status` ‡, `ar.watch` §4.12.0
+- **archive:** `archive.create`, `archive.extract`, `archive.list`, `archive.test` §4.13.0
+- **auth:** `auth.available`, `auth.confirm`
+- **background:** `background.keepAlive` †
+- **backup:** `backup.export`, `backup.import`
+- **bluetooth:** `bluetooth.connect`, `bluetooth.enable`, `bluetooth.mtu`, `bluetooth.openSerial`, `bluetooth.paired`, `bluetooth.read`, `bluetooth.rssi`, `bluetooth.scan`, `bluetooth.serialWrite`, `bluetooth.status`, `bluetooth.subscribe`, `bluetooth.write`
+- **calendar:** `calendar.create`, `calendar.createCalendar`, `calendar.delete`, `calendar.events`, `calendar.list`, `calendar.openEditor`, `calendar.update`
+- **camera:** `camera.capture` ‡, `camera.decode` ‡, `camera.encode` §4.12.0, `camera.scan` ‡, `camera.takePhoto` †
+- **capabilities:** `capabilities.get`
+- **clipboard:** `clipboard.read` †, `clipboard.write` †
+- **compat:** `compat.list` §4.13.0, `compat.record` §4.13.0
+- **compute:** `compute.accelerators` §4.7.0, `compute.gpuInfo` §4.0.0, `compute.gpuRun` §4.0.0, `compute.openclInfo` §4.7.0, `compute.openclRun` §4.7.0, `compute.vulkanInfo` §4.7.0, `compute.vulkanRun` §4.7.0
+- **contacts:** `contacts.add`, `contacts.list`, `contacts.openEditor`, `contacts.pick`
+- **controlcenter:** `controlcenter.brightness` §4.5.0, `controlcenter.dnd` §4.5.0, `controlcenter.media.art` §4.12.0, `controlcenter.media.command` §4.5.0, `controlcenter.media.list` §4.5.0, `controlcenter.media.watch` §4.12.0, `controlcenter.panel` §4.5.0, `controlcenter.status` §4.5.0, `controlcenter.torch` §4.5.0, `controlcenter.volume` §4.5.0
+- **crypto:** `crypto.createKey`, `crypto.decrypt`, `crypto.deleteKey`, `crypto.encrypt`, `crypto.hashFile`, `crypto.listKeys`, `crypto.publicKey`, `crypto.sign`, `crypto.verify`
+- **customization:** `customization.theme` §4.5.1, `customization.watch` §4.5.1
+- **device:** `device.cancelVibration` †, `device.capabilities`, `device.info` †, `device.resources`, `device.telephony`, `device.torch`, `device.vibrate` †
+- **diagnostics:** `diagnostics.list` §4.4.0, `diagnostics.notes` §4.4.0, `diagnostics.summary` §4.4.0
+- **discovery:** `discovery.advertise`, `discovery.browse`
+- **display:** `display.brightness` §4.5.0, `display.cutout` §4.5.0, `display.gamepad` §4.5.0, `display.info` §4.5.0, `display.pip` §4.12.0, `display.pipListen` §4.12.0, `display.refreshRate` §4.5.0, `display.rumble` §4.12.0, `display.watch` §4.5.0
+- **distro:** `distro.available` §4.12.0, `distro.install` §4.12.0, `distro.list` §4.12.0, `distro.remove` §4.12.0, `distro.usage` §4.12.0
+- **download:** `download.discard`, `download.start`
+- **errors:** `errors.report` §4.4.0
+- **events:** `events.start`
+- **feedback:** `feedback.open` §4.4.0, `feedback.send` §4.4.0
+- **files:** `files.close` †, `files.documentRead` §4.12.0, `files.documentWrite` §4.12.0, `files.finish` †, `files.folderGet` §4.12.0, `files.folderList` §4.12.0, `files.folderRemove` §4.12.0, `files.pick` †, `files.pickFolder` §4.12.0, `files.read` †, `files.saveDialog` †, `files.saveDownload` †, `files.write` †
+- **forge:** `forge.compile` §4.12.0, `forge.engine` §4.12.0, `forge.list` §4.12.0, `forge.removeEngine` §4.12.0
+- **fs:** `fs.list` †, `fs.mkdir` †, `fs.openRead` †, `fs.openWrite` †, `fs.remove` †, `fs.rename` †, `fs.stat` †, `fs.usage` †
+- **gnss:** `gnss.info` §4.6.0, `gnss.watch` §4.6.0
+- **hardware:** `hardware.profile` §4.0.0, `hardware.thermal` §4.0.0, `hardware.tier` §4.12.0, `hardware.watchThermal` §4.0.0
+- **health:** `health.read` ‡, `health.request` ‡, `health.status` ‡, `health.total` ‡, `health.write` ‡
+- **http:** `http.fetch` †, `http.stream`
+- **interface:** `interface.apply` §4.12.0, `interface.apps` §4.12.0, `interface.native` §4.12.0, `interface.open` §4.12.0, `interface.organize` §4.12.0, `interface.picture` §4.12.0, `interface.ready` §4.12.0, `interface.status` §4.12.0, `interface.watch` §4.12.0
+- **ipc:** `ipc.listen`, `ipc.peers`, `ipc.send`
+- **launcher:** `launcher.apps` §4.4.0, `launcher.clearHome` §4.4.0, `launcher.details` §4.4.0, `launcher.launch` §4.4.0, `launcher.openQuil` §4.4.0, `launcher.setAsHome` §4.4.0, `launcher.status` §4.4.0, `launcher.usage` §4.5.0
+- **linux:** `linux.info` §4.0.0, `linux.open` §4.0.0
+- **llm:** `llm.cancel` §4.0.0, `llm.check` §4.12.0, `llm.embed` §4.0.0, `llm.generate` §4.0.0, `llm.info` §4.0.0, `llm.load` §4.0.0, `llm.tokenize` §4.0.0
+- **location:** `location.get`, `location.status`, `location.watch`
+- **lockscreen:** `lockscreen.lock` §4.5.1, `lockscreen.requestUnlock` §4.4.0, `lockscreen.show` §4.4.0, `lockscreen.status` §4.4.0
+- **login:** `login.current` §4.12.0, `login.logout` §4.12.0, `login.open` §4.12.0, `login.token` §4.12.0, `login.verify` §4.12.0
+- **logs:** `logs.add`, `logs.read`, `logs.write` §4.4.0
+- **media:** `media.imageInfo`, `media.imageTransform`, `media.pdfInfo`, `media.pdfPage`, `media.saveToGallery`, `media.session` §4.12.0, `media.videoFrame`, `media.videoInfo`
+- **midi:** `midi.list`, `midi.open`, `midi.send`, `midi.watch`
+- **models:** `models.list` ‡, `models.load` ‡, `models.qualify` §4.13.0, `models.report` §4.9.0, `models.run` ‡
+- **net:** `net.info` †, `net.resolve`
+- **nexus:** `nexus.bindings` §4.11.0, `nexus.cancel` §4.11.0, `nexus.choose` §4.11.0, `nexus.exports` §4.11.0, `nexus.history` §4.11.0, `nexus.inspect` §4.11.0, `nexus.invoke` §4.11.0, `nexus.list` §4.11.0, `nexus.unbind` §4.11.0, `nexus.watch` §4.11.0
+- **nfc:** `nfc.listen`, `nfc.status`, `nfc.write`
+- **node:** `node.native.exec` §4.4.0, `node.native.info` §4.4.0, `node.native.spawn` §4.4.0, `node.native.write` §4.4.0
+- **notificationListener:** `notificationListener.dismiss` §4.5.0, `notificationListener.list` §4.5.0, `notificationListener.status` §4.5.0, `notificationListener.subscribe` §4.5.0
+- **notifications:** `notifications.cancel` †, `notifications.cancelAll` †, `notifications.channels` §4.12.0, `notifications.listen` §4.12.0, `notifications.show` †, `notifications.takeActions` §4.12.0
+- **ocr:** `ocr.languages` ‡, `ocr.recognize` ‡
+- **overlay:** `overlay.close` §4.12.0, `overlay.listen` §4.12.0, `overlay.show` §4.12.0, `overlay.status` §4.12.0, `overlay.update` §4.12.0
+- **packages:** `packages.confirm` §4.8.0, `packages.install`, `packages.list`, `packages.remove`, `packages.search`, `packages.update`
+- **performance:** `performance.report` §4.13.0, `performance.watch` §4.13.0
+- **permissions:** `permissions.has` †, `permissions.list` †, `permissions.request` †
+- **print:** `print.page`
+- **python:** `python.native.exec` §4.3.0, `python.native.info` §4.3.0, `python.native.spawn` §4.3.0, `python.native.write` §4.3.0
+- **runtimes:** `runtimes.list` ‡
+- **scheduler:** `scheduler.cancel`, `scheduler.cancelAll`, `scheduler.history` §4.12.0, `scheduler.list`, `scheduler.runNow` §4.12.0, `scheduler.set`
+- **screen:** `screen.capture`, `screen.immersive` †, `screen.keepOn` †, `screen.orientation` †, `screen.recordStart` ‡, `screen.recordStatus` ‡, `screen.recordStop` ‡
+- **secrets:** `secrets.clear`, `secrets.delete`, `secrets.get`, `secrets.info` ‡, `secrets.keys`, `secrets.rotate`, `secrets.set`
+- **sensors:** `sensors.list` †, `sensors.start` †
+- **serial:** `serial.list`, `serial.open`, `serial.setSignals`, `serial.write`
+- **server:** `server.check` §4.12.0, `server.info` †, `server.respond` †, `server.start` †, `server.ws.broadcast` †, `server.ws.close` †, `server.ws.send` †
+- **session:** `session.arrived` §4.13.0, `session.load` §4.12.0, `session.problem` §4.13.0, `session.save` §4.12.0, `session.send` §4.12.0
+- **share:** `share.file`, `share.text` †
+- **shell:** `shell.exec`, `shell.spawn`, `shell.write`
+- **speech:** `speech.available`, `speech.start`
+- **sql:** `sql.batch` †, `sql.begin` §4.12.0, `sql.close` †, `sql.commit` §4.12.0, `sql.delete` †, `sql.exec` †, `sql.list` †, `sql.open` †, `sql.query` †, `sql.rollback` §4.12.0
+- **ssh:** `ssh.native.deleteKey` §4.4.0, `ssh.native.exec` §4.4.0, `ssh.native.forgetHost` §4.4.0, `ssh.native.forward` §4.4.0, `ssh.native.info` §4.4.0, `ssh.native.keygen` §4.4.0, `ssh.native.sftp` §4.4.0
+- **stream:** `stream.close` †
+- **system:** `system.composeEmail`, `system.composeSms`, `system.dial`, `system.openFile`, `system.openUrl` †, `system.settings`
+- **tcp:** `tcp.connect` †, `tcp.listen` †, `tcp.send` †
+- **termux:** `termux.internal.forgetOld` §4.13.0, `termux.internal.install` §4.5.0, `termux.internal.migrate` §4.13.0, `termux.internal.processes` §4.5.0, `termux.internal.readFile` §4.5.0, `termux.internal.reset` §4.5.0, `termux.internal.resize` §4.5.0, `termux.internal.rollback` §4.13.0, `termux.internal.service.list` §4.5.0, `termux.internal.service.logs` §4.5.0, `termux.internal.service.start` §4.5.0, `termux.internal.service.status` §4.5.0, `termux.internal.service.stop` §4.5.0, `termux.internal.signal` §4.5.0, `termux.internal.spawn` §4.5.0, `termux.internal.status` §4.5.0, `termux.internal.usage` §4.5.0, `termux.internal.write` §4.5.0, `termux.internal.writeFile` §4.5.0, `termux.run`, `termux.setup`, `termux.status`
+- **tiles:** `tiles.list` §4.4.0, `tiles.remove` §4.4.0, `tiles.set` §4.4.0
+- **touch:** `touch.prepare` §4.12.0, `touch.status` §4.12.0, `touch.stop` §4.12.0
+- **tts:** `tts.control` §4.13.0, `tts.phonemes` §4.13.0, `tts.speak` †, `tts.toFile` §4.13.0, `tts.voices`
+- **tunnel:** `tunnel.confirm` §4.4.0, `tunnel.ssh.start` §4.4.0, `tunnel.ssh.status` §4.4.0
+- **udp:** `udp.broadcast` †, `udp.open` †, `udp.send` †
+- **usb:** `usb.claim`, `usb.controlTransfer`, `usb.list`, `usb.open`, `usb.requestPermission`, `usb.transfer`, `usb.watch`
+- **vpn:** `vpn.keypair` ‡, `vpn.start` ‡, `vpn.status` ‡, `vpn.stop` ‡
+- **wallpaper:** `wallpaper.info` §4.4.0, `wallpaper.live.clear` §4.5.0, `wallpaper.live.set` §4.5.0, `wallpaper.live.status` §4.5.0, `wallpaper.preview` §4.5.0, `wallpaper.set` §4.4.0
+- **wasm:** `wasm.run` ‡, `wasm.script` ‡, `wasm.status` ‡
+- **widgets:** `widgets.clear` ‡, `widgets.info` ‡, `widgets.pin` ‡, `widgets.update` ‡
+- **ws:** `ws.connect` †, `ws.send` †

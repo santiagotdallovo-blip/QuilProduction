@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Órbita Drive</title>
+<script type="quil+json">
+{ "id": "com.santiovox.orbita-drive", "name": "Órbita Drive", "version": "1.0.1", "minQuil": "4.7.0",
+  "display": "immersive",
+  "permissions": ["network.internet", "storage.files"],
+  "description": "Google Drive pela conta do aparelho: pastas, busca, envio, download, exportação e armazenamento. O app nunca vê senha nem token." }
+</script>
+<script type="application/quil-dev+json">
+{
+ "appVersion": "1.0.1",
+ "changes": [
+  "botão Enviar feedback (Quil.feedback.open) e estas notas da versão, como o padrão da skill pede"
+ ],
+ "pending": [
+  "conta Google de teste autorizada no aparelho"
+ ],
+ "limitations": [
+  "o escopo drive.file só vê arquivos criados ou abertos pelo app"
+ ],
+ "testsDone": [
+  "validador da skill sem erro nem aviso"
+ ],
+ "testsNotDone": [
+  "aparelho físico"
+ ],
+ "fixedIssues": []
+}
+</script>
+<script type="application/quil-limitations+json">
+{ "schemaVersion": 1, "items": [] }
+</script>
+<style>
+  :root { --bg: #0d1117; --card: #161b22; --fg: #e6edf3; --mut: #8b949e; --acc: #4f8cff; --err: #ff6b6b; color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.4 system-ui, sans-serif; background: var(--bg); color: var(--fg); padding: env(safe-area-inset-top) 12px 24px; }
+  header { display: flex; align-items: center; gap: 8px; padding: 12px 0; }
+  header h1 { font-size: 20px; margin: 0; flex: 1; }
+  button { background: var(--acc); color: #fff; border: 0; border-radius: 10px; padding: 10px 14px; font: inherit; min-height: 44px; }
+  button.sec { background: #30363d; }
+  button:disabled { opacity: .5; }
+  input { width: 100%; padding: 10px; border-radius: 10px; border: 1px solid #30363d; background: var(--card); color: var(--fg); font: inherit; min-height: 44px; }
+  .card { background: var(--card); border-radius: 14px; padding: 12px; margin: 10px 0; }
+  .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .mut { color: var(--mut); font-size: 13px; }
+  .err { color: var(--err); }
+  ul { list-style: none; margin: 0; padding: 0; }
+  li { display: flex; gap: 10px; align-items: center; padding: 10px 4px; border-bottom: 1px solid #21262d; min-height: 48px; }
+  li .n { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  li button { padding: 6px 10px; min-height: 36px; font-size: 13px; }
+  .bar { height: 8px; background: #30363d; border-radius: 4px; overflow: hidden; }
+  .bar > div { height: 100%; background: var(--acc); }
+  #crumbs button { background: none; color: var(--acc); padding: 4px 6px; min-height: 32px; }
+</style>
+</head>
+<body>
+<main>
+<header><h1>Órbita Drive</h1><button id="feedback-app" type="button">Enviar feedback</button><span id="who" class="mut"></span></header>
+
+<section id="login" class="card">
+  <p>Conecte uma conta Google deste aparelho. O Quil mostra o seletor de contas do Android e a tela de permissão do Google;
+     este app nunca recebe sua senha nem o token.</p>
+  <div class="row">
+    <button id="connect">Conectar conta Google</button>
+    <label class="mut"><input type="checkbox" id="full" style="width:auto;min-height:0"> ver todo o Drive (escopo maior)</label>
+  </div>
+  <p id="loginErr" class="err"></p>
+</section>
+
+<section id="main" hidden>
+  <div class="card" id="quota"></div>
+  <div class="row">
+    <input id="q" placeholder="Buscar no Drive" style="flex:1">
+    <button id="searchBtn">Buscar</button>
+  </div>
+  <div id="crumbs" class="row"></div>
+  <div class="row">
+    <button id="upload" class="sec">Enviar arquivo</button>
+    <button id="mkdir" class="sec">Nova pasta</button>
+    <button id="disconnect" class="sec">Desconectar</button>
+  </div>
+  <div class="card"><ul id="list"></ul><p id="more" class="mut"></p></div>
+  <p id="msg" class="mut"></p>
+</section>
+
+<script>
+const FOLDER = 'application/vnd.google-apps.folder';
+const EXPORTS = { 'application/vnd.google-apps.document': ['application/pdf', 'pdf'],
+  'application/vnd.google-apps.spreadsheet': ['text/csv', 'csv'], 'application/vnd.google-apps.presentation': ['application/pdf', 'pdf'] };
+let account = null, path = [{ id: 'root', name: 'Meu Drive' }], nextPage = null;
+const $ = (id) => document.getElementById(id);
+const say = (t, bad) => { $('msg').textContent = t; $('msg').className = bad ? 'err' : 'mut'; };
+const size = (n) => n == null ? '' : n < 1024 ? n + ' B' : n < 1048576 ? (n / 1024).toFixed(0) + ' KB' : n < 1073741824 ? (n / 1048576).toFixed(1) + ' MB' : (n / 1073741824).toFixed(2) + ' GB';
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+async function start() {
+  // fora do Quil (ou num Quil anterior à 4.7) não há conta conectada nem ponte para o Drive
+  if (!window.Quil || !window.Quil.accounts) {
+    $('connect').disabled = true;
+    $('loginErr').textContent = 'Abra este arquivo no Quil Production 4.7 ou mais novo para conectar a conta Google.';
+    return;
+  }
+  const mine = (await Quil.accounts.list()).find((a) => a.provider === 'google');
+  if (mine) { account = mine; return enter(); }
+}
+
+$('connect').onclick = async () => {
+  $('loginErr').textContent = '';
+  try {
+    account = await Quil.accounts.connect({ provider: 'google', scopes: [$('full').checked ? 'drive' : 'drive.file'] });
+    await enter();
+  } catch (e) {
+    // sem o cliente OAuth registrado, o Google recusa: a mensagem do Quil diz o que registrar
+    $('loginErr').textContent = e.code === 'not_registered' ? e.message : (e.code === 'cancelled' ? 'Cancelado.' : e.code + ': ' + e.message);
+  }
+};
+
+async function enter() {
+  $('login').hidden = true; $('main').hidden = false;
+  $('who').textContent = account.email || '';
+  quota();
+  await open(path[path.length - 1].id);
+}
+
+async function quota() {
+  try {
+    const a = await Quil.google.drive.about(account);
+    const q = a.storageQuota || {};
+    const used = +q.usage || 0, limit = +q.limit || 0;
+    $('quota').innerHTML = '<div class="row"><b style="flex:1">Armazenamento</b><span class="mut">' + size(used) + (limit ? ' de ' + size(limit) : ' (sem limite)') + '</span></div>' +
+      (limit ? '<div class="bar"><div style="width:' + Math.min(100, used / limit * 100).toFixed(1) + '%"></div></div>' : '') +
+      '<p class="mut">No Drive: ' + size(+q.usageInDrive || 0) + ' · Lixeira: ' + size(+q.usageInDriveTrash || 0) + '</p>';
+  } catch (e) { $('quota').innerHTML = '<span class="err">' + esc(e.message) + '</span>'; }
+}
+
+function crumbs() {
+  $('crumbs').innerHTML = '';
+  path.forEach((p, i) => {
+    const b = document.createElement('button');
+    b.textContent = (i ? '› ' : '') + p.name;
+    b.onclick = () => { path = path.slice(0, i + 1); open(p.id); };
+    $('crumbs').appendChild(b);
+  });
+}
+
+function render(files, append) {
+  const ul = $('list');
+  if (!append) ul.innerHTML = '';
+  if (!files.length && !append) ul.innerHTML = '<li class="mut">Vazio (com o escopo drive.file aparecem só arquivos criados ou abertos por este app).</li>';
+  for (const f of files) {
+    const li = document.createElement('li');
+    const folder = f.mimeType === FOLDER;
+    li.innerHTML = '<span>' + (folder ? '📁' : '📄') + '</span><span class="n">' + esc(f.name) + '<br><span class="mut">' +
+      (folder ? 'pasta' : size(+f.size)) + ' · ' + new Date(f.modifiedTime).toLocaleString() + '</span></span>';
+    if (folder) li.onclick = (ev) => { if (ev.target.tagName !== 'BUTTON') { path.push({ id: f.id, name: f.name }); open(f.id); } };
+    const actions = [['Renomear', () => rename(f)], ['Detalhes', () => details(f)]];
+    if (!folder) actions.unshift([EXPORTS[f.mimeType] ? 'Exportar' : 'Baixar', () => download(f)]);
+    for (const [t, fn] of actions) { const b = document.createElement('button'); b.className = 'sec'; b.textContent = t; b.onclick = fn; li.appendChild(b); }
+    ul.appendChild(li);
+  }
+}
+
+async function open(id, more) {
+  crumbs();
+  say('Carregando…');
+  try {
+    const r = await Quil.google.drive.folder(account, id, { pageToken: more ? nextPage : undefined });
+    nextPage = r.nextPageToken || null;
+    render(r.files || [], !!more);
+    $('more').innerHTML = nextPage ? '<button class="sec" id="moreBtn">Mais</button>' : '';
+    if (nextPage) $('moreBtn').onclick = () => open(id, true);
+    say('');
+  } catch (e) { handle(e); }
+}
+
+$('searchBtn').onclick = async () => {
+  const t = $('q').value.trim();
+  if (!t) return open(path[path.length - 1].id);
+  say('Buscando…');
+  try { const r = await Quil.google.drive.search(account, t); render(r.files || []); $('more').textContent = ''; say((r.files || []).length + ' resultado(s)'); }
+  catch (e) { handle(e); }
+};
+
+async function download(f) {
+  try {
+    say('Baixando ' + f.name + '…');
+    const ex = EXPORTS[f.mimeType];
+    const bytes = ex ? await Quil.google.drive.exportAs(account, f.id, ex[0]) : await Quil.google.drive.download(account, f.id);
+    const name = ex ? f.name + '.' + ex[1] : f.name;
+    await Quil.files.save(bytes, { name, mime: ex ? ex[0] : (f.mimeType || 'application/octet-stream') });
+    say('Salvo: ' + name + ' (' + size(bytes.length) + ')');
+  } catch (e) { handle(e); }
+}
+
+async function rename(f) {
+  const name = prompt('Novo nome', f.name);
+  if (!name || name === f.name) return;
+  try { await Quil.google.drive.rename(account, f.id, name); say('Renomeado.'); open(path[path.length - 1].id); } catch (e) { handle(e); }
+}
+
+async function details(f) {
+  try {
+    const m = await Quil.google.drive.get(account, f.id);
+    alert([m.name, 'Tipo: ' + m.mimeType, m.size ? 'Tamanho: ' + size(+m.size) : '', 'Criado: ' + new Date(m.createdTime).toLocaleString(),
+      'Modificado: ' + new Date(m.modifiedTime).toLocaleString(), m.owners ? 'Dono: ' + m.owners.map((o) => o.emailAddress).join(', ') : '',
+      m.md5Checksum ? 'MD5: ' + m.md5Checksum : ''].filter(Boolean).join('\n'));
+  } catch (e) { handle(e); }
+}
+
+$('upload').onclick = async () => {
+  try {
+    const picked = await Quil.files.pick({ multiple: false });
+    if (!picked || !picked.length) return;
+    const file = picked[0];
+    say('Enviando ' + file.name + '…');
+    const data = await Quil.files.read(file);
+    const parent = path[path.length - 1].id;
+    await Quil.google.drive.upload(account, file.name, data, { mimeType: file.mime || data.type || undefined, parentId: parent === 'root' ? undefined : parent });
+    say('Enviado: ' + file.name);
+    open(parent); quota();
+  } catch (e) { handle(e); }
+};
+
+$('mkdir').onclick = async () => {
+  const name = prompt('Nome da pasta');
+  if (!name) return;
+  const parent = path[path.length - 1].id;
+  try { await Quil.google.drive.createFolder(account, name, parent === 'root' ? undefined : parent); open(parent); } catch (e) { handle(e); }
+};
+
+$('disconnect').onclick = async () => {
+  try {
+    const r = await Quil.accounts.disconnect(account);
+    account = null; path = [{ id: 'root', name: 'Meu Drive' }];
+    $('main').hidden = true; $('login').hidden = false; $('who').textContent = '';
+    $('loginErr').textContent = r.revokedAtProvider ? 'Desconectado e acesso revogado no Google.' : 'Desconectado. ' + (r.note || '');
+  } catch (e) { if (e.code !== 'permission_denied') handle(e); }
+};
+
+function handle(e) {
+  if (e.code === 'reauth' || e.code === 'disconnected') { say('A sessão venceu: conecte a conta de novo.', true); $('main').hidden = true; $('login').hidden = false; return; }
+  say(e.code + ': ' + e.message, true);
+}
+
+start().catch(handle);
+</script>
+</main>
+<script>
+// Feedback do app (Quil 4.4.0 ou mais novo): o Quil guarda a mensagem com a versão e os erros recentes; fora do Quil o botão some
+(function () {
+  var b = document.getElementById('feedback-app');
+  if (!b) return;
+  if (!window.Quil || !window.Quil.feedback) { b.hidden = true; return; }
+  b.onclick = function () {
+    Quil.feedback.open({ screen: 'inicio' }).catch(function (e) { b.textContent = 'Feedback indisponível (' + (e.code || e.message) + ')'; });
+  };
+})();
+</script>
+</body>
+</html>

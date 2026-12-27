@@ -1,0 +1,54 @@
+tce-load -i compiletc glib2-dev gobject-introspection-dev pci-utils usbutils
+
+cd udev-174
+
+sed -i -e '/deprecated/d' udev/udevadm-trigger.c
+
+#include <sys/sysmacros.h> udev/udevd.c udev/udev-node.c udev/udev-rules.c udev/udev-event.c libudev/libudev-device-private.c libudev/libudev-device.c libudev/libudev-enumerate.c extras/cdrom_id/cdrom_id.c extras/scsi_id/scsi_serial.c udev/udevadm-info.c
+
+#include <stdint.h> extras/mtd_probe/mtd_probe.h
+
+CC="gcc -flto -march=i486 -mtune=i686 -Os -pipe" CXX="g++ -flto -march=i486 -mtune=i686 -Os -pipe -fno-exceptions -fno-rtti" ./configure --prefix=/usr/local --sysconfdir=/etc --sbindir=/sbin --with-rootlibdir=/usr/local/lib --libexecdir=/lib/udev --disable-hwdb --disable-keymap --libdir=/usr/local/lib --with-firmware-path=/lib/firmware/updates:/lib/firmware:/usr/local/lib/firmware/updates:/usr/local/lib/firmware --with-pci-ids-path=/usr/local/share/hwdata --with-usb-ids-path=/usr/local/share/hwdata
+
+find . -name Makefile -type f -exec sed -i 's/-g -O2//g' {} \;
+
+make [0m 14.57s]
+sudo make install
+
+        udev 174
+        ========
+
+        prefix:                 /usr/local
+        sysconfdir:             /etc
+        sbindir:                /sbin
+        libdir:                 /usr/local/lib
+        rootlibdir:             /usr/local/lib
+        libexecdir:             /lib/udev
+        datarootdir:            ${prefix}/share
+        mandir:                 ${datarootdir}/man
+        includedir:             ${prefix}/include
+        include_prefix:         
+        systemdsystemunitdir:   
+        firmware path:          \"/lib/firmware/updates/\", \"/lib/firmware/\", \"/usr/local/lib/firmware/updates/\", \"/usr/local/lib/firmware/\"
+
+        compiler:               gcc -flto -march=i486 -mtune=i686 -Os -pipe
+        cflags:                 -g -O2
+        ldflags:                
+        xsltproc:               
+        gperf:                  
+
+        logging:                yes
+        debug:                  no
+        selinux:                no
+
+        gudev:                  yes
+        gintrospection:         yes
+        keymap:                 no
+        hwdb:                   no
+          usb.ids:              
+          pci.ids:              
+        mtd_probe:              yes
+        rule_generator:         no
+        udev_acl:               no
+        floppy:                 no
+        edd:                    no

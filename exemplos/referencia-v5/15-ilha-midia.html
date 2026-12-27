@@ -1,0 +1,445 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ilha de mídia</title>
+<script type="quil+json">
+{
+  "id": "com.quil.referencia.ilha-midia",
+  "name": "Ilha de mídia",
+  "version": "1.0.0",
+  "minQuil": "4.5.0",
+  "display": "immersive",
+  "description": "Player fictício com progresso, notificação atualizada, controle da mídia de outros apps, modo ilha compacto e minimizar sem parar o som.",
+  "permissions": [
+    "notifications",
+    "controlcenter",
+    "background",
+    "overlay"
+  ]
+}
+</script>
+<!-- Notas desta versão para a central Feedback e Erros (e para a próxima IA que mexer no app). -->
+<script type="application/quil-dev+json">
+{
+  "appVersion": "1.0.0",
+  "changes": [
+    "primeira versão da app de referência V5"
+  ],
+  "pending": [],
+  "limitations": [
+    "Notificação de mídia: Quil.notifications.show só aceita título, texto e tag: sem barra de progresso nem botões de tocar/pausar; o progresso vai como texto.",
+    "Painel flutuante: Não existe função para o app abrir a janela flutuante; o usuário abre pelo botão em Detalhes (permissão overlay). O app só se adapta ao tamanho dela.",
+    "Sessão de mídia do app: Não há função do Quil para publicar a sessão de mídia do próprio app no sistema; navigator.mediaSession é usado se o WebView tiver."
+  ],
+  "testsDone": [
+    "validador da skill (scripts/validate.mjs): 0 erros e 0 avisos"
+  ],
+  "testsNotDone": [
+    "aparelho Android físico",
+    "emulador Android",
+    "janela flutuante aberta pelo usuário",
+    "som com a tela apagada",
+    "mídia de outro app tocando"
+  ],
+  "fixedIssues": []
+}
+</script>
+<!-- Limitações conhecidas (o Quil mostra em Detalhes do app). -->
+<script type="application/quil-limitations+json">
+{
+  "schemaVersion": 1,
+  "items": [
+    {
+      "id": "notificacao.sem-progresso",
+      "feature": "Notificação de mídia",
+      "summary": "Quil.notifications.show só aceita título, texto e tag: sem barra de progresso nem botões de tocar/pausar; o progresso vai como texto.",
+      "impact": "medium",
+      "evidence": "API do Quil 4.11.0 (scripts/api.json)",
+      "kind": "sdk_gap",
+      "confidence": "reported"
+    },
+    {
+      "id": "painel.flutuante-manual",
+      "feature": "Painel flutuante",
+      "summary": "Não existe função para o app abrir a janela flutuante; o usuário abre pelo botão em Detalhes (permissão overlay). O app só se adapta ao tamanho dela.",
+      "impact": "medium",
+      "evidence": "API do Quil 4.11.0 (scripts/api.json)",
+      "kind": "sdk_gap",
+      "confidence": "reported"
+    },
+    {
+      "id": "sessao-midia.propria",
+      "feature": "Sessão de mídia do app",
+      "summary": "Não há função do Quil para publicar a sessão de mídia do próprio app no sistema; navigator.mediaSession é usado se o WebView tiver.",
+      "impact": "low",
+      "evidence": "API do Quil 4.11.0 (scripts/api.json)",
+      "kind": "sdk_gap",
+      "confidence": "hypothesis"
+    }
+  ]
+}
+</script>
+<style>
+  :root { color-scheme: dark; --fundo: #10131b; --cartao: #171b26; --borda: #343b4f; --texto: #e6e8ef; --suave: #a3abc6; --foco: #7aa2ff;
+    --ok: #4cc38a; --falha: #ff6b6b; --recusa: #f0b84a; --info: #7aa2ff; }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  /* Tela cheia sem esconder nada: as áreas seguras entram UMA vez, aqui na raiz. */
+  body { margin: 0; min-height: 100vh; min-height: 100dvh; background: var(--fundo); color: var(--texto); font: 1rem/1.5 system-ui, sans-serif;
+    padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); }
+  main { max-width: 46rem; margin: 0 auto; }
+  h1 { font-size: 1.45rem; margin: 0; }
+  h2 { font-size: 1.1rem; margin: 0 0 8px; }
+  h3 { font-size: 1rem; margin: 12px 0 6px; }
+  .topo { display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; margin-bottom: 8px; }
+  .intro { color: var(--suave); margin: 4px 0 12px; }
+  .card { background: var(--cartao); border: 1px solid var(--borda); border-radius: 16px; padding: 14px; margin: 12px 0; }
+  .linha { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 8px 0; }
+  :focus-visible { outline: 3px solid var(--foco); outline-offset: 2px; }
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
+  button, input, select, textarea { font: inherit; min-height: 48px; border-radius: 12px; border: 1px solid var(--borda); background: #1f2433; color: inherit; padding: 0 14px; }
+  textarea { padding: 10px 14px; width: 100%; min-height: 96px; resize: vertical; }
+  input, select { max-width: 100%; }
+  input[type="checkbox"], input[type="radio"] { min-height: 24px; width: 24px; height: 24px; }
+  label.opcao { display: inline-flex; align-items: center; gap: 8px; min-height: 48px; }
+  button { cursor: pointer; min-width: 48px; }
+  button.principal { background: #2b4fb3; border-color: #3f66d6; }
+  button.perigo { border-color: var(--falha); }
+  button:disabled { opacity: .55; cursor: default; }
+  button[aria-busy="true"]::after { content: " …"; }
+  .estado { margin: 8px 0; padding: 8px 12px; border-radius: 10px; border-left: 4px solid var(--borda); color: var(--suave); white-space: pre-wrap; overflow-wrap: anywhere; }
+  .estado:empty { display: none; }
+  .estado[data-tipo="carregando"] { border-color: var(--info); color: var(--texto); }
+  .estado[data-tipo="ok"] { border-color: var(--ok); color: var(--texto); }
+  .estado[data-tipo="vazio"] { border-color: var(--borda); }
+  .estado[data-tipo="recusa"] { border-color: var(--recusa); color: var(--texto); }
+  .estado[data-tipo="falha"] { border-color: var(--falha); color: var(--texto); }
+  .estado[data-tipo="info"] { border-color: var(--info); }
+  .aviso { background: #3a2c12; border: 1px solid var(--recusa); border-radius: 12px; padding: 10px 12px; }
+  ul.itens { list-style: none; padding: 0; margin: 8px 0; }
+  ul.itens li { padding: 8px 10px; border-bottom: 1px solid var(--borda); overflow-wrap: anywhere; }
+  ul.itens li.vazio { color: var(--suave); font-style: italic; }
+  ul.itens li button { margin: 4px 4px 0 0; }
+  pre { background: #0b0e14; border: 1px solid var(--borda); border-radius: 10px; padding: 10px; overflow: auto; max-height: 18rem; white-space: pre-wrap; overflow-wrap: anywhere; font: .85rem/1.4 ui-monospace, monospace; }
+  pre:empty { display: none; }
+  .neg { border-color: var(--recusa); }
+  .lacunas li { color: var(--suave); }
+  code { font: .9em ui-monospace, monospace; }
+  canvas { max-width: 100%; border-radius: 10px; background: #0b0e14; }
+  .medidor { height: 12px; background: #0b0e14; border-radius: 6px; overflow: hidden; border: 1px solid var(--borda); }
+  .medidor > span { display: block; height: 100%; background: var(--info); width: 0; }
+  .ilha { position: sticky; top: 0; z-index: 2; background: #0b0e14; border: 1px solid var(--borda); border-radius: 999px; padding: 6px 10px; display: flex; gap: 8px; align-items: center; }
+  .ilha .titulo { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  body.compacto section.card:not(.sempre), body.compacto .intro { display: none; }
+  @media (max-width: 360px) { section.card:not(.sempre), .intro { display: none; } }
+</style>
+</head>
+<body>
+<main>
+<header class="topo"><h1>Ilha de mídia</h1><button id="feedback" type="button">Enviar feedback</button></header>
+<p id="aviso-quil" class="aviso" role="alert" hidden></p>
+<p class="intro">Toca faixas sintetizadas aqui mesmo (nenhum arquivo externo), mostra o progresso numa notificação, controla a música de outros apps pela central do Quil e tem um modo "ilha" compacto para a janela flutuante, que você abre pelo botão em Detalhes do app.</p>
+<div class="ilha card sempre" role="region" aria-label="Ilha de mídia">
+  <button id="i-anterior" type="button" aria-label="Faixa anterior" data-livre>⏮</button>
+  <button id="i-tocar" type="button" aria-label="Tocar ou pausar" data-livre>▶</button>
+  <button id="i-proxima" type="button" aria-label="Próxima faixa" data-livre>⏭</button>
+  <span id="i-titulo" class="titulo">Nada tocando</span>
+  <button id="i-minimizar" type="button" aria-label="Alternar modo ilha compacto" data-livre>▣</button>
+</div>
+<section class="card" aria-labelledby="p-t">
+  <h2 id="p-t">1. Player e progresso</h2>
+  <ul id="p-lista" class="itens"></ul>
+  <div class="medidor" role="progressbar" aria-label="Progresso da faixa" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="p-progresso"><span id="p-barra"></span></div>
+  <p id="p-estado" class="estado" role="status" data-tipo="vazio">Nada tocando.</p>
+</section>
+<section class="card" aria-labelledby="n-t">
+  <h2 id="n-t">2. Notificação</h2>
+  <label class="opcao"><input id="n-ligada" type="checkbox"> Mostrar a faixa e o progresso numa notificação (a cada 10 s)</label>
+  <div class="linha"><button id="n-limpar" type="button">Remover notificação</button></div>
+  <p id="n-estado" class="estado" role="status"></p>
+</section>
+<section class="card" aria-labelledby="o-t">
+  <h2 id="o-t">3. Mídia de outros apps</h2>
+  <div class="linha">
+    <button id="o-listar" class="principal" type="button">Ver o que está tocando</button>
+    <button id="o-toggle" type="button">Tocar/pausar</button>
+    <button id="o-anterior" type="button">Anterior</button>
+    <button id="o-proxima" type="button">Próxima</button>
+    <button id="o-volume" type="button">Volume da música 50%</button>
+  </div>
+  <p id="o-estado" class="estado" role="status"></p>
+  <ul id="o-lista" class="itens"></ul>
+</section>
+<section class="card" aria-labelledby="m-t">
+  <h2 id="m-t">4. Minimizar e janela flutuante</h2>
+  <label class="opcao"><input id="m-fundo" type="checkbox"> Continuar tocando com o app minimizado</label>
+  <p>Para o painel flutuante: Detalhes do app → "Abrir em janela flutuante". Com largura de até 360 px, o app mostra só a ilha.</p>
+  <p id="m-estado" class="estado" role="status"></p>
+</section>
+<section class="card neg" aria-labelledby="neg-t">
+  <h2 id="neg-t">Caso negativo</h2>
+  <p>Mandar "seek" para a sessão de mídia de um pacote que não existe (<code>com.exemplo.inexistente</code>).</p>
+  <p><strong>Resultado esperado:</strong> recusa com <code>not_found</code> (ou <code>android_special_permission_needed</code> se o acesso a notificações ainda não estiver ligado).</p>
+  <button id="neg-rodar" type="button">Executar caso negativo</button>
+  <p id="neg-saida" class="estado" role="status"></p>
+</section>
+<section class="card lacunas" aria-labelledby="lac-t"><h2 id="lac-t">Limitações declaradas</h2><ul class="itens"><li><strong>Notificação de mídia</strong> — Quil.notifications.show só aceita título, texto e tag: sem barra de progresso nem botões de tocar/pausar; o progresso vai como texto.</li><li><strong>Painel flutuante</strong> — Não existe função para o app abrir a janela flutuante; o usuário abre pelo botão em Detalhes (permissão overlay). O app só se adapta ao tamanho dela.</li><li><strong>Sessão de mídia do app</strong> — Não há função do Quil para publicar a sessão de mídia do próprio app no sistema; navigator.mediaSession é usado se o WebView tiver.</li></ul></section>
+</main>
+<script>
+// Base comum das apps de referência V5 (igual em todas): estados visíveis, erros com e.code e e.message,
+// aviso fora do Quil, botão de feedback, caso negativo executável e navegação por teclado/controle (setas).
+window.UI = (function () {
+  'use strict';
+  const $ = (id) => document.getElementById(id);
+  const temQuil = typeof window.Quil === 'object' && window.Quil !== null;
+
+  /** Mostra um estado visível: carregando | vazio | recusa | falha | ok | info. */
+  function status(id, tipo, texto) {
+    const el = $(id);
+    if (!el) return;
+    el.dataset.tipo = tipo;
+    el.textContent = texto;
+  }
+  /** Sempre "código: mensagem", para quem lê o erro saber o que aconteceu. */
+  function erroTexto(e) {
+    if (!e) return 'erro: desconhecido';
+    return (e.code || e.name || 'erro') + ': ' + (e.message || String(e));
+  }
+  const RECUSAS = ['permission_denied', 'android_permission_denied', 'android_special_permission_needed', 'not_allowed', 'auth_failed', 'trusted_mode_off'];
+  const ENTRADA = ['not_found', 'bad_args', 'bad_path', 'bad_type'];
+  function tipoDoErro(e) {
+    if (e && e.code === 'cancelled') return 'info';
+    // entrada que não existe ou não serve (arquivo, modelo, argumento): o usuário corrige; não é defeito do app
+    if (e && ENTRADA.includes(e.code)) return 'entrada';
+    return e && RECUSAS.includes(e.code) ? 'recusa' : 'falha';
+  }
+  /** Falha tratada: estado na tela + registro na central Feedback e Erros (menos cancelamento e recusa). */
+  function falha(id, e, onde) {
+    const tipo = tipoDoErro(e);
+    const dica = tipo === 'recusa' ? ' — permita em Detalhes do app, no Quil, e toque de novo.'
+      : tipo === 'info' ? ' — nada foi alterado.' : tipo === 'entrada' ? ' — confira o que foi informado; nada foi alterado.' : ' — toque de novo para tentar outra vez.';
+    status(id, tipo === 'entrada' ? 'recusa' : tipo, (tipo === 'recusa' ? 'Recusado: ' : tipo === 'info' ? 'Cancelado: ' : tipo === 'entrada' ? 'Não deu: ' : 'Falhou: ') + erroTexto(e) + dica);
+    if (temQuil && Quil.errors && tipo === 'falha') Quil.errors.report(e, { code: onde || 'app' }).catch(() => {});
+    return tipo;
+  }
+  /** Liga um botão a uma ação assíncrona; desativa enquanto roda (evita toque duplo). */
+  function liga(id, fn) {
+    const b = $(id);
+    if (!b) return;
+    b.addEventListener('click', async () => {
+      if (b.disabled) return;
+      b.disabled = true;
+      b.setAttribute('aria-busy', 'true');
+      try { await fn(); } catch (e) { console.error(e); } finally { b.disabled = false; b.removeAttribute('aria-busy'); }
+    });
+  }
+  /** Preenche uma lista; sem itens mostra o estado vazio. fmt(item, li) pode devolver texto ou montar o li. */
+  function lista(id, itens, vazio, fmt) {
+    const ul = $(id);
+    if (!ul) return;
+    ul.textContent = '';
+    if (!itens || !itens.length) {
+      const li = document.createElement('li');
+      li.className = 'vazio';
+      li.textContent = vazio;
+      ul.appendChild(li);
+      return;
+    }
+    for (const it of itens) {
+      const li = document.createElement('li');
+      const r = fmt ? fmt(it, li) : String(it);
+      if (typeof r === 'string') li.textContent = r;
+      ul.appendChild(li);
+    }
+  }
+  /** Botão auxiliar dentro de listas. */
+  function botao(texto, fn, classe) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = texto;
+    if (classe) b.className = classe;
+    b.addEventListener('click', async () => { b.disabled = true; try { await fn(); } finally { b.disabled = false; } });
+    return b;
+  }
+  /**
+   * Caso negativo: fn deve REJEITAR com um dos códigos esperados (ou devolver {passou, obtido}).
+   * O resultado obtido aparece ao lado do esperado.
+   */
+  function negativo(codigos, fn) {
+    liga('neg-rodar', async () => {
+      status('neg-saida', 'carregando', 'Executando o caso negativo…');
+      try {
+        const r = await fn();
+        if (r && typeof r.passou === 'boolean') status('neg-saida', r.passou ? 'ok' : 'falha', (r.passou ? 'CONFERE — ' : 'DIVERGENTE — ') + 'obtido: ' + r.obtido);
+        else status('neg-saida', 'falha', 'DIVERGENTE — a chamada deveria falhar, mas resolveu: ' + JSON.stringify(r));
+      } catch (e) {
+        const confere = !codigos.length || codigos.includes(e.code);
+        status('neg-saida', confere ? 'ok' : 'falha', (confere ? 'CONFERE — recusou como esperado. ' : 'DIVERGENTE — recusou com outro código. ') + 'Obtido: ' + erroTexto(e));
+      }
+    });
+  }
+  /** Lê o manifesto embutido (para comparar minQuil com a versão do Quil). */
+  function manifesto() {
+    try { return JSON.parse(document.querySelector('script[type="quil+json"]').textContent); } catch (e) { return {}; }
+  }
+  function versaoMenor(a, b) {
+    const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number);
+    for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) < (y[i] || 0); }
+    return false;
+  }
+  // Setas (teclado, controle remoto de TV e D-pad de controle) movem o foco entre os controles da página.
+  function focaveis() {
+    return [...document.querySelectorAll('button, input, select, textarea, a[href], [tabindex="0"]')]
+      .filter((el) => !el.disabled && !el.hidden && el.offsetParent !== null);
+  }
+  document.addEventListener('keydown', (ev) => {
+    if (!['ArrowDown', 'ArrowUp'].includes(ev.key)) return;
+    const alvo = document.activeElement;
+    if (alvo && (alvo.tagName === 'TEXTAREA' || alvo.tagName === 'SELECT' || (alvo.tagName === 'INPUT' && alvo.type !== 'checkbox' && alvo.type !== 'radio'))) return;
+    const lista2 = focaveis();
+    if (!lista2.length) return;
+    const i = lista2.indexOf(alvo);
+    const prox = ev.key === 'ArrowDown' ? lista2[Math.min(lista2.length - 1, i + 1)] : lista2[Math.max(0, i - 1)];
+    if (prox) { prox.focus(); ev.preventDefault(); }
+  });
+  function iniciar() {
+    const aviso = $('aviso-quil');
+    const fb = $('feedback');
+    if (!temQuil) {
+      // Fora do Quil (navegador comum): explica e desativa o que depende do Quil; os botões data-livre continuam.
+      aviso.hidden = false;
+      aviso.textContent = 'Este app foi feito para o Quil Production. Fora dele (navegador comum) as funções do Quil não existem: '
+        + 'importe o arquivo no Quil para usar. Os botões que dependem do Quil ficam desativados.';
+      document.querySelectorAll('button:not([data-livre])').forEach((b) => { b.disabled = true; });
+      if (fb) fb.hidden = true;
+      return false;
+    }
+    const m = manifesto();
+    if (m.minQuil && Quil.version && versaoMenor(Quil.version, m.minQuil)) {
+      aviso.hidden = false;
+      aviso.textContent = 'Este app pede o Quil ' + m.minQuil + ' ou mais novo; este é o ' + Quil.version + '. Atualize o Quil: algumas funções vão falhar.';
+    }
+    if (fb) {
+      if (!Quil.feedback) fb.hidden = true;
+      else fb.addEventListener('click', () => Quil.feedback.open({ screen: document.title }).catch((e) => { aviso.hidden = false; falha('aviso-quil', e, 'feedback'); }));
+    }
+    return true;
+  }
+  return { $, temQuil, status, erroTexto, falha, liga, lista, botao, negativo, iniciar };
+})();
+</script>
+<script>
+(function () {
+  'use strict';
+  const { $, status, falha, liga, lista, botao, negativo } = UI;
+
+  // ------------------------------------------------------------------ faixas fictícias sintetizadas (WebAudio)
+  const FAIXAS = [
+    { titulo: 'Amanhecer em Vila Serena', artista: 'Trio Fictício', notas: [262, 330, 392, 523], dur: 40 },
+    { titulo: 'Chuva no Coreto', artista: 'Trio Fictício', notas: [294, 349, 440, 349], dur: 35 },
+    { titulo: 'Trem das Sete', artista: 'Banda Imaginária', notas: [330, 392, 494, 392], dur: 30 },
+  ];
+  let audio = null, ganho = null, osc = null, atual = 0, inicio = 0, pausadoEm = 0, tocando = false, relogio = null;
+  const posicao = () => (tocando ? (audio.currentTime - inicio) : pausadoEm);
+  function fmt(s) { s = Math.max(0, Math.floor(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }
+  function parar() { if (osc) { try { osc.stop(); } catch (e) { /* já parado */ } osc = null; } }
+  function tocar(desde) {
+    if (!audio) { audio = new AudioContext(); ganho = audio.createGain(); ganho.gain.value = 0.08; ganho.connect(audio.destination); }
+    audio.resume();
+    parar();
+    const f = FAIXAS[atual];
+    osc = audio.createOscillator(); osc.type = 'triangle'; osc.connect(ganho);
+    const t0 = audio.currentTime - desde;
+    for (let k = 0; k * 0.5 < f.dur; k++) osc.frequency.setValueAtTime(f.notas[k % f.notas.length], Math.max(audio.currentTime, t0 + k * 0.5));
+    osc.start(); osc.stop(t0 + f.dur);
+    inicio = t0; tocando = true;
+    osc.onended = () => { if (tocando && posicao() >= f.dur - 0.1) proxima(); };
+    atualizar();
+  }
+  function pausar() { pausadoEm = posicao(); tocando = false; parar(); atualizar(); }
+  function alternar() { if (tocando) pausar(); else tocar(pausadoEm); }
+  function proxima() { atual = (atual + 1) % FAIXAS.length; pausadoEm = 0; tocar(0); }
+  function anterior() { atual = (atual + FAIXAS.length - 1) % FAIXAS.length; pausadoEm = 0; tocar(0); }
+  let ultimaNotificacao = 0;
+  function atualizar() {
+    const f = FAIXAS[atual];
+    const p = Math.min(1, posicao() / f.dur);
+    $('p-barra').style.width = (p * 100).toFixed(1) + '%';
+    $('p-progresso').setAttribute('aria-valuenow', String(Math.round(p * 100)));
+    $('i-titulo').textContent = (tocando ? '♪ ' : '❚❚ ') + f.titulo;
+    $('i-tocar').textContent = tocando ? '❚❚' : '▶';
+    status('p-estado', tocando ? 'ok' : 'vazio', (tocando ? 'Tocando: ' : 'Pausado: ') + f.titulo + ' — ' + f.artista + ' · ' + fmt(posicao()) + ' / ' + fmt(f.dur));
+    if ('mediaSession' in navigator) {
+      try { navigator.mediaSession.metadata = new MediaMetadata({ title: f.titulo, artist: f.artista, album: 'Faixas fictícias' }); navigator.mediaSession.playbackState = tocando ? 'playing' : 'paused'; } catch (e) { /* WebView sem suporte */ }
+    }
+    if (window.Quil && $('n-ligada').checked && Date.now() - ultimaNotificacao > 10000) { ultimaNotificacao = Date.now(); notificar(); }
+  }
+  relogio = setInterval(() => { if (tocando) atualizar(); }, 500);
+  lista('p-lista', FAIXAS, 'Sem faixas.', (f, li) => {
+    li.textContent = f.titulo + ' — ' + f.artista + ' (' + fmt(f.dur) + ') ';
+    li.appendChild(botao('Tocar', async () => { atual = FAIXAS.indexOf(f); pausadoEm = 0; tocar(0); }));
+  });
+  liga('i-tocar', async () => alternar());
+  liga('i-proxima', async () => proxima());
+  liga('i-anterior', async () => anterior());
+  liga('i-minimizar', async () => { document.body.classList.toggle('compacto'); status('m-estado', 'info', document.body.classList.contains('compacto') ? 'Modo ilha: só a barra de mídia.' : 'Modo completo.'); });
+  if ('mediaSession' in navigator) {
+    try { navigator.mediaSession.setActionHandler('play', alternar); navigator.mediaSession.setActionHandler('pause', alternar); navigator.mediaSession.setActionHandler('nexttrack', proxima); navigator.mediaSession.setActionHandler('previoustrack', anterior); } catch (e) { /* sem suporte */ }
+  }
+
+  if (!UI.iniciar()) return;
+
+  // ------------------------------------------------------------------ notificação (texto com o progresso)
+  async function notificar() {
+    const f = FAIXAS[atual];
+    try {
+      await Quil.notifications.show({ title: (tocando ? 'Tocando: ' : 'Pausado: ') + f.titulo, body: f.artista + ' · ' + fmt(posicao()) + ' / ' + fmt(f.dur) + ' (' + Math.round((posicao() / f.dur) * 100) + '%)', tag: 'ilha' });
+      status('n-estado', 'ok', 'Notificação atualizada às ' + new Date().toLocaleTimeString() + '.');
+    } catch (e) { $('n-ligada').checked = false; falha('n-estado', e, 'notificar'); }
+  }
+  $('n-ligada').addEventListener('change', () => { if ($('n-ligada').checked) { ultimaNotificacao = 0; atualizar(); } });
+  liga('n-limpar', async () => { try { $('n-ligada').checked = false; await Quil.notifications.cancel('ilha'); status('n-estado', 'ok', 'Notificação removida.'); } catch (e) { falha('n-estado', e, 'cancelar'); } });
+
+  // ------------------------------------------------------------------ mídia de outros apps
+  let alvo = null;
+  liga('o-listar', async () => {
+    status('o-estado', 'carregando', 'Lendo as sessões de mídia…');
+    try {
+      const s = await Quil.controlCenter.media.list();
+      alvo = s.find((x) => x.state === 'playing') || s[0] || null;
+      lista('o-lista', s, 'Nenhum app tocando mídia agora.', (m) => m.app + ': ' + (m.title || '(sem título)') + (m.artist ? ' — ' + m.artist : '') + ' · ' + m.state + ' · ' + fmt(m.positionMs / 1000) + ' / ' + fmt(m.durationMs / 1000));
+      status('o-estado', s.length ? 'ok' : 'vazio', s.length ? 'Comandos vão para: ' + alvo.app : 'Nada tocando em outros apps.');
+    } catch (e) {
+      if (e.code === 'android_special_permission_needed') status('o-estado', 'recusa', 'Falta o acesso "' + (e.permission || 'notificationListener') + '": ligue na tela que o Android abriu e toque de novo.');
+      else falha('o-estado', e, 'media-list');
+    }
+  });
+  async function comando(acao) {
+    try { const r = await Quil.controlCenter.media.command(acao, alvo ? { package: alvo.package } : undefined); status('o-estado', 'ok', 'Comando "' + acao + '" enviado para ' + r.package + '.'); }
+    catch (e) { falha('o-estado', e, 'media-' + acao); }
+  }
+  liga('o-toggle', () => comando('toggle'));
+  liga('o-anterior', () => comando('previous'));
+  liga('o-proxima', () => comando('next'));
+  liga('o-volume', async () => {
+    try { const st = await Quil.controlCenter.status(); const r = await Quil.controlCenter.volume({ stream: 'music', value: Math.round(st.volume.music.max / 2), show: true }); status('o-estado', 'ok', 'Volume da música: ' + r.value + ' de ' + r.max + '.'); }
+    catch (e) { falha('o-estado', e, 'volume'); }
+  });
+
+  // ------------------------------------------------------------------ minimizar
+  $('m-fundo').addEventListener('change', async () => {
+    try {
+      const ok = await Quil.background.keepAlive($('m-fundo').checked);
+      status('m-estado', ok || !$('m-fundo').checked ? 'ok' : 'recusa', $('m-fundo').checked ? (ok ? 'O app continua ativo quando minimizado.' : 'O Android não permitiu: o som pode parar ao minimizar.') : 'Ao minimizar, o Android pode pausar o app.');
+    } catch (e) { $('m-fundo').checked = false; falha('m-estado', e, 'fundo'); }
+  });
+  document.addEventListener('visibilitychange', () => { if (document.hidden && tocando && !$('m-fundo').checked) status('m-estado', 'info', 'App minimizado sem "continuar tocando": o som pode parar.'); });
+
+  negativo(['not_found', 'android_special_permission_needed', 'unsupported'], () => Quil.controlCenter.media.command('seek', { package: 'com.exemplo.inexistente', positionMs: 1000 }));
+  atualizar();
+})();
+</script>
+</body>
+</html>

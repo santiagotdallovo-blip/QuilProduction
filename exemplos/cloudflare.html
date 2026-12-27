@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cloudflare</title>
+<script type="quil+json">
+{
+  "id": "quil.exemplo.cloudflare",
+  "name": "Cloudflare",
+  "version": "1.0.0",
+  "description": "Chama Workers, Pages, R2 e D1 (por um Worker) com Quil.http.fetch.",
+  "permissions": ["network.internet"]
+}
+</script>
+<style>
+  :root { color-scheme: dark; }
+  body { font: 15px/1.45 system-ui, sans-serif; margin: 0; padding: 16px; background: #10131b; color: #e6e8ef; min-height: 100vh; }
+  h1 { font-size: 20px; margin: 0 0 6px; }
+  label { display: block; margin: 10px 0 4px; font-size: 13px; color: #9aa3c0; }
+  input, textarea { font: inherit; width: 100%; box-sizing: border-box; padding: 12px; border-radius: 10px; border: 1px solid #3a4052; background: #0b0d12; color: inherit; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
+  button { font: inherit; padding: 12px 14px; border-radius: 10px; border: 1px solid #3a4052; background: #1a1e29; color: inherit; min-height: 48px; }
+  pre { white-space: pre-wrap; word-break: break-word; background: #0b0d12; padding: 12px; border-radius: 10px; font-size: 12.5px; }
+  .warn { background: #2a2468; padding: 10px 12px; border-radius: 10px; font-size: 13px; }
+</style>
+</head>
+<body>
+<h1>Cloudflare</h1>
+<div class="warn">
+  Não coloque tokens/chaves da conta (API token, chaves R2) neste arquivo: ele fica legível no aparelho e em
+  qualquer cópia. Use um Worker seu como intermediário (ele guarda os segredos e expõe só o que o app precisa);
+  o token abaixo, se usar, vale só para esta sessão e não é salvo.
+</div>
+<label for="url">URL do seu Worker / Pages (https)</label>
+<input id="url" value="https://cloudflare.com/cdn-cgi/trace" inputmode="url">
+<label for="tok">Token (opcional, não é salvo)</label>
+<input id="tok" type="password" autocomplete="off">
+<label for="body">Corpo JSON (para POST, ex.: consulta ao D1 pelo seu Worker)</label>
+<textarea id="body" rows="3">{"sql":"select 1"}</textarea>
+<div class="row">
+  <button id="bGet">GET</button>
+  <button id="bPost">POST</button>
+  <button id="bRun">Testar</button>
+</div>
+<pre id="out">carregando…</pre>
+<script>
+(function () {
+  var out = document.getElementById('out');
+  function show(o) { out.textContent = typeof o === 'string' ? o : JSON.stringify(o, null, 2); }
+  function headers() { var h = { accept: 'application/json, text/plain' }; var t = document.getElementById('tok').value; if (t) h.authorization = 'Bearer ' + t; return h; }
+  async function call(method) {
+    var init = { method: method, headers: headers(), timeout: 20000 };
+    if (method === 'POST') { init.body = document.getElementById('body').value; init.headers['content-type'] = 'application/json'; }
+    try {
+      var r = await Quil.http.fetch(document.getElementById('url').value, init);
+      var t = await r.text();
+      return { status: r.status, contentType: r.headers.get('content-type'), body: t.slice(0, 600) };
+    } catch (e) { return { erro: e.code, mensagem: e.message }; }
+  }
+  document.getElementById('bGet').onclick = async function () { show(await call('GET')); };
+  document.getElementById('bPost').onclick = async function () { show(await call('POST')); };
+  async function run() {
+    var r = {};
+    r.webFetchDaPagina = await fetch('https://cloudflare.com/cdn-cgi/trace').then(function (x) { return x.status; }, function (e) { return 'bloqueado: ' + e.message; });
+    var n = await call('GET');
+    r.quilFetch = { status: n.status, tem_colo: /colo=/.test(n.body || ''), erro: n.erro };
+    window.__cf = r; show(r); console.log('QUIL_CF ' + JSON.stringify(r)); return r;
+  }
+  window.runCf = run;
+  document.getElementById('bRun') && (document.getElementById('bRun').onclick = run);
+  run();
+})();
+</script>
+</body>
+</html>

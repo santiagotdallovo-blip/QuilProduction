@@ -1,0 +1,35 @@
+E75 com a correção — 22/12/2026, 14:01-14:03, APK de depuração do código final (E76 incluído), Quil_Limpo, Android API 37
+Situação: a lixeira do Linux nativo cheia; o Quil abre num processo novo e instala o Ubuntu enquanto a limpeza de abertura ainda corre (LinuxDistroTest#ubuntuRunsAptAndManylinuxWheels).
+Os arquivos do fim são da distribuição que o próprio teste instalou e desinstalou; saem na próxima abertura.
+
+arquivos na lixeira antes de abrir o Quil: 200000  (14:01:52)
+arquivos na lixeira 1a leitura, com o teste em curso: 156300  (14:01:55)
+arquivos na lixeira 2a leitura, com o teste em curso: 26459  (14:01:59)
+arquivos na lixeira 3a leitura, com o teste em curso: 0  (14:02:02)
+arquivos na lixeira no fim: 9263  (14:03:26)
+Time: 92.382
+OK (1 test)
+
+INSTRUMENTATION_STATUS: class=com.santiovox.quilproduction.LinuxDistroTest
+INSTRUMENTATION_STATUS: current=1
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=1
+INSTRUMENTATION_STATUS: stream=
+com.santiovox.quilproduction.LinuxDistroTest:
+INSTRUMENTATION_STATUS: test=ubuntuRunsAptAndManylinuxWheels
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=com.santiovox.quilproduction.LinuxDistroTest
+INSTRUMENTATION_STATUS: current=1
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=1
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=ubuntuRunsAptAndManylinuxWheels
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_RESULT: stream=
+
+Time: 92.382
+
+OK (1 test)
+
+
+INSTRUMENTATION_CODE: -1

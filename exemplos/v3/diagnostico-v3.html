@@ -1,0 +1,433 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Diagnóstico V3</title>
+<script type="quil+json">
+{
+  "id": "com.quil.diagnostico-v3",
+  "name": "Diagnóstico V3",
+  "version": "3.0.0",
+  "description": "Testa os módulos da V3 (shell isolado, Termux, loopback, cripto, arquivos, Android, hardware).",
+  "permissions": ["shell.sandbox", "termux", "network.loopback", "network.internet", "network.local", "network.server", "sensors", "clipboard", "background", "notifications", "storage.files", "location", "contacts.read", "contacts.write", "calendar.read", "calendar.write", "schedule", "microphone", "camera", "ipc", "bluetooth", "usb", "nfc", "midi"]
+}
+</script>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 14px; background: #10131b; color: #e6e8ef; font: 15px/1.45 system-ui, sans-serif; }
+  h1 { font-size: 20px; margin: 0 0 8px; }
+  button { font: inherit; min-height: 48px; padding: 0 16px; border-radius: 12px; border: 1px solid #3a4052; background: #1a1e29; color: inherit; margin: 0 8px 8px 0; }
+  .row { display: flex; gap: 8px; padding: 6px 0; border-bottom: 1px solid #222838; }
+  .ok { color: #6fdc8c; } .bad { color: #ff7b7b; } .skip { color: #ffc857; }
+  .n { flex: 1; } .d { color: #9aa3c0; font-size: 12px; word-break: break-all; }
+</style>
+</head>
+<body>
+<h1>Diagnóstico Quil V3</h1>
+<p class="d">Cada linha chama o SDK de verdade. Itens que dependem de hardware, do Termux ou de permissões aparecem como "pulado".</p>
+<button id="run">Rodar testes</button>
+<div id="out"></div>
+<script>
+'use strict';
+var out = document.getElementById('out');
+function line(name, state, detail) {
+  var r = document.createElement('div'); r.className = 'row';
+  r.innerHTML = '<span class="' + state + '">' + (state === 'ok' ? '✔' : state === 'bad' ? '✘' : '•') + '</span><span class="n"></span><span class="d"></span>';
+  r.children[1].textContent = name; r.children[2].textContent = detail || '';
+  out.appendChild(r);
+}
+var results = [];
+async function test(name, fn) {
+  try { var d = await fn(); results.push({ name: name, state: 'ok', detail: d }); line(name, 'ok', d); }
+  catch (e) {
+    var skip = /unavailable|unsupported|termux_|permission|denied|not_installed|skip/.test(e.code || '');
+    results.push({ name: name, state: skip ? 'skip' : 'bad', detail: (e.code || '') + ' ' + e.message });
+    line(name, skip ? 'skip' : 'bad', (e.code || '') + ' ' + e.message);
+  }
+}
+function must(c, m) { if (!c) throw new Error(m); }
+
+window.tests = [];
+window.add = function (name, fn) { window.tests.push([name, fn]); };
+
+add('shell: echo e pipe', async function () {
+  var r = await Quil.shell.exec('echo quil | tr a-z A-Z');
+  must(r.ok && r.stdout.trim() === 'QUIL', JSON.stringify(r)); return r.stdout.trim();
+});
+add('shell: processo isolado (sem dados do Quil)', async function () {
+  var r = await Quil.shell.exec('id; cat /proc/self/attr/current; echo; ls /data/data/ 2>&1 | head -3; ls /data/data/com.santiovox.quilproduction* 2>&1 | head -3; ping -c1 -W1 8.8.8.8 2>&1 | head -2');
+  must(/isolated/.test(r.stdout) || /uid=9\d{4}/.test(r.stdout), r.stdout); return r.stdout.replace(/\n/g, ' | ').slice(0, 400);
+});
+add('shell: stdin e código de saída', async function () {
+  var r = await Quil.shell.exec('read x; echo "recebi $x"; exit 3', { stdin: 'abc\n' });
+  must(r.exitCode === 3 && r.stdout.trim() === 'recebi abc', JSON.stringify(r)); return 'exit 3';
+});
+add('shell: tempo limite', async function () {
+  var t = Date.now(); var r = await Quil.shell.exec('sleep 30', { timeout: 1500 });
+  must(r.timedOut && Date.now() - t < 8000, JSON.stringify(r)); return (Date.now() - t) + ' ms';
+});
+add('shell: saída grande truncada em 4 MB', async function () {
+  var r = await Quil.shell.exec('yes 0123456789 | head -c 6000000', { binary: true, timeout: 30000 });
+  must(r.truncated && r.stdout.length === 4 * 1024 * 1024, 'len ' + r.stdout.length + ' trunc ' + r.truncated); return r.stdout.length + ' bytes';
+});
+add('shell: spawn em fluxo, write e kill', async function () {
+  var p = await Quil.shell.spawn('while read l; do echo "<$l>"; done; echo fim');
+  var got = ''; p.on('stdout', function (s) { got += s; });
+  await p.write('um\ndois\n'); await p.end(); var e = await p.done;
+  must(got === '<um>\n<dois>\nfim\n' && e.exitCode === 0, JSON.stringify([got, e]));
+  var q = await Quil.shell.spawn('sleep 60'); setTimeout(function () { q.kill(); }, 300); var e2 = await q.done;
+  must(e2.killed === true, JSON.stringify(e2)); return 'ok';
+});
+add('termux: status', async function () { var s = await Quil.termux.status(); return JSON.stringify(s); });
+add('termux: executar (precisa do app Termux)', async function () { var r = await Quil.termux.run('echo', ['ok'], { timeout: 15000 }); return r.stdout.trim(); });
+add('loopback: servidor local via localhost', async function () {
+  var s = await Quil.server.start({ onrequest: function (req, res) { res.send('eu mesmo ' + req.path); } });
+  try {
+    var r = await Quil.http.fetch('http://127.0.0.1:' + s.port + '/x'); var t = await r.text();
+    must(t === 'eu mesmo /x', t);
+    var r2 = await Quil.http.fetch('http://localhost:' + s.port + '/y'); must((await r2.text()) === 'eu mesmo /y', 'localhost');
+    return t;
+  } finally { await s.stop(); }
+});
+
+// ---------------------------------------------------------------- dados
+function same(a, b) { if (a.length !== b.length) return false; for (var i = 0; i < a.length; i++) if (a[i] !== b[i]) return false; return true; }
+function crc32(u8) { var c, t = crc32.t || (crc32.t = Array.from({ length: 256 }, function (_, n) { c = n; for (var k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; return c >>> 0; })); c = 0xFFFFFFFF; for (var i = 0; i < u8.length; i++) c = t[(c ^ u8[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+/** zip sem compressão, montado à mão para testar nomes maliciosos */
+function makeZip(entries) {
+  var enc = new TextEncoder(), parts = [], central = [], off = 0;
+  function le(n, b) { var a = []; for (var i = 0; i < b; i++) a.push((n >>> (8 * i)) & 255); return a; }
+  entries.forEach(function (e) {
+    var name = enc.encode(e.name), data = enc.encode(e.data), crc = crc32(data);
+    var local = [].concat(le(0x04034b50, 4), le(20, 2), le(0, 2), le(0, 2), le(0, 4), le(crc, 4), le(data.length, 4), le(data.length, 4), le(name.length, 2), le(0, 2));
+    parts.push(new Uint8Array(local), name, data);
+    central.push([new Uint8Array([].concat(le(0x02014b50, 4), le(20, 2), le(20, 2), le(0, 2), le(0, 2), le(0, 4), le(crc, 4), le(data.length, 4), le(data.length, 4), le(name.length, 2), le(0, 2), le(0, 2), le(0, 2), le(0, 2), le(0, 4), le(off, 4))), name]);
+    off += local.length + name.length + data.length;
+  });
+  var csize = 0; central.forEach(function (c) { parts.push(c[0], c[1]); csize += c[0].length + c[1].length; });
+  parts.push(new Uint8Array([].concat(le(0x06054b50, 4), le(0, 2), le(0, 2), le(entries.length, 2), le(entries.length, 2), le(csize, 4), le(off, 4), le(0, 2))));
+  return new Blob(parts);
+}
+
+add('cripto: AES do Keystore cifra e decifra', async function () {
+  await Quil.crypto.createKey('t.aes', { type: 'aes', overwrite: true });
+  var box = await Quil.crypto.encrypt('t.aes', 'segredo com acento ç', { aad: 'ctx' });
+  var back = new TextDecoder().decode(await Quil.crypto.decrypt('t.aes', box, { aad: 'ctx' }));
+  must(back === 'segredo com acento ç', back);
+  var failed = false; try { await Quil.crypto.decrypt('t.aes', box, { aad: 'outro' }); } catch (e) { failed = e.code === 'bad_data'; }
+  must(failed, 'aad errado deveria falhar'); return box.data.length + ' bytes';
+});
+add('cripto: EC, RSA e HMAC assinam e verificam', async function () {
+  var out = [];
+  for (var t of ['ec', 'rsa', 'hmac']) {
+    await Quil.crypto.createKey('t.' + t, { type: t, overwrite: true });
+    var sig = await Quil.crypto.sign('t.' + t, 'mensagem');
+    must(await Quil.crypto.verify('t.' + t, 'mensagem', sig) === true, t + ' falhou');
+    must(await Quil.crypto.verify('t.' + t, 'mensagen', sig) === false, t + ' aceitou texto errado');
+    if (t !== 'hmac') { var pk = await Quil.crypto.publicKey('t.' + t); must(await Quil.crypto.verify({ publicKey: pk.spki, type: t }, 'mensagem', sig), t + ' externo'); }
+    out.push(t + ':' + sig.length);
+  }
+  await Quil.crypto.createKey('t.rsa2', { type: 'rsa', overwrite: true });
+  var e = await Quil.crypto.encrypt('t.rsa2', 'curto'); must(new TextDecoder().decode(await Quil.crypto.decrypt('t.rsa2', e)) === 'curto', 'rsa-oaep');
+  var keys = await Quil.crypto.listKeys(); must(keys.length >= 4, JSON.stringify(keys));
+  await Quil.crypto.deleteKey('t.rsa2'); return out.join(' ');
+});
+add('cripto: hash de arquivo bate com WebCrypto', async function () {
+  var data = Quil.crypto.randomBytes(65536); await Quil.fs.writeFile('t/h.bin', data);
+  var a = (await Quil.crypto.hashFile('t/h.bin')).hex, b = await Quil.crypto.hash(data); must(a === b, a + ' != ' + b); return a.slice(0, 16);
+});
+add('segredos: gravar, ler, rotacionar, apagar', async function () {
+  await Quil.secrets.set('token', 'abc-123'); await Quil.secrets.setJSON('conf', { a: 1 });
+  must(await Quil.secrets.get('token') === 'abc-123', 'get'); var n = await Quil.secrets.rotate(); must(n === 2, 'rotate ' + n);
+  must((await Quil.secrets.getJSON('conf')).a === 1, 'depois da rotação'); must(await Quil.secrets.rotate() === 2 && await Quil.secrets.get('token') === 'abc-123', 'segunda rotação'); await Quil.secrets.delete('token');
+  must(await Quil.secrets.get('token') === null, 'delete'); await Quil.secrets.clear(); return 'ok';
+});
+add('arquivos: zip e tar.gz ida e volta', async function () {
+  await Quil.fs.remove('arc', { recursive: true });
+  var big = Quil.crypto.randomBytes(65536); var longName = 'n'.repeat(120) + '.txt';
+  await Quil.fs.writeFile('arc/in/a.txt', 'olá'); await Quil.fs.writeFile('arc/in/sub/b.bin', big); await Quil.fs.writeFile('arc/in/' + longName, 'x');
+  var out = [];
+  for (var f of ['arc/p.zip', 'arc/p.tar.gz', 'arc/p.tar']) {
+    await Quil.archive.create(['arc/in'], f);
+    var l = await Quil.archive.list(f); var dir = f + '-x'; var r = await Quil.archive.extract(f, dir);
+    must(r.files === 3, f + ' ' + JSON.stringify(r)); must((await Quil.fs.readText(dir + '/in/a.txt')) === 'olá', f + ' texto');
+    must(same(await Quil.fs.readBytes(dir + '/in/sub/b.bin'), big), f + ' binário'); must(await Quil.fs.exists(dir + '/in/' + longName), f + ' nome longo');
+    out.push(l.format + ':' + l.count);
+  }
+  return out.join(' ');
+});
+add('arquivos: caminho malicioso (zip slip) é ignorado', async function () {
+  await Quil.fs.writeFile('arc/evil.zip', makeZip([{ name: '../../fora.txt', data: 'mal' }, { name: 'ok.txt', data: 'bom' }]));
+  var r; try { r = await Quil.archive.extract('arc/evil.zip', 'arc/evil-x'); } catch (e) { must(e.code === 'bad_archive', e.code + ' ' + e.message); return 'recusado pelo Android: ' + e.code; }
+  must(!(await Quil.fs.exists('fora.txt')) && r.skipped.length === 1, JSON.stringify(r)); return JSON.stringify(r.skipped);
+});
+add('download com retomada e SHA-256 (servidor próprio)', async function () {
+  var data = new Uint8Array(3 * 1024 * 1024); for (var i = 0; i < data.length; i += 65536) data.set(Quil.crypto.randomBytes(65536), i);
+  await Quil.fs.writeFile('site/big.bin', data); await Quil.fs.remove('dl', { recursive: true });
+  var sha = await Quil.crypto.hash(data); var s = await Quil.server.start({ root: 'site' });
+  var url = 'http://127.0.0.1:' + s.port + '/big.bin';
+  try {
+    var etag = (await Quil.http.fetch(url, { method: 'HEAD' })).headers.get('etag'); must(etag, 'servidor sem ETag');
+    await Quil.fs.writeFile('dl/big.bin.part', data.slice(0, 1024 * 1024)); await Quil.fs.writeJSON('dl/big.bin.part.meta', { url: url, validator: etag });
+    var first = -1; var d = await Quil.download.start(url, { path: 'dl/big.bin', sha256: sha, onProgress: function (b) { if (first < 0) first = b; } });
+    var r = await d.done; must(r.bytes === data.length && first >= 1024 * 1024, 'início ' + first + ' ' + JSON.stringify(r));
+    must(!(await Quil.fs.exists('dl/big.bin.part.meta')), 'sobrou o .meta');
+    await Quil.fs.writeFile('dl/velho.bin.part', new Uint8Array(1024 * 1024)); await Quil.fs.writeJSON('dl/velho.bin.part.meta', { url: url, validator: '"versao-antiga"' });
+    var r2 = await (await Quil.download.start(url, { path: 'dl/velho.bin' })).done; must(r2.sha256 === sha, 'parcial antigo misturado ao arquivo novo');
+    await Quil.fs.writeFile('dl/outro.bin.part', new Uint8Array(1024)); var r3 = await (await Quil.download.start(url, { path: 'dl/outro.bin' })).done; must(r3.sha256 === sha, 'parcial sem origem foi aproveitado');
+    var bad = false; var d2 = await Quil.download.start(url, { path: 'dl/x.bin', sha256: '0'.repeat(64) });
+    try { await d2.done; } catch (e) { bad = e.code === 'integrity'; } must(bad, 'integridade deveria falhar');
+    return 'retomou em ' + first + ' de ' + r.bytes + '; parcial antigo e sem origem recomeçaram';
+  } finally { await s.stop(); }
+});
+add('http.stream e SSE (servidor próprio)', async function () {
+  var s = await Quil.server.start({ onrequest: function (req, res) {
+    if (req.path === '/sse') { res.header('content-type', 'text/event-stream'); res.send('data: um\n\nevent: x\ndata: dois\ndata: três\n\ndata: [DONE]\n\n'); }
+    else res.send('corpo em fluxo');
+  } });
+  try {
+    var r = await Quil.http.stream('http://127.0.0.1:' + s.port + '/t'); must(r.status === 200 && (await r.text()) === 'corpo em fluxo', 'stream');
+    var ev = []; await Quil.http.sse('http://127.0.0.1:' + s.port + '/sse', function (e) { ev.push(e.event + '=' + e.data); });
+    must(ev.length === 3 && ev[1] === 'x=dois\ntrês', JSON.stringify(ev)); return ev.length + ' eventos';
+  } finally { await s.stop(); }
+});
+add('HTTPS no aparelho + TCP com TLS fixado', async function () {
+  var s = await Quil.server.start({ tls: true, onrequest: function (req, res) { res.send('seguro'); } });
+  try {
+    var c = await Quil.tcp.connect('127.0.0.1', s.port, { tls: true, pinnedSha256: s.fingerprint });
+    var got = ''; var dec = new TextDecoder();
+    var done = new Promise(function (resolve) { c.on('data', function (d) { got += dec.decode(d, { stream: true }); }); c.on('close', resolve); setTimeout(resolve, 4000); });
+    await c.send('GET / HTTP/1.1\r\nHost: x\r\nConnection: close\r\n\r\n'); await done; c.close();
+    must(/200/.test(got) && /seguro/.test(got), got); var wrong = false;
+    try { await Quil.tcp.connect('127.0.0.1', s.port, { tls: true, pinnedSha256: 'A'.repeat(64) }); } catch (e) { wrong = e.code === 'tls_error'; }
+    must(wrong, 'pin errado deveria falhar'); var untrusted = false;
+    try { await Quil.tcp.connect('127.0.0.1', s.port, { tls: true }); } catch (e) { untrusted = e.code === 'tls_error'; }
+    must(untrusted, 'autoassinado sem pin deveria falhar'); var info = await s.info();
+    return c.tls.protocol + ' · log ' + info.requests.length;
+  } finally { await s.stop(); }
+});
+add('vetores: busca por similaridade', async function () {
+  var v = await Quil.vector.open('t'); await v.clear();
+  await v.addMany([{ id: 'a', vector: [1, 0, 0], meta: { tema: 'x' } }, { id: 'b', vector: [0.9, 0.1, 0], meta: { tema: 'y' } }, { id: 'c', vector: [0, 1, 0], meta: { tema: 'x' } }]);
+  var r = await v.search([1, 0, 0], { k: 2 }); must(r[0].id === 'a' && r[1].id === 'b', JSON.stringify(r));
+  var f = await v.search([1, 0, 0], { k: 2, filter: { tema: 'x' } }); must(f[1].id === 'c', JSON.stringify(f)); await v.close(); return r.map(function (x) { return x.id + ':' + x.score.toFixed(3); }).join(' ');
+});
+add('auth: disponibilidade', async function () { return JSON.stringify(await Quil.auth.available()); });
+
+// ---------------------------------------------------------------- Android
+function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+add('android: capacidades e SDK', async function () {
+  var c = await Quil.capabilities(); must(c.sdk === '3.0.0' && Quil.version === '3.0.0', c.sdk);
+  var ns = c.modules.map(function (m) { return m.namespace; });
+  var missing = ns.filter(function (n) { return n !== 'logs' && n !== 'capabilities' && Quil[n] === undefined; });
+  must(!missing.length, 'sem namespace no SDK: ' + missing.join()); return ns.length + ' módulos · ' + c.methods.length + ' métodos';
+});
+add('android: eventos de rede e bateria', async function () {
+  var got = {}; var s = await Quil.events.on(['network', 'battery'], function (t, d) { got[t] = d; });
+  await wait(1200); await s.stop(); must(got.network && got.battery, JSON.stringify(got)); return got.network.type + ' · bateria ' + got.battery.level;
+});
+add('android: recursos, hardware e telefonia', async function () {
+  var r = await Quil.device.resources(), c = await Quil.device.capabilities(), t = await Quil.device.telephony();
+  must(r.memory.totalBytes > 0 && c.abis.length, JSON.stringify(r)); return c.abis[0] + ' · página ' + c.pageSizeBytes + ' · térmico ' + r.thermal + ' · ' + t.phoneType;
+});
+add('android: lanterna', async function () { var t = await Quil.device.torch(); await wait(300); await t.off(); return 'ok'; });
+add('local: posição atual e distância', async function () {
+  var p = await Quil.location.get({ timeout: 15000 }); must(typeof p.latitude === 'number', JSON.stringify(p));
+  var d = Quil.location.distance({ latitude: 0, longitude: 0 }, { latitude: 0, longitude: 1 }); must(Math.abs(d - 111195) < 100, 'dist ' + d);
+  return p.latitude.toFixed(4) + ',' + p.longitude.toFixed(4) + ' via ' + p.provider;
+});
+add('contatos: criar, listar e vCard', async function () {
+  var name = 'Quil Teste ' + Date.now();
+  await Quil.contacts.add({ name: name, phone: '+55 11 90000-0000', email: 'teste@exemplo.com' });
+  var r = await Quil.contacts.list({ query: name }); must(r.contacts.length === 1 && r.contacts[0].phones.length === 1 && r.contacts[0].emails[0] === 'teste@exemplo.com', JSON.stringify(r));
+  var back = Quil.contacts.parseVCard(Quil.contacts.toVCard(r.contacts)); must(back[0].name === name, 'vcard'); return 'total ' + r.total;
+});
+add('calendário: criar, listar, alterar e apagar', async function () {
+  var cals = await Quil.calendar.list(); var cal = cals.filter(function (c) { return c.writable; })[0];
+  var calId = cal ? cal.id : (await Quil.calendar.createCalendar('Quil teste')).id;
+  var start = Date.now() + 3600e3;
+  var ev = await Quil.calendar.create({ calendarId: calId, title: 'Reunião Quil', start: start, end: start + 1800e3, reminderMinutes: 5 });
+  var list = await Quil.calendar.events({ from: start - 1000, to: start + 3600e3 }); must(list.some(function (e) { return e.id === ev.id && e.title === 'Reunião Quil'; }), JSON.stringify(list));
+  await Quil.calendar.update(ev.id, { title: 'Alterada' }); var l2 = await Quil.calendar.events({ from: start - 1000, to: start + 3600e3 });
+  must(l2.some(function (e) { return e.title === 'Alterada'; }), 'update'); var del = await Quil.calendar.delete(ev.id); must(del.deleted === 1, JSON.stringify(del)); return 'ok no calendário ' + calId;
+});
+add('mídia: informações, transformação e captura de tela', async function () {
+  var c = document.createElement('canvas'); c.width = 400; c.height = 200; var g = c.getContext('2d'); g.fillStyle = '#f00'; g.fillRect(0, 0, 200, 200); g.fillStyle = '#00f'; g.fillRect(200, 0, 200, 200);
+  var png = await new Promise(function (r) { c.toBlob(r, 'image/png'); }); await Quil.fs.writeFile('m/a.png', png);
+  var i = await Quil.media.imageInfo('m/a.png'); must(i.width === 400 && i.height === 200, JSON.stringify(i));
+  var t = await Quil.media.transform('m/a.png', 'm/b.webp', { resize: { maxSide: 100 }, grayscale: true }); must(t.width === 100 && t.height === 50 && t.format === 'webp', JSON.stringify(t));
+  var cr = await Quil.media.transform('m/a.png', 'm/c.jpg', { crop: { x: 200, y: 0, width: 200, height: 200 }, rotate: 90 }); must(cr.width === 200, JSON.stringify(cr));
+  var shot = await Quil.screen.capture('m/tela.png'); must(shot.width > 100 && shot.size > 1000, JSON.stringify(shot)); return 'tela ' + shot.width + '×' + shot.height;
+});
+add('mídia: vídeo gravado na página', async function () {
+  var c = document.createElement('canvas'); c.width = 320; c.height = 240; var g = c.getContext('2d');
+  var rec = new MediaRecorder(c.captureStream(15), { mimeType: 'video/webm' }); var parts = []; rec.ondataavailable = function (e) { parts.push(e.data); };
+  var done = new Promise(function (r) { rec.onstop = r; }); rec.start();
+  for (var k = 0; k < 20; k++) { g.fillStyle = k % 2 ? '#0f0' : '#ff0'; g.fillRect(0, 0, 320, 240); await wait(80); }
+  rec.stop(); await done; await Quil.fs.writeFile('m/v.webm', new Blob(parts));
+  var info = await Quil.media.videoInfo('m/v.webm'); must(info.width === 320, JSON.stringify(info));
+  var fr = await Quil.media.videoFrame('m/v.webm', 'm/f.png', { timeMs: 300 }); must(fr.width > 0, JSON.stringify(fr)); return info.width + '×' + info.height + ' · quadro ' + fr.width;
+});
+add('mídia: PDF -> imagem', async function () {
+  var pdf = '%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 200 100]/Contents 4 0 R>>endobj\n4 0 obj<</Length 44>>stream\n0 0 1 rg 10 10 180 80 re f 1 0 0 rg 20 20 40 40 re f\nendstream endobj\n';
+  var offs = [], s = ''; var objs = pdf.split(/(?=\d 0 obj)/); s = objs[0]; for (var n = 1; n < objs.length; n++) { offs.push(s.length); s += objs[n]; }
+  var xref = s.length; s += 'xref\n0 5\n0000000000 65535 f \n' + offs.map(function (o) { return ('000000000' + o).slice(-10) + ' 00000 n \n'; }).join('') + 'trailer<</Size 5/Root 1 0 R>>\nstartxref\n' + xref + '\n%%EOF';
+  await Quil.fs.writeFile('m/d.pdf', s); var i = await Quil.media.pdfInfo('m/d.pdf'); must(i.pages === 1, JSON.stringify(i));
+  var p = await Quil.media.pdfPage('m/d.pdf', 0, 'm/p.png', { width: 400 }); must(p.width === 400 && p.height === 200, JSON.stringify(p)); return '1 página';
+});
+add('agendador: notificação com o app em uso', async function () {
+  await Quil.scheduler.set('teste', { inMs: 5000, notification: { title: 'Quil agendado', body: 'funcionou' } });
+  var l = await Quil.scheduler.list(); must(l.length === 1, JSON.stringify(l));
+  for (var k = 0; k < 40; k++) { await wait(1000); if (!(await Quil.scheduler.list()).length) break; }
+  var log = await Quil.logs.read(20); must(log.some(function (e) { return e.type === 'schedule' && /executado/.test(e.detail); }), 'não disparou em 40 s'); return 'disparou';
+});
+add('backup cifrado: exportar, apagar e restaurar', async function () {
+  await Quil.fs.writeText('b/nota.txt', 'importante'); var db = await Quil.sql.open('bk'); await db.exec('CREATE TABLE IF NOT EXISTS t(x)'); await db.exec('DELETE FROM t'); await db.exec('INSERT INTO t VALUES (42)');
+  var blocked = false; try { await Quil.backup.export({ path: 'x.qbk', password: 'senha-forte-1' }); } catch (e) { blocked = e.code === 'close_databases_first'; } must(blocked, 'deveria pedir para fechar'); await db.close();
+  var r = await Quil.backup.export({ path: 'out/dados.qbk', password: 'senha-forte-1' }); must(r.encrypted && r.bytes > 100, JSON.stringify(r));
+  var bytes = await Quil.fs.readBytes('out/dados.qbk'); await Quil.fs.writeFile('copia.qbk', bytes);
+  var wrong = false; try { await Quil.backup.import('copia.qbk', { password: 'errada-errada' }); } catch (e) { wrong = e.code === 'bad_password'; } must(wrong, 'senha errada');
+  await Quil.fs.remove('b', { recursive: true }); var rr = await Quil.backup.import('copia.qbk', { password: 'senha-forte-1', replace: false });
+  must((await Quil.fs.readText('b/nota.txt')) === 'importante', 'arquivo'); var db2 = await Quil.sql.open('bk'); var q = await db2.get('SELECT x FROM t'); await db2.close(); must(q.x === 42, 'banco');
+  await Quil.fs.writeText('b/depois.txt', 'criado depois'); await Quil.backup.import('copia.qbk', { password: 'senha-forte-1' });
+  must(!(await Quil.fs.exists('b/depois.txt')) && (await Quil.fs.readText('b/nota.txt')) === 'importante', 'replace');
+  var db3 = await Quil.sql.open('bk'); var q3 = await db3.get('SELECT x FROM t'); await db3.close(); must(q3.x === 42, 'banco após replace');
+  return rr.files + ' arquivos; mesclar e substituir';
+});
+add('rede: consulta DNS', async function () {
+  var a = await Quil.net.resolve('localhost'); must(a.length && a[0].scope === 'reserved', JSON.stringify(a));
+  var bad = false; try { await Quil.net.resolve('http://x'); } catch (e) { bad = e.code === 'bad_args'; } must(bad, 'bad_args');
+  return a.map(function (x) { return x.address; }).join(', ');
+});
+add('servidor: aceitar internet pede confirmação', async function () {
+  var s = await Quil.server.start({ lanOnly: false, onrequest: function (q, r) { r.send('ok'); } });
+  try { must(s.lanOnly === false, 'lanOnly'); var log = await Quil.logs.read(10); must(log.some(function (e) { return /aceita internet/.test(e.detail); }), 'sem registro'); return 'confirmado, porta ' + s.port; }
+  finally { await s.stop(); }
+});
+add('voz: falar escolhendo a voz', async function () {
+  var v = await Quil.tts.voices(); var pick = v.voices.filter(function (x) { return x.offline; })[0] || v.voices[0]; must(pick, 'sem vozes');
+  var t = await Quil.tts.speak('teste', { voice: pick.name }); await t.done;
+  var wrong = false; try { await Quil.tts.speak('x', { voice: 'nao-existe' }); } catch (e) { wrong = e.code === 'tts_voice'; } must(wrong, 'tts_voice');
+  return pick.name;
+});
+add('download: três ao mesmo tempo e cancelamento', async function () {
+  var data = Quil.crypto.randomBytes(65536); await Quil.fs.writeFile('site2/a.bin', data); var sha = await Quil.crypto.hash(data);
+  var s = await Quil.server.start({ root: 'site2' }); var hold = await Quil.server.start({ onrequest: function () { return new Promise(function () {}); } });
+  try {
+    var u = 'http://127.0.0.1:' + s.port + '/a.bin';
+    var rs = await Promise.all([1, 2, 3].map(async function (n) { return (await Quil.download.start(u, { path: 'par/' + n + '.bin', sha256: sha })).done; }));
+    must(rs.length === 3 && rs.every(function (r) { return r.sha256 === sha; }), JSON.stringify(rs));
+    var d = await Quil.download.start('http://127.0.0.1:' + hold.port + '/x', { path: 'par/x.bin' }); await wait(500); await d.cancel();
+    var code = ''; try { await d.done; } catch (e) { code = e.code; } must(code === 'cancelled', 'cancelar: ' + code); return '3 em paralelo; cancelado';
+  } finally { await s.stop(); await hold.stop(); }
+});
+add('servidor: dois ao mesmo tempo', async function () {
+  var a = await Quil.server.start({ onrequest: function (q, r) { r.send('A'); } }); var b = await Quil.server.start({ onrequest: function (q, r) { r.send('B'); } });
+  try { var x = await (await Quil.http.fetch('http://127.0.0.1:' + a.port + '/')).text(); var y = await (await Quil.http.fetch('http://127.0.0.1:' + b.port + '/')).text(); must(x + y === 'AB', x + y); return a.port + ' e ' + b.port; }
+  finally { await a.stop(); await b.stop(); }
+});
+add('agendador: cancelar', async function () {
+  await Quil.scheduler.set('c', { inMs: 600000, requireNetwork: true, notification: { title: 'não deve aparecer' } });
+  must((await Quil.scheduler.list()).some(function (j) { return j.id === 'c' && j.requireNetwork; }), 'lista'); must(await Quil.scheduler.cancel('c'), 'cancelar');
+  must(!(await Quil.scheduler.list()).some(function (j) { return j.id === 'c'; }), 'sobrou'); return 'ok';
+});
+add('local: acompanhar posição', async function () {
+  var got = null; var w = await Quil.location.watch({ interval: 1000 }, function (p) { got = p; });
+  try { for (var k = 0; k < 20 && !got; k++) await wait(1000); must(got, 'nenhuma posição em 20 s'); return got.latitude.toFixed(3) + ', ' + got.longitude.toFixed(3) + ' (' + got.provider + ')'; }
+  finally { await w.stop(); }
+});
+add('rede: DNS externo', async function () {
+  var a = await Quil.net.resolve('example.com'); must(a.length && a.every(function (x) { return x.scope === 'public'; }), JSON.stringify(a)); return a.length + ' endereços';
+});
+add('udp: eco local', async function () {
+  var a = await Quil.udp.open(), b = await Quil.udp.open(); var got = new Promise(function (r) { b.on('message', function (m) { r(new TextDecoder().decode(m.data)); }); setTimeout(function () { r('nada'); }, 3000); });
+  await a.send('127.0.0.1', b.port, 'ping'); var v = await got; await a.close(); await b.close(); must(v === 'ping', v); return v;
+});
+add('mqtt: cliente contra broker de teste (QoS 0/1)', async function () {
+  var subs = []; var broker = await Quil.tcp.listen(0);
+  broker.on('connection', function (c) {
+    var buf = [];
+    c.on('data', function (d) {
+      buf = buf.concat(Array.from(d));
+      while (buf.length >= 2) {
+        var len = 0, m = 1, i = 1, b; do { b = buf[i++]; len += (b & 127) * m; m *= 128; } while (b & 128);
+        if (buf.length < i + len) return; var type = buf[0] >> 4, flags = buf[0] & 15, body = buf.slice(i, i + len); buf = buf.slice(i + len);
+        if (type === 1) c.send(new Uint8Array([0x20, 2, 0, 0]));
+        else if (type === 8) { subs.push(c); c.send(new Uint8Array([0x90, 3, body[0], body[1], 1])); }
+        else if (type === 3) { var tl = body[0] * 256 + body[1]; var qos = (flags >> 1) & 3; if (qos) c.send(new Uint8Array([0x40, 2, body[2 + tl], body[3 + tl]]));
+          var out = body.slice(0, 2 + tl).concat(body.slice(2 + tl + (qos ? 2 : 0))); subs.forEach(function (s) { s.send(new Uint8Array([0x30, out.length].concat(out))); }); }
+        else if (type === 12) c.send(new Uint8Array([0xD0, 0]));
+      }
+    });
+  });
+  try {
+    var cli = await Quil.mqtt.connect({ host: '127.0.0.1', port: broker.port, username: 'u', password: 'p' });
+    var got = new Promise(function (r) { cli.on('message', function (m) { r(m.topic + '=' + m.text); }); setTimeout(function () { r('nada'); }, 4000); });
+    await cli.subscribe('casa/luz', 1); await cli.publish('casa/luz', 'ligada', { qos: 1 }); var v = await got; await cli.end(); must(v === 'casa/luz=ligada', v); return v;
+  } finally { await broker.close(); }
+});
+add('descoberta mDNS: anunciar e encontrar', async function () {
+  var found = []; var b = await Quil.discovery.browse('_quiltest._tcp', function (ev, s) { if (ev === 'found') found.push(s); });
+  var a = await Quil.discovery.advertise({ type: '_quiltest._tcp', port: 4321, name: 'diag-quil' });
+  for (var k = 0; k < 20 && !found.length; k++) await wait(500); await a.stop(); await b.stop();
+  if (!found.length) { var e = new Error('não encontrado (rede do emulador)'); e.code = 'unavailable'; throw e; }
+  return found[0].name + ':' + found[0].port;
+});
+add('voz: vozes e disponibilidade de fala', async function () { var v = await Quil.tts.voices(); var s = await Quil.speech.available(); return v.voices.length + ' vozes · fala ' + s.available; });
+
+// ---------------------------------------------------------------- hardware
+add('midi: instrumento virtual de eco', async function () {
+  var d = await Quil.midi.list(); var eco = d.filter(function (x) { return /Eco MIDI/.test(x.name); })[0];
+  if (!eco) { var e = new Error('sem instrumento de teste: ' + JSON.stringify(d.map(function (x) { return x.name; }))); e.code = 'unavailable'; throw e; }
+  var m = await Quil.midi.open(eco.id); var got = [];
+  m.on('message', function (b) { got = got.concat(Array.from(b)); });
+  await m.noteOn(60, 99, 2); await m.noteOff(60, 2); await wait(600); await m.close();
+  must(got.join() === [0x92, 60, 99, 0x82, 60, 0].join(), got.join()); return 'eco ' + got.length + ' bytes';
+});
+add('bluetooth: status e busca BLE', async function () {
+  var s = await Quil.bluetooth.status(); if (!s.supported || !s.enabled) { var e = new Error('bluetooth desligado/ausente ' + JSON.stringify(s)); e.code = 'unavailable'; throw e; }
+  var found = []; var sc = await Quil.bluetooth.scan({ mode: 'le', timeout: 5000 }, function (d) { found.push(d.address); }); await sc.done; return 'busca ok · ' + found.length + ' anúncios';
+});
+add('usb e serial: listagem', async function () { var u = await Quil.usb.list(), s = await Quil.serial.list(); return u.length + ' USB · ' + s.length + ' seriais'; });
+add('nfc: status', async function () { return JSON.stringify(await Quil.nfc.status()); });
+add('modbus e escpos (puros)', async function () {
+  must(Quil.serial.crc16(Uint8Array.from([1, 3, 0, 0, 0, 10])) === 0xCDC5, 'crc ' + Quil.serial.crc16(Uint8Array.from([1, 3, 0, 0, 0, 10])).toString(16));
+  var b = Quil.escpos.builder().init().align('center').line('Olá').qr('x').cut().bytes(); must(b[0] === 0x1B && b.indexOf(0xA0) > 0, Array.from(b).join()); return b.length + ' bytes';
+});
+
+// ---------------------------------------------------------------- IA (servidor de teste no padrão OpenAI), avisos e arquivos
+add('ia: chat, streaming e embeddings (servidor de teste)', async function () {
+  var visto = [];
+  var s = await Quil.server.start({ onrequest: function (req, res) {
+    var body = req.body.length ? req.json() : {}; visto.push(req.path + ' ' + (req.headers['x-teste'] || ''));
+    if (req.path === '/v1/chat/completions' && body.stream) { res.header('content-type', 'text/event-stream'); return res.send('data: {"choices":[{"delta":{"content":"Ol"}}]}\n\ndata: {"choices":[{"delta":{"content":"á"}}]}\n\ndata: [DONE]\n\n'); }
+    if (req.path === '/v1/chat/completions') return res.json({ choices: [{ message: { content: 'resposta: ' + body.messages[0].content } }] });
+    if (req.path === '/v1/embeddings') return res.json({ data: body.input.map(function (t, i) { return { embedding: [t.length, i] }; }) });
+    return res.status(404).send('x');
+  } });
+  try {
+    var ia = Quil.ai.client({ baseUrl: 'http://127.0.0.1:' + s.port + '/v1', headers: { 'x-teste': '1' } });
+    var r = await ia.chat([{ role: 'user', content: 'oi' }]); must(r.content === 'resposta: oi', r.content);
+    var parts = []; var st = await ia.chat([{ role: 'user', content: 'x' }], { onToken: function (t) { parts.push(t); } }); must(st.content === 'Olá' && parts.length === 2, JSON.stringify([st, parts]));
+    var e = await ia.embed(['abc', 'de']); must(e[0][0] === 3 && e[1][1] === 1, JSON.stringify(e)); return visto.length + ' pedidos';
+  } finally { await s.stop(); }
+});
+add('notificação: mostrar e cancelar', async function () { var r = await Quil.notifications.show({ title: 'Diagnóstico', body: 'teste', tag: 'diag' }); await Quil.notifications.cancel('diag'); return 'id ' + r.id; });
+add('arquivos do usuário: salvar em Download', async function () { var r = await Quil.files.save('conteúdo', { name: 'quil-diag.txt', mime: 'text/plain' }); must(/Download\//.test(r.path), JSON.stringify(r)); return r.path; });
+
+window.runAll = async function (filter) {
+  out.textContent = ''; results.length = 0;
+  for (var i = 0; i < window.tests.length; i++) {
+    if (filter && window.tests[i][0].indexOf(filter) < 0) continue;
+    await test(window.tests[i][0], window.tests[i][1]);
+  }
+  line('RESUMO', results.some(function (r) { return r.state === 'bad'; }) ? 'bad' : 'ok',
+    results.filter(function (r) { return r.state === 'ok'; }).length + ' ok · ' + results.filter(function (r) { return r.state === 'bad'; }).length + ' falhas · ' + results.filter(function (r) { return r.state === 'skip'; }).length + ' pulados');
+  return results;
+};
+document.getElementById('run').onclick = function () { window.runAll(); };
+</script>
+</body>
+</html>

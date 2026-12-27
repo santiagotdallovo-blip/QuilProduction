@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Arquivos na Rede</title>
+<script type="quil+json">
+{ "id": "com.quil.exemplo.arquivos-rede", "name": "Arquivos na Rede", "version": "1.0.1", "minQuil": "3.0.0",
+  "display": "immersive",
+  "description": "Receba e entregue arquivos pelo Wi-Fi, com senha. Servidor no celular.", "permissions": ["network.server", "storage.files"] }
+</script>
+<script type="application/quil-dev+json">
+{
+ "appVersion": "1.0.1",
+ "changes": [
+  "botão Enviar feedback (Quil.feedback.open) e estas notas da versão, como o padrão da skill pede"
+ ],
+ "pending": [
+  "permissão network.server concedida pelo usuário"
+ ],
+ "limitations": [
+  "envio maior que 16 MB é recusado"
+ ],
+ "testsDone": [
+  "validador da skill sem erro nem aviso"
+ ],
+ "testsNotDone": [
+  "aparelho físico"
+ ],
+ "fixedIssues": []
+}
+</script>
+<script type="application/quil-limitations+json">
+{ "schemaVersion": 1, "items": [] }
+</script>
+<style>
+  :root { color-scheme: dark; } * { box-sizing: border-box; }
+  body { margin: 0; padding: 14px; background: #10131b; color: #e6e8ef; font: 15px/1.45 system-ui, sans-serif; }
+  button { font: inherit; border-radius: 12px; border: 1px solid #3a4052; background: #1a1e29; color: inherit; padding: 0 16px; min-height: 48px; }
+  code { overflow-wrap: anywhere; } ul { padding-left: 18px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Arquivos na Rede</h1>
+  <button id="feedback-app" type="button">Enviar feedback</button>
+  <button id="toggle">Ligar servidor</button>
+  <p id="info" role="status"></p>
+  <ul id="lista"></ul>
+<script>
+(function () {
+  'use strict';
+  const $ = (id) => document.getElementById(id);
+  const safe = (n) => String(n).replace(/[^\p{L}\p{N}._ -]/gu, '_').replace(/^\.+/, '').slice(0, 120) || 'arquivo';
+  const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  let srv = null;
+  async function arquivos() { return (await Quil.fs.exists('recebidos')) ? (await Quil.fs.list('recebidos')).entries : []; }
+  async function render() {
+    const lista = await arquivos();
+    $('lista').replaceChildren(...lista.map((f) => Object.assign(document.createElement('li'), { textContent: f.name + ' (' + f.size + ' bytes)' })));
+  }
+  async function pagina() {
+    const links = (await arquivos()).map((f) => '<li><a href="/baixar?nome=' + encodeURIComponent(f.name) + '">' + esc(f.name) + '</a></li>').join('');
+    return '<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Enviar</title>' +
+      '<h1>Enviar arquivo (até 16 MB)</h1><input type="file" id="f"><button id="b">Enviar</button><p id="s"></p><ul>' + links + '</ul>' +
+      '<script>b.onclick=async()=>{const a=f.files[0];if(!a)return;s.textContent="enviando…";const r=await fetch("/enviar?nome="+encodeURIComponent(a.name),{method:"POST",body:a});s.textContent=r.ok?"ok":"falhou "+r.status;if(r.ok)location.reload()}<\/script>';
+  }
+  $('toggle').onclick = async () => {
+    if (!window.Quil) { $('info').textContent = 'Abra no Quil Production.'; return; }
+    try {
+      if (srv) { await srv.stop(); srv = null; $('toggle').textContent = 'Ligar servidor'; $('info').textContent = 'Desligado.'; return; }
+      const senha = Array.from(Quil.crypto.randomBytes(6), (b) => b.toString(16).padStart(2, '0')).join('');
+      srv = await Quil.server.start({
+        port: 0, token: senha, maxBody: 16 * 1024 * 1024,
+        onrequest: async (req, res) => {
+          const nome = safe(req.params().get('nome') || 'arquivo');
+          if (req.method === 'GET' && req.path === '/') return res.html(await pagina());
+          if (req.method === 'POST' && req.path === '/enviar') { await Quil.fs.writeFile('recebidos/' + nome, req.body); render(); return res.status(201).send('ok'); }
+          if (req.method === 'GET' && req.path === '/baixar') {
+            if (!(await Quil.fs.exists('recebidos/' + nome))) return res.status(404).send('não existe');
+            return res.header('content-disposition', 'attachment').file('recebidos/' + nome);
+          }
+          return res.status(404).send('não encontrado');
+        }
+      });
+      $('toggle').textContent = 'Desligar servidor';
+      $('info').replaceChildren('No outro aparelho, abra: ', Object.assign(document.createElement('code'), { textContent: srv.urls[0] + '/?token=' + senha }));
+    } catch (e) { $('info').textContent = e.code === 'permission_denied' ? 'Permita "Servidor no seu aparelho".' : e.message; }
+  };
+  if (window.Quil) render().catch(() => {});
+})();
+</script>
+</main>
+<script>
+// Feedback do app (Quil 4.4.0 ou mais novo): o Quil guarda a mensagem com a versão e os erros recentes; fora do Quil o botão some
+(function () {
+  var b = document.getElementById('feedback-app');
+  if (!b) return;
+  if (!window.Quil || !window.Quil.feedback) { b.hidden = true; return; }
+  b.onclick = function () {
+    Quil.feedback.open({ screen: 'inicio' }).catch(function (e) { b.textContent = 'Feedback indisponível (' + (e.code || e.message) + ')'; });
+  };
+})();
+</script>
+</body>
+</html>

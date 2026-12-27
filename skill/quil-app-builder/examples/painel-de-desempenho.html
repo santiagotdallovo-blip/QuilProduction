@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Painel de desempenho</title>
+<script type="quil+json">
+{ "id": "com.exemplo.painel-de-desempenho", "name": "Painel de desempenho", "version": "1.0.0", "minQuil": "4.13.0", "display": "immersive",
+  "description": "Mostra o perfil de desempenho que a pessoa escolheu para este app e como uma cena se adapta a ele.", "permissions": [] }
+</script>
+<script type="application/quil-dev+json">
+{ "appVersion": "1.0.0", "changes": ["primeira versão"], "pending": [], "limitations": ["consumo e temperatura não chegam a um app"], "testsDone": ["emulador Android 17"], "testsNotDone": ["aparelho físico"], "fixedIssues": [] }
+</script>
+<style>
+  :root { color-scheme: dark; --fundo: #0b1013; --linha: #22313a; --texto: #e4eef2; --fraco: #8fa6b0; --cor: #59d0c0; }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; min-height: 100dvh; background: var(--fundo); color: var(--texto); font: 1rem/1.5 system-ui, sans-serif;
+    padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); }
+  main { max-width: 64rem; margin: 0 auto; display: grid; gap: 20px; }
+  @media (min-width: 760px) { main { grid-template-columns: 1.3fr 1fr; align-items: start; } h1, #aviso { grid-column: 1 / -1; } }
+  h1 { font-size: 1.25rem; margin: 0; }
+  canvas { width: 100%; aspect-ratio: 16 / 9; display: block; background: #060a0c; border-radius: 12px; }
+  dl { display: grid; grid-template-columns: 1fr auto; margin: 0; } dt, dd { margin: 0; padding: 12px 0; border-bottom: 1px solid var(--linha); } dt { color: var(--fraco); } dd { text-align: right; font-variant-numeric: tabular-nums; }
+  button { font: inherit; font-weight: 600; min-height: 48px; padding: 0 20px; border-radius: 24px; border: 1px solid var(--linha); background: none; color: inherit; margin-top: 16px; }
+  :focus-visible { outline: 3px solid var(--cor); outline-offset: 2px; }
+  #aviso { margin: 0; color: var(--fraco); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Painel de desempenho</h1>
+  <canvas id="cena" role="img" aria-label="Partículas em movimento; a quantidade segue o perfil de desempenho"></canvas>
+  <div><dl id="dados"></dl><button id="feedback-app">Enviar opinião</button></div>
+  <p id="aviso" role="status"></p>
+</main>
+<script>
+(() => {
+  'use strict';
+  const $ = (id) => document.getElementById(id);
+  if (!window.Quil) { $('aviso').textContent = 'Abra este arquivo no Quil Production.'; return; }
+  if (!Quil.performance) { $('aviso').textContent = 'Este painel precisa do Quil 4.13.0 ou mais novo.'; return; }
+  const MODOS = { automatico: 'Automático', economia: 'Economia', equilibrado: 'Equilibrado', sustentado: 'Desempenho sustentado', personalizado: 'Personalizado' };
+  let perfil = Quil.performance.current(), pontos = [];
+  const quantos = () => [1200, 600, 250, 80][perfil.reduced || 0];
+  const num = (v, unidade) => v == null ? 'sem medição' : v.toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + ' ' + unidade;
+  function escrever() {
+    const m = Quil.performance.stats(); // null com o medidor desligado: a tela diz isso, nunca inventa um número
+    const linhas = [['Perfil', MODOS[perfil.mode] || perfil.mode], ['Teto de quadros', perfil.fps ? perfil.fps + ' por segundo' : 'o da tela'], ['Escala de desenho', Math.round((perfil.scale || 1) * 100) + '%'],
+      ['Threads', String(perfil.threads || navigator.hardwareConcurrency)], ['Partículas agora', String(quantos())], ['Quadros por segundo', num(m?.fps, 'fps')], ['Quadro típico', num(m?.p50, 'ms')], ['Quadro lento (p95)', num(m?.p95, 'ms')]];
+    $('dados').replaceChildren(...linhas.flatMap(([a, b]) => { const t = document.createElement('dt'), d = document.createElement('dd'); t.textContent = a; d.textContent = b; return [t, d]; }));
+    $('aviso').textContent = [perfil.reduced ? 'O Quil reduziu o esforço (nível ' + perfil.reduced + ' de 3).' : '', ...(perfil.reasons || []).map((r) => r[0].toUpperCase() + r.slice(1).replace(/\.?$/, '.')), m ? '' : 'Para ver as medidas, ligue o medidor em Detalhes > Desempenho.'].filter(Boolean).join(' ');
+  }
+  const tela = $('cena'), g = tela.getContext('2d');
+  function medir() { const r = tela.getBoundingClientRect(); tela.width = Math.max(1, Math.round(r.width * devicePixelRatio)); tela.height = Math.max(1, Math.round(r.height * devicePixelRatio)); }
+  function povoar() { while (pontos.length < quantos()) pontos.push([Math.random(), Math.random(), Math.random() - 0.5, Math.random() - 0.5]); pontos.length = quantos(); }
+  let antes = 0, parado = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function quadro(t) {
+    const dt = Math.min(0.05, (t - antes) / 1000); antes = t; g.clearRect(0, 0, tela.width, tela.height); g.fillStyle = '#59d0c0'; const s = Math.max(1, tela.width / 420);
+    for (const p of pontos) { p[0] = (p[0] + p[2] * dt * 0.3 + 1) % 1; p[1] = (p[1] + p[3] * dt * 0.3 + 1) % 1; g.fillRect(p[0] * tela.width, p[1] * tela.height, s, s); }
+    if (!parado) requestAnimationFrame(quadro);
+  }
+  Quil.performance.onChange((p) => { perfil = p; medir(); povoar(); escrever(); });
+  addEventListener('resize', medir); $('feedback-app').onclick = () => Quil.feedback.open({ screen: 'painel' }).catch(() => {});
+  medir(); povoar(); escrever(); setInterval(escrever, 1000); requestAnimationFrame(quadro);
+})();
+</script>
+</body>
+</html>

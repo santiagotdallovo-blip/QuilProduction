@@ -1,0 +1,5 @@
+::sysinit:/etc/quil/rcS
+ttyS0::respawn:/etc/quil/console
+::respawn:/etc/quil/agente.sh
+::ctrlaltdel:/sbin/reboot
+::shutdown:/etc/quil/desligar

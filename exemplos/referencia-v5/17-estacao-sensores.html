@@ -1,0 +1,473 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Estação de sensores</title>
+<script type="quil+json">
+{
+  "id": "com.quil.referencia.estacao-sensores",
+  "name": "Estação de sensores",
+  "version": "1.0.0",
+  "minQuil": "4.6.0",
+  "display": "immersive",
+  "description": "Trilha GPS com exportação GPX, aviso háptico, bússola por rotação, detecção de perda de precisão e ritmo de passada.",
+  "permissions": [
+    "location",
+    "sensors",
+    "sensors.activity",
+    "storage.files"
+  ]
+}
+</script>
+<!-- Notas desta versão para a central Feedback e Erros (e para a próxima IA que mexer no app). -->
+<script type="application/quil-dev+json">
+{
+  "appVersion": "1.0.0",
+  "changes": [
+    "primeira versão da app de referência V5"
+  ],
+  "pending": [],
+  "limitations": [],
+  "testsDone": [
+    "validador da skill (scripts/validate.mjs): 0 erros e 0 avisos"
+  ],
+  "testsNotDone": [
+    "aparelho Android físico",
+    "emulador Android",
+    "caminhada real ao ar livre",
+    "GNSS bruto (depende do chip)"
+  ],
+  "fixedIssues": []
+}
+</script>
+<style>
+  :root { color-scheme: dark; --fundo: #10131b; --cartao: #171b26; --borda: #343b4f; --texto: #e6e8ef; --suave: #a3abc6; --foco: #7aa2ff;
+    --ok: #4cc38a; --falha: #ff6b6b; --recusa: #f0b84a; --info: #7aa2ff; }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  /* Tela cheia sem esconder nada: as áreas seguras entram UMA vez, aqui na raiz. */
+  body { margin: 0; min-height: 100vh; min-height: 100dvh; background: var(--fundo); color: var(--texto); font: 1rem/1.5 system-ui, sans-serif;
+    padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); }
+  main { max-width: 46rem; margin: 0 auto; }
+  h1 { font-size: 1.45rem; margin: 0; }
+  h2 { font-size: 1.1rem; margin: 0 0 8px; }
+  h3 { font-size: 1rem; margin: 12px 0 6px; }
+  .topo { display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; margin-bottom: 8px; }
+  .intro { color: var(--suave); margin: 4px 0 12px; }
+  .card { background: var(--cartao); border: 1px solid var(--borda); border-radius: 16px; padding: 14px; margin: 12px 0; }
+  .linha { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 8px 0; }
+  :focus-visible { outline: 3px solid var(--foco); outline-offset: 2px; }
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
+  button, input, select, textarea { font: inherit; min-height: 48px; border-radius: 12px; border: 1px solid var(--borda); background: #1f2433; color: inherit; padding: 0 14px; }
+  textarea { padding: 10px 14px; width: 100%; min-height: 96px; resize: vertical; }
+  input, select { max-width: 100%; }
+  input[type="checkbox"], input[type="radio"] { min-height: 24px; width: 24px; height: 24px; }
+  label.opcao { display: inline-flex; align-items: center; gap: 8px; min-height: 48px; }
+  button { cursor: pointer; min-width: 48px; }
+  button.principal { background: #2b4fb3; border-color: #3f66d6; }
+  button.perigo { border-color: var(--falha); }
+  button:disabled { opacity: .55; cursor: default; }
+  button[aria-busy="true"]::after { content: " …"; }
+  .estado { margin: 8px 0; padding: 8px 12px; border-radius: 10px; border-left: 4px solid var(--borda); color: var(--suave); white-space: pre-wrap; overflow-wrap: anywhere; }
+  .estado:empty { display: none; }
+  .estado[data-tipo="carregando"] { border-color: var(--info); color: var(--texto); }
+  .estado[data-tipo="ok"] { border-color: var(--ok); color: var(--texto); }
+  .estado[data-tipo="vazio"] { border-color: var(--borda); }
+  .estado[data-tipo="recusa"] { border-color: var(--recusa); color: var(--texto); }
+  .estado[data-tipo="falha"] { border-color: var(--falha); color: var(--texto); }
+  .estado[data-tipo="info"] { border-color: var(--info); }
+  .aviso { background: #3a2c12; border: 1px solid var(--recusa); border-radius: 12px; padding: 10px 12px; }
+  ul.itens { list-style: none; padding: 0; margin: 8px 0; }
+  ul.itens li { padding: 8px 10px; border-bottom: 1px solid var(--borda); overflow-wrap: anywhere; }
+  ul.itens li.vazio { color: var(--suave); font-style: italic; }
+  ul.itens li button { margin: 4px 4px 0 0; }
+  pre { background: #0b0e14; border: 1px solid var(--borda); border-radius: 10px; padding: 10px; overflow: auto; max-height: 18rem; white-space: pre-wrap; overflow-wrap: anywhere; font: .85rem/1.4 ui-monospace, monospace; }
+  pre:empty { display: none; }
+  .neg { border-color: var(--recusa); }
+  .lacunas li { color: var(--suave); }
+  code { font: .9em ui-monospace, monospace; }
+  canvas { max-width: 100%; border-radius: 10px; background: #0b0e14; }
+  .medidor { height: 12px; background: #0b0e14; border-radius: 6px; overflow: hidden; border: 1px solid var(--borda); }
+  .medidor > span { display: block; height: 100%; background: var(--info); width: 0; }
+  .grande { font-size: 1.6rem; font-variant-numeric: tabular-nums; }
+  .bussola { width: 120px; height: 120px; }
+</style>
+</head>
+<body>
+<main>
+<header class="topo"><h1>Estação de sensores</h1><button id="feedback" type="button">Enviar feedback</button></header>
+<p id="aviso-quil" class="aviso" role="alert" hidden></p>
+<p class="intro">Grava uma trilha pelo GPS (descartando pontos imprecisos), vibra a cada 100 m e quando a precisão cai, mostra a direção do aparelho pelo sensor de rotação e calcula o ritmo (min/km) e a cadência de passos.</p>
+<section class="card" aria-labelledby="gps-t">
+  <h2 id="gps-t">1. Trilha GPS</h2>
+  <div class="linha">
+    <button id="gps-iniciar" class="principal" type="button">Iniciar trilha</button>
+    <button id="gps-parar" type="button">Parar</button>
+    <button id="gps-gpx" type="button">Exportar GPX</button>
+    <button id="gps-limpar" class="perigo" type="button">Apagar trilha</button>
+    <button id="gps-exemplo" type="button" data-livre>Carregar trilha fictícia</button>
+  </div>
+  <label class="opcao"><input id="gps-tela" type="checkbox" checked> Manter a tela ligada durante a trilha</label>
+  <p class="grande" id="gps-numeros" aria-live="polite">0 m · 0:00</p>
+  <canvas id="mapa" width="320" height="200" aria-label="Desenho da trilha"></canvas>
+  <p id="gps-estado" class="estado" role="status" data-tipo="vazio">Trilha parada.</p>
+</section>
+<section class="card" aria-labelledby="prec-t">
+  <h2 id="prec-t">2. Perda de precisão</h2>
+  <div class="linha">
+    <label for="limite">Limite</label>
+    <select id="limite"><option value="15">15 m</option><option value="30" selected>30 m</option><option value="60">60 m</option></select>
+    <button id="sat" type="button">Ver satélites</button>
+  </div>
+  <p id="prec-estado" class="estado" role="status" data-tipo="vazio">Sem sinal ainda.</p>
+</section>
+<section class="card" aria-labelledby="hap-t">
+  <h2 id="hap-t">3. Háptica</h2>
+  <label class="opcao"><input id="hap-ligada" type="checkbox" checked> Vibrar a cada 100 m e ao perder precisão</label>
+  <div class="linha">
+    <button id="hap-marco" type="button">Testar "marco de 100 m"</button>
+    <button id="hap-alerta" type="button">Testar "precisão perdida"</button>
+  </div>
+  <p id="hap-estado" class="estado" role="status"></p>
+</section>
+<section class="card" aria-labelledby="ori-t">
+  <h2 id="ori-t">4. Orientação</h2>
+  <div class="linha">
+    <button id="ori-ligar" type="button">Ligar bússola</button>
+    <canvas id="bussola" class="bussola" width="120" height="120" aria-label="Bússola"></canvas>
+  </div>
+  <p id="ori-estado" class="estado" role="status"></p>
+</section>
+<section class="card" aria-labelledby="rit-t">
+  <h2 id="rit-t">5. Ritmo</h2>
+  <div class="linha"><button id="rit-passos" type="button">Contar passos</button></div>
+  <p class="grande" id="rit-numeros" aria-live="polite">— min/km · — passos/min</p>
+  <p id="rit-estado" class="estado" role="status"></p>
+</section>
+<section class="card neg" aria-labelledby="neg-t">
+  <h2 id="neg-t">Caso negativo</h2>
+  <p>Pedir um sensor que não existe (<code>sensor_inexistente</code>).</p>
+  <p><strong>Resultado esperado:</strong> recusa com <code>bad_type</code> (ou <code>sensor_unavailable</code>), sem afetar os sensores que já estão ligados.</p>
+  <button id="neg-rodar" type="button">Executar caso negativo</button>
+  <p id="neg-saida" class="estado" role="status"></p>
+</section>
+
+</main>
+<script>
+// Base comum das apps de referência V5 (igual em todas): estados visíveis, erros com e.code e e.message,
+// aviso fora do Quil, botão de feedback, caso negativo executável e navegação por teclado/controle (setas).
+window.UI = (function () {
+  'use strict';
+  const $ = (id) => document.getElementById(id);
+  const temQuil = typeof window.Quil === 'object' && window.Quil !== null;
+
+  /** Mostra um estado visível: carregando | vazio | recusa | falha | ok | info. */
+  function status(id, tipo, texto) {
+    const el = $(id);
+    if (!el) return;
+    el.dataset.tipo = tipo;
+    el.textContent = texto;
+  }
+  /** Sempre "código: mensagem", para quem lê o erro saber o que aconteceu. */
+  function erroTexto(e) {
+    if (!e) return 'erro: desconhecido';
+    return (e.code || e.name || 'erro') + ': ' + (e.message || String(e));
+  }
+  const RECUSAS = ['permission_denied', 'android_permission_denied', 'android_special_permission_needed', 'not_allowed', 'auth_failed', 'trusted_mode_off'];
+  const ENTRADA = ['not_found', 'bad_args', 'bad_path', 'bad_type'];
+  function tipoDoErro(e) {
+    if (e && e.code === 'cancelled') return 'info';
+    // entrada que não existe ou não serve (arquivo, modelo, argumento): o usuário corrige; não é defeito do app
+    if (e && ENTRADA.includes(e.code)) return 'entrada';
+    return e && RECUSAS.includes(e.code) ? 'recusa' : 'falha';
+  }
+  /** Falha tratada: estado na tela + registro na central Feedback e Erros (menos cancelamento e recusa). */
+  function falha(id, e, onde) {
+    const tipo = tipoDoErro(e);
+    const dica = tipo === 'recusa' ? ' — permita em Detalhes do app, no Quil, e toque de novo.'
+      : tipo === 'info' ? ' — nada foi alterado.' : tipo === 'entrada' ? ' — confira o que foi informado; nada foi alterado.' : ' — toque de novo para tentar outra vez.';
+    status(id, tipo === 'entrada' ? 'recusa' : tipo, (tipo === 'recusa' ? 'Recusado: ' : tipo === 'info' ? 'Cancelado: ' : tipo === 'entrada' ? 'Não deu: ' : 'Falhou: ') + erroTexto(e) + dica);
+    if (temQuil && Quil.errors && tipo === 'falha') Quil.errors.report(e, { code: onde || 'app' }).catch(() => {});
+    return tipo;
+  }
+  /** Liga um botão a uma ação assíncrona; desativa enquanto roda (evita toque duplo). */
+  function liga(id, fn) {
+    const b = $(id);
+    if (!b) return;
+    b.addEventListener('click', async () => {
+      if (b.disabled) return;
+      b.disabled = true;
+      b.setAttribute('aria-busy', 'true');
+      try { await fn(); } catch (e) { console.error(e); } finally { b.disabled = false; b.removeAttribute('aria-busy'); }
+    });
+  }
+  /** Preenche uma lista; sem itens mostra o estado vazio. fmt(item, li) pode devolver texto ou montar o li. */
+  function lista(id, itens, vazio, fmt) {
+    const ul = $(id);
+    if (!ul) return;
+    ul.textContent = '';
+    if (!itens || !itens.length) {
+      const li = document.createElement('li');
+      li.className = 'vazio';
+      li.textContent = vazio;
+      ul.appendChild(li);
+      return;
+    }
+    for (const it of itens) {
+      const li = document.createElement('li');
+      const r = fmt ? fmt(it, li) : String(it);
+      if (typeof r === 'string') li.textContent = r;
+      ul.appendChild(li);
+    }
+  }
+  /** Botão auxiliar dentro de listas. */
+  function botao(texto, fn, classe) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = texto;
+    if (classe) b.className = classe;
+    b.addEventListener('click', async () => { b.disabled = true; try { await fn(); } finally { b.disabled = false; } });
+    return b;
+  }
+  /**
+   * Caso negativo: fn deve REJEITAR com um dos códigos esperados (ou devolver {passou, obtido}).
+   * O resultado obtido aparece ao lado do esperado.
+   */
+  function negativo(codigos, fn) {
+    liga('neg-rodar', async () => {
+      status('neg-saida', 'carregando', 'Executando o caso negativo…');
+      try {
+        const r = await fn();
+        if (r && typeof r.passou === 'boolean') status('neg-saida', r.passou ? 'ok' : 'falha', (r.passou ? 'CONFERE — ' : 'DIVERGENTE — ') + 'obtido: ' + r.obtido);
+        else status('neg-saida', 'falha', 'DIVERGENTE — a chamada deveria falhar, mas resolveu: ' + JSON.stringify(r));
+      } catch (e) {
+        const confere = !codigos.length || codigos.includes(e.code);
+        status('neg-saida', confere ? 'ok' : 'falha', (confere ? 'CONFERE — recusou como esperado. ' : 'DIVERGENTE — recusou com outro código. ') + 'Obtido: ' + erroTexto(e));
+      }
+    });
+  }
+  /** Lê o manifesto embutido (para comparar minQuil com a versão do Quil). */
+  function manifesto() {
+    try { return JSON.parse(document.querySelector('script[type="quil+json"]').textContent); } catch (e) { return {}; }
+  }
+  function versaoMenor(a, b) {
+    const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number);
+    for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) < (y[i] || 0); }
+    return false;
+  }
+  // Setas (teclado, controle remoto de TV e D-pad de controle) movem o foco entre os controles da página.
+  function focaveis() {
+    return [...document.querySelectorAll('button, input, select, textarea, a[href], [tabindex="0"]')]
+      .filter((el) => !el.disabled && !el.hidden && el.offsetParent !== null);
+  }
+  document.addEventListener('keydown', (ev) => {
+    if (!['ArrowDown', 'ArrowUp'].includes(ev.key)) return;
+    const alvo = document.activeElement;
+    if (alvo && (alvo.tagName === 'TEXTAREA' || alvo.tagName === 'SELECT' || (alvo.tagName === 'INPUT' && alvo.type !== 'checkbox' && alvo.type !== 'radio'))) return;
+    const lista2 = focaveis();
+    if (!lista2.length) return;
+    const i = lista2.indexOf(alvo);
+    const prox = ev.key === 'ArrowDown' ? lista2[Math.min(lista2.length - 1, i + 1)] : lista2[Math.max(0, i - 1)];
+    if (prox) { prox.focus(); ev.preventDefault(); }
+  });
+  function iniciar() {
+    const aviso = $('aviso-quil');
+    const fb = $('feedback');
+    if (!temQuil) {
+      // Fora do Quil (navegador comum): explica e desativa o que depende do Quil; os botões data-livre continuam.
+      aviso.hidden = false;
+      aviso.textContent = 'Este app foi feito para o Quil Production. Fora dele (navegador comum) as funções do Quil não existem: '
+        + 'importe o arquivo no Quil para usar. Os botões que dependem do Quil ficam desativados.';
+      document.querySelectorAll('button:not([data-livre])').forEach((b) => { b.disabled = true; });
+      if (fb) fb.hidden = true;
+      return false;
+    }
+    const m = manifesto();
+    if (m.minQuil && Quil.version && versaoMenor(Quil.version, m.minQuil)) {
+      aviso.hidden = false;
+      aviso.textContent = 'Este app pede o Quil ' + m.minQuil + ' ou mais novo; este é o ' + Quil.version + '. Atualize o Quil: algumas funções vão falhar.';
+    }
+    if (fb) {
+      if (!Quil.feedback) fb.hidden = true;
+      else fb.addEventListener('click', () => Quil.feedback.open({ screen: document.title }).catch((e) => { aviso.hidden = false; falha('aviso-quil', e, 'feedback'); }));
+    }
+    return true;
+  }
+  return { $, temQuil, status, erroTexto, falha, liga, lista, botao, negativo, iniciar };
+})();
+</script>
+<script>
+(function () {
+  'use strict';
+  const { $, status, falha, liga, negativo } = UI;
+
+  let pontos = [];          // posições aceitas
+  let descartados = 0;
+  let distancia = 0;
+  let inicio = 0, proximoMarco = 100;
+  const mapa = $('mapa').getContext('2d');
+  const haversine = (a, b) => { const R = 6371000, r = Math.PI / 180; const dLa = (b.latitude - a.latitude) * r, dLo = (b.longitude - a.longitude) * r; const h = Math.sin(dLa / 2) ** 2 + Math.cos(a.latitude * r) * Math.cos(b.latitude * r) * Math.sin(dLo / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(h)); };
+  const dist = (a, b) => (window.Quil ? Quil.location.distance(a, b) : haversine(a, b));
+  const fmtT = (ms) => { const s = Math.floor(ms / 1000); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+
+  function desenhar() {
+    mapa.fillStyle = '#0b0e14'; mapa.fillRect(0, 0, 320, 200);
+    if (pontos.length < 2) return;
+    const la = pontos.map((p) => p.latitude), lo = pontos.map((p) => p.longitude);
+    const mnLa = Math.min(...la), mxLa = Math.max(...la), mnLo = Math.min(...lo), mxLo = Math.max(...lo);
+    const esc = Math.min(300 / ((mxLo - mnLo) || 1e-6), 180 / ((mxLa - mnLa) || 1e-6));
+    mapa.strokeStyle = '#4cc38a'; mapa.lineWidth = 3; mapa.beginPath();
+    pontos.forEach((p, i) => { const x = 10 + (p.longitude - mnLo) * esc, y = 190 - (p.latitude - mnLa) * esc; if (i) mapa.lineTo(x, y); else mapa.moveTo(x, y); });
+    mapa.stroke();
+  }
+  function numeros() {
+    const t = inicio ? Date.now() - inicio : (pontos.length ? pontos[pontos.length - 1].time - pontos[0].time : 0);
+    $('gps-numeros').textContent = (distancia >= 1000 ? (distancia / 1000).toFixed(2) + ' km' : distancia.toFixed(0) + ' m') + ' · ' + fmtT(t) + ' · ' + pontos.length + ' pontos (' + descartados + ' descartados)';
+    // ritmo pelos últimos 60 s de trilha
+    const agora = pontos.length ? pontos[pontos.length - 1].time : 0;
+    const janela = pontos.filter((p) => agora - p.time <= 60000);
+    let d = 0; for (let i = 1; i < janela.length; i++) d += dist(janela[i - 1], janela[i]);
+    const dt = janela.length > 1 ? (janela[janela.length - 1].time - janela[0].time) / 1000 : 0;
+    ritmoMinKm = d > 5 && dt > 0 ? (dt / 60) / (d / 1000) : null;
+    mostrarRitmo();
+  }
+  let ritmoMinKm = null, cadencia = null;
+  function mostrarRitmo() {
+    const r = ritmoMinKm ? Math.floor(ritmoMinKm) + ':' + String(Math.round((ritmoMinKm % 1) * 60)).padStart(2, '0') : '—';
+    $('rit-numeros').textContent = r + ' min/km · ' + (cadencia != null ? cadencia : '—') + ' passos/min';
+  }
+  // trilha fictícia (dados inventados, perto de um ponto qualquer), útil para ver o desenho e o GPX sem sair de casa
+  liga('gps-exemplo', async () => {
+    pontos = []; distancia = 0; descartados = 0;
+    const t0 = Date.now() - 600000;
+    for (let i = 0; i < 60; i++) pontos.push({ latitude: -10 + i * 0.00012, longitude: -50 + Math.sin(i / 6) * 0.0004, accuracy: 5, altitude: 300 + i * 0.2, time: t0 + i * 10000, speed: 1.3, provider: 'ficticio', mock: true });
+    for (let i = 1; i < pontos.length; i++) distancia += dist(pontos[i - 1], pontos[i]);
+    desenhar(); numeros();
+    status('gps-estado', 'ok', 'Trilha fictícia carregada (60 pontos).');
+  });
+  desenhar();
+
+  if (!UI.iniciar()) return;
+
+  // ------------------------------------------------------------------ háptica
+  const PADROES = { marco: [0, 80, 60, 80], alerta: [0, 300, 120, 300, 120, 300] };
+  async function vibrar(tipo) {
+    if (!$('hap-ligada').checked) return;
+    try { const r = await Quil.device.vibrate(PADROES[tipo]); status('hap-estado', r.vibrated ? 'ok' : 'vazio', r.vibrated ? 'Vibrou: ' + tipo + '.' : 'O aparelho não vibrou (sem motor ou vibração desligada).'); }
+    catch (e) { falha('hap-estado', e, 'vibrar'); }
+  }
+  liga('hap-marco', () => vibrar('marco'));
+  liga('hap-alerta', () => vibrar('alerta'));
+
+  // ------------------------------------------------------------------ GPS com perda de precisão
+  let obs = null, vigia = null, ultimoFix = 0, perdida = false;
+  function precisao(ok, texto) {
+    if (!ok && !perdida) { perdida = true; vibrar('alerta'); }
+    if (ok) perdida = false;
+    status('prec-estado', ok ? 'ok' : 'falha', texto);
+  }
+  liga('gps-iniciar', async () => {
+    if (obs) { status('gps-estado', 'info', 'A trilha já está gravando.'); return; }
+    status('gps-estado', 'carregando', 'Ligando o GPS…');
+    try {
+      const st = await Quil.location.status();
+      if (!st.enabled) { status('gps-estado', 'recusa', 'location_disabled: a localização do aparelho está desligada.'); await Quil.system.settings('location'); return; }
+      if ($('gps-tela').checked) await Quil.screen.keepOn(true);
+      inicio = Date.now(); ultimoFix = Date.now(); proximoMarco = Math.floor(distancia / 100) * 100 + 100;
+      obs = await Quil.location.watch({ accuracy: 'fine', interval: 2000, minDistance: 2 }, (p) => {
+        ultimoFix = Date.now();
+        const limite = Number($('limite').value);
+        if (p.accuracy == null || p.accuracy > limite) { descartados++; precisao(false, 'Precisão perdida: ±' + (p.accuracy == null ? '?' : p.accuracy.toFixed(0)) + ' m (limite ' + limite + ' m). Ponto descartado.'); numeros(); return; }
+        precisao(true, 'Precisão boa: ±' + p.accuracy.toFixed(0) + ' m' + (p.mock ? ' (localização simulada!)' : '') + '.');
+        const ult = pontos[pontos.length - 1];
+        if (ult) distancia += dist(ult, p);
+        pontos.push(p);
+        if (distancia >= proximoMarco) { vibrar('marco'); proximoMarco += 100; }
+        desenhar(); numeros();
+      });
+      vigia = setInterval(() => { if (Date.now() - ultimoFix > 15000) precisao(false, 'Sem posição há ' + Math.round((Date.now() - ultimoFix) / 1000) + ' s (túnel, prédio?).'); numeros(); }, 5000);
+      status('gps-estado', 'ok', 'Gravando a trilha.');
+    } catch (e) { falha('gps-estado', e, 'gps'); }
+  });
+  liga('gps-parar', async () => {
+    try {
+      if (obs) await obs.stop();
+      obs = null; clearInterval(vigia); inicio = 0;
+      await Quil.screen.keepOn(false);
+      await Quil.fs.writeJSON('trilha.json', { pontos, distancia, descartados });
+      status('gps-estado', 'vazio', 'Trilha parada e salva (' + pontos.length + ' pontos).');
+    } catch (e) { falha('gps-estado', e, 'parar'); }
+  });
+  liga('gps-gpx', async () => {
+    if (pontos.length < 2) { status('gps-estado', 'vazio', 'A trilha precisa de pelo menos 2 pontos.'); return; }
+    try { const r = await Quil.files.save(Quil.location.toGpx(pontos, 'Trilha da Estação de sensores'), { name: 'trilha.gpx', mime: 'application/gpx+xml' }); status('gps-estado', 'ok', 'GPX salvo em ' + (r.path || 'local escolhido') + '.'); }
+    catch (e) { falha('gps-estado', e, 'gpx'); }
+  });
+  liga('gps-limpar', async () => {
+    pontos = []; distancia = 0; descartados = 0; desenhar(); numeros();
+    await Quil.fs.remove('trilha.json').catch(() => {});
+    status('gps-estado', 'vazio', 'Trilha apagada.');
+  });
+  let gnss = null;
+  liga('sat', async () => {
+    try {
+      if (gnss) { await gnss.stop(); gnss = null; status('prec-estado', 'vazio', 'Satélites desligados.'); return; }
+      gnss = await Quil.gnss.watch({ onStatus: (s) => status('prec-estado', s.usedInFix >= 4 ? 'ok' : 'falha', s.inView + ' satélites à vista, ' + s.usedInFix + ' usados no cálculo · ' + Object.entries(s.byConstellation).map((e) => e[0] + ' ' + e[1]).join(', ')) });
+    } catch (e) { falha('prec-estado', e, 'gnss'); }
+  });
+
+  // ------------------------------------------------------------------ orientação (vetor de rotação -> azimute)
+  const bctx = $('bussola').getContext('2d');
+  function bussola(az) {
+    bctx.fillStyle = '#0b0e14'; bctx.fillRect(0, 0, 120, 120);
+    bctx.strokeStyle = '#343b4f'; bctx.beginPath(); bctx.arc(60, 60, 54, 0, Math.PI * 2); bctx.stroke();
+    bctx.save(); bctx.translate(60, 60); bctx.rotate((-az * Math.PI) / 180);
+    bctx.fillStyle = '#ff6b6b'; bctx.beginPath(); bctx.moveTo(0, -48); bctx.lineTo(8, 0); bctx.lineTo(-8, 0); bctx.fill();
+    bctx.fillStyle = '#e6e8ef'; bctx.beginPath(); bctx.moveTo(0, 48); bctx.lineTo(8, 0); bctx.lineTo(-8, 0); bctx.fill();
+    bctx.restore();
+  }
+  let rot = null, ultimoDesenho = 0;
+  liga('ori-ligar', async () => {
+    try {
+      if (rot) { await rot.stop(); rot = null; $('ori-ligar').textContent = 'Ligar bússola'; status('ori-estado', 'vazio', 'Bússola desligada.'); return; }
+      rot = await Quil.sensors.watch('rotation_vector', { hz: 20 }, (r) => {
+        const [x, y, z] = r.values;
+        const w = r.values.length > 3 ? r.values[3] : Math.sqrt(Math.max(0, 1 - x * x - y * y - z * z));
+        const R1 = 2 * x * y - 2 * z * w, R4 = 1 - 2 * x * x - 2 * z * z, R6 = 2 * x * z - 2 * y * w, R7 = 2 * y * z + 2 * x * w, R8 = 1 - 2 * x * x - 2 * y * y;
+        const az = ((Math.atan2(R1, R4) * 180) / Math.PI + 360) % 360;
+        const pitch = (Math.asin(-R7) * 180) / Math.PI, roll = (Math.atan2(-R6, R8) * 180) / Math.PI;
+        if (r.t - ultimoDesenho < 100) return;
+        ultimoDesenho = r.t;
+        bussola(az);
+        const pts = ['N', 'NE', 'L', 'SE', 'S', 'SO', 'O', 'NO'][Math.round(az / 45) % 8];
+        status('ori-estado', r.accuracy >= 2 ? 'ok' : 'falha', 'Direção ' + az.toFixed(0) + '° (' + pts + ') · inclinação ' + pitch.toFixed(0) + '° · giro ' + roll.toFixed(0) + '°' + (r.accuracy < 2 ? ' — baixa precisão: faça um 8 no ar para calibrar' : ''));
+      });
+      $('ori-ligar').textContent = 'Desligar bússola';
+    } catch (e) { falha('ori-estado', e, 'rotacao'); }
+  });
+
+  // ------------------------------------------------------------------ cadência de passos
+  let passos = null; const batidas = [];
+  liga('rit-passos', async () => {
+    try {
+      if (passos) { await passos.stop(); passos = null; cadencia = null; mostrarRitmo(); $('rit-passos').textContent = 'Contar passos'; status('rit-estado', 'vazio', 'Contagem parada.'); return; }
+      passos = await Quil.sensors.watch('step_detector', {}, (r) => {
+        batidas.push(Date.now());
+        while (batidas.length && Date.now() - batidas[0] > 60000) batidas.shift();
+        const span = (batidas[batidas.length - 1] - batidas[0]) / 60000;
+        cadencia = batidas.length > 3 && span > 0 ? Math.round((batidas.length - 1) / span) : null;
+        mostrarRitmo();
+      });
+      $('rit-passos').textContent = 'Parar contagem';
+      status('rit-estado', 'ok', 'Contando passos (o primeiro valor aparece após 4 passos).');
+    } catch (e) { falha('rit-estado', e, 'passos'); }
+  });
+
+  negativo(['bad_type', 'sensor_unavailable'], () => Quil.sensors.watch('sensor_inexistente', {}, () => {}));
+
+  Quil.fs.exists('trilha.json').then((s) => (s ? Quil.fs.readJSON('trilha.json') : null)).then((t) => { if (t) { pontos = t.pontos; distancia = t.distancia; descartados = t.descartados; desenhar(); numeros(); status('gps-estado', 'vazio', 'Trilha anterior restaurada (' + pontos.length + ' pontos).'); } }).catch((e) => falha('gps-estado', e, 'restaurar'));
+})();
+</script>
+</body>
+</html>

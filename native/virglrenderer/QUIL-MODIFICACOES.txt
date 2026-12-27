@@ -1,0 +1,20 @@
+virglrenderer 1.3.0 (MIT) e libepoxy 1.5.10 (MIT) no Quil Production
+
+Origem: gitlab.freedesktop.org/virgl/virglrenderer, tag 1.3.0 (arquivo .tar.gz de 912.727 bytes, SHA-256 088040d130eaa0458a978fe7867fbfb1fcf1fdff52bf3b27a00658828bc4189f)
+        github.com/anholt/libepoxy, tag 1.5.10 (332.078 bytes, SHA-256 a7ced37f4102b745ac86d6a70a9da399cc139ff168ba6b8002b4d8d43c900c15), sem alterações
+
+Para que serve: o Linux do Quil não alcança a GPU do Android. O programa do Linux usa o driver "virpipe" do Mesa, que manda os comandos OpenGL por um soquete;
+este servidor os executa na GPU do aparelho com o OpenGL ES do próprio Android e devolve a imagem.
+
+O que foi tirado: Venus, DRM, servidor de renderização, vídeo, GBM, GLX e testes. Dos três primeiros ficam só os cabeçalhos citados.
+O que foi mudado:
+  src/vrend/vrend_winsys.c    sem GBM, o EGL usa a tela padrão do Android em vez de recusar
+  src/vrend/vrend_winsys_egl.c  onde o driver não anuncia contexto sem superfície, uma superfície de 1x1 no lugar
+  src/vrend/vrend_blitter.c, src/vrend/vrend_renderer.c  no modo OpenGL ES não pede versões acima da 3.2 (há driver que cai com o pedido); só anuncia textura multiamostrada
+                              onde existe também a versão em camadas, que o OpenGL do computador inclui no mesmo recurso
+  vtest/vtest_server.c        QUIL_VIRGL_DEBUG=1 deixa o Android registrar a pilha de uma queda
+O que foi acrescentado (pasta quil/): config.h e virgl-version.h escritos à mão; u_format_gen.h e u_format_table.c gerados por
+  python src/gallium/auxiliary/util/u_format_table.py src/gallium/auxiliary/util/u_format.yaml [--enums]   (precisa do PyYAML)
+  e cabeçalhos pequenos no lugar dos da plataforma ou da libdrm que o NDK não tem.
+
+Construção: python tools/linux-base/construir_virgl.py

@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Diagnóstico Termux</title>
+<script type="quil+json">
+{
+  "id": "com.quil.diagnostico-termux",
+  "name": "Diagnóstico Termux",
+  "version": "3.5.0",
+  "minQuil": "3.0.0",
+  "description": "Testa cada API que depende do app Termux, só com recursos locais (nada é publicado na internet).",
+  "permissions": ["termux", "network.loopback", "network.server", "storage.files", "schedule", "notifications"],
+  "termuxPackages": ["python", "nodejs-lts", "git", "openssh", "clang", "ffmpeg", "ttyd", "tesseract"]
+}
+</script>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 14px; background: #10131b; color: #e6e8ef; font: 15px/1.45 system-ui, sans-serif; }
+  button { font: inherit; min-height: 48px; padding: 0 16px; border-radius: 12px; border: 1px solid #3a4052; background: #1a1e29; color: inherit; }
+  .row { display: flex; gap: 8px; padding: 6px 0; border-bottom: 1px solid #222838; }
+  .ok { color: #6fdc8c; } .bad { color: #ff7b7b; } .skip { color: #ffc857; }
+  .n { flex: 1; } .d { color: #9aa3c0; font-size: 12px; word-break: break-all; flex: 2; }
+</style>
+</head>
+<body>
+<h1 style="font-size:20px">Diagnóstico Termux</h1>
+<p class="d">Precisa do Termux configurado e dos pacotes listados no manifesto.</p>
+<button id="run">Rodar testes</button>
+<div id="out"></div>
+<script>
+'use strict';
+var out = document.getElementById('out');
+var results = [];
+function line(name, state, detail) {
+  var r = document.createElement('div'); r.className = 'row';
+  var s = document.createElement('span'); s.className = state; s.textContent = state === 'ok' ? '✔' : state === 'bad' ? '✘' : '•';
+  var n = document.createElement('span'); n.className = 'n'; n.textContent = name;
+  var d = document.createElement('span'); d.className = 'd'; d.textContent = detail || '';
+  r.append(s, n, d); out.appendChild(r);
+}
+function must(c, m) { if (!c) throw new Error(typeof m === 'string' ? m : JSON.stringify(m)); }
+function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+window.tests = [];
+function add(name, fn) { window.tests.push([name, fn]); }
+var R = function (r) { must(r.ok, (r.stderr || '') + (r.stdout || '')); return r; };
+
+add('termux: status e configuração', async function () {
+  var s = await Quil.termux.status(); must(s.installed, s); var c = await Quil.termux.check(); must(c.ready, c); return 'Termux ' + s.version;
+});
+add('termux: run com argumentos, stdin, cwd e código de saída', async function () {
+  var r = await Quil.termux.run('bash', ['-c', 'read x; echo "$1:$x:$(pwd)"; exit 7', 'q', 'arg com espaço'], { stdin: 'entrada\n', cwd: '~' });
+  must(r.exitCode === 7 && r.stdout.indexOf('arg com espaço:entrada:/data/data/com.termux/files/home') === 0, r); return r.stdout.trim();
+});
+add('termux: tempo limite', async function () {
+  var code = ''; try { await Quil.termux.run('sleep', ['30'], { timeout: 3000 }); } catch (e) { code = e.code; } must(code === 'termux_no_response', code); return code;
+});
+add('linux: which, workspace, arquivos (ida e volta binária)', async function () {
+  var w = await Quil.linux.which(['python', 'node', 'nao-existe']); must(w.python && w.node && w['nao-existe'] === null, w);
+  var dir = await Quil.linux.workspace('t'); var data = Quil.crypto.randomBytes(300000);
+  await Quil.linux.writeFile(dir + '/dados.bin', data); var back = await Quil.linux.readFile(dir + '/dados.bin');
+  must(back.length === data.length && back.every(function (v, i) { return v === data[i]; }), 'diferente'); return dir;
+});
+add('linux: serviços em segundo plano (iniciar, status, log, listar, parar)', async function () {
+  var s = await Quil.linux.services.start('eco', 'while true; do echo vivo; sleep 1; done'); must(s.state === 'started' || s.state === 'running', s);
+  await wait(2500); var st = await Quil.linux.services.status('eco'); must(st.running, st); var log = await Quil.linux.services.logs('eco', 5); must(/vivo/.test(log), log);
+  var list = await Quil.linux.services.list(); must(list.some(function (x) { return x.name === 'eco'; }), list);
+  await Quil.linux.services.stop('eco'); must(!(await Quil.linux.services.status('eco')).running, 'não parou'); return 'pid ' + s.pid;
+});
+add('pacotes: listar e buscar', async function () {
+  var l = R(await Quil.packages.list()); must(/python/.test(l.stdout), l.stdout.slice(0, 200));
+  var s = R(await Quil.packages.search('ripgrep')); must(/ripgrep/.test(s.stdout), s.stdout.slice(0, 200)); return l.stdout.split('\n').length + ' linhas';
+});
+add('python: versão, run, call com JSON e arquivo', async function () {
+  var v = await Quil.python.version(); var r = R(await Quil.python.run('import sys; print(sum(range(101))); print(sys.argv[1])', { args: ['ok'] })); must(r.stdout === '5050\nok\n', r);
+  var c = await Quil.python.call('print(json.dumps({"dobro": [x*2 for x in INPUT["n"]]}))', { n: [1, 2, 3] }); must(c.dobro.join() === '2,4,6', c);
+  var dir = await Quil.linux.workspace('t'); await Quil.linux.writeFile(dir + '/p.py', 'print("do arquivo")'); var f = R(await Quil.python.runFile(dir + '/p.py')); must(f.stdout.trim() === 'do arquivo', f); return 'Python ' + v;
+});
+add('python: ambiente virtual do app (pip list)', async function () {
+  var l = await Quil.python.list(); must(l.some(function (p) { return p.name === 'pip'; }), l); return l.length + ' pacote(s) no venv';
+});
+add('node: versão, CommonJS, ES module e TypeScript', async function () {
+  var v = await Quil.node.version(); var a = R(await Quil.node.run('console.log(require("path").join("a","b"))')); must(a.stdout.trim() === 'a/b', a);
+  var b = R(await Quil.node.run('import os from "node:os"; console.log(os.platform())', { module: true })); must(b.stdout.trim() === 'android', b);
+  var t = R(await Quil.node.runTypeScript('const n: number = 21; console.log(n * 2)')); must(t.stdout.trim() === '42', t); return v;
+});
+add('node: servidor local como serviço + http no loopback', async function () {
+  var dir = await Quil.linux.workspace('t');
+  await Quil.linux.writeFile(dir + '/srv.js', 'require("http").createServer((q,s)=>s.end("node "+q.url)).listen(18765,"127.0.0.1")');
+  await Quil.linux.services.start('nodesrv', 'exec node ' + dir + '/srv.js');
+  try {
+    var txt = ''; for (var i = 0; i < 20 && !txt; i++) { await wait(500); try { txt = await (await Quil.http.fetch('http://127.0.0.1:18765/ola')).text(); } catch (e) {} }
+    must(txt === 'node /ola', txt); return txt;
+  } finally { await Quil.linux.services.stop('nodesrv'); }
+});
+add('compilador: C e C++ compilam e executam', async function () {
+  var c = await Quil.compiler.c('#include <stdio.h>\nint main(){int n;scanf("%d",&n);printf("%d\\n",n*n);return 0;}', { run: true, stdin: '12\n' });
+  must(c.ok && c.run.stdout.trim() === '144', c);
+  var cpp = await Quil.compiler.cpp('#include <iostream>\nint main(){std::cout<<"c++ ok\\n";}', { run: true }); must(cpp.ok && /c\+\+ ok/.test(cpp.run.stdout), cpp);
+  var bad = await Quil.compiler.c('int main( {', {}); must(!bad.ok && /error/.test(bad.log), bad); return 'C e C++ ok; erro reportado';
+});
+add('compilador: C para WebAssembly e execução na página e isolada', async function () {
+  var r = await Quil.compiler.wasm('__attribute__((visibility("default"))) int soma(int a,int b){return a+b;}'); must(r.ok, r.log);
+  var bytes = await Quil.compiler.readOutput(r.output); var m = await WebAssembly.instantiate(bytes, {}); must(m.instance.exports.soma(2, 40) === 42, 'página');
+  var iso = await Quil.wasm.run(bytes, { fn: 'soma', fnArgs: [20, 22] }); must(iso.result === 42, iso); return bytes.length + ' bytes de wasm';
+});
+add('git: init, commit, status, log, diff, branch, merge', async function () {
+  var d = (await Quil.linux.workspace('git')) + '/r' + Date.now(); await Quil.git.init(d);
+  await Quil.linux.exec('cd "$1" && git config user.email t@example.com && git config user.name Teste', { args: [d] });
+  await Quil.linux.writeFile(d + '/a.txt', 'um\n'); await Quil.git.add(d); await Quil.git.commit(d, 'primeiro');
+  await Quil.git.checkout(d, 'ramo', { create: true }); await Quil.linux.writeFile(d + '/a.txt', 'um\ndois\n'); var diff = await Quil.git.diff(d); must(/\+dois/.test(diff), diff);
+  var st = await Quil.git.status(d); must(st.files.length === 1, st); await Quil.git.add(d, 'a.txt'); await Quil.git.commit(d, 'segundo');
+  var cur = (await Quil.git.branch(d)).filter(function (b) { return b.current; })[0].name; must(cur === 'ramo', cur);
+  await Quil.git.run(['checkout', '-'], { dir: d }); R(await Quil.git.merge(d, 'ramo')); var log = await Quil.git.log(d); must(log.length === 2 && log[0].subject === 'segundo', log);
+  window.__repo = d; return log.length + ' commits';
+});
+add('git: clone, push e pull (repositório local)', async function () {
+  var base = await Quil.linux.workspace('git'); var bare = base + '/bare' + Date.now() + '.git', c = base + '/clone' + Date.now();
+  R(await Quil.git.run(['clone', '--bare', '--', window.__repo, bare])); await Quil.git.clone(bare, c);
+  await Quil.linux.exec('cd "$1" && git config user.email t@example.com && git config user.name Teste', { args: [c] });
+  await Quil.linux.writeFile(c + '/b.txt', 'b'); await Quil.git.add(c); await Quil.git.commit(c, 'do clone'); R(await Quil.git.push(c));
+  var log = await Quil.git.run(['--git-dir', bare, 'log', '--oneline', '-1']); must(/do clone/.test(log.stdout), log); R(await Quil.git.pull(c)); return 'push e pull ok';
+});
+add('ssh: chave, servidor local, exec, scp, sftp e encaminhamento', async function () {
+  var key = await Quil.ssh.keygen('diag'); R(await Quil.linux.exec('mkdir -p ~/.ssh && touch ~/.ssh/authorized_keys && grep -qF "$1" ~/.ssh/authorized_keys || echo "$1" >> ~/.ssh/authorized_keys; chmod 600 ~/.ssh/authorized_keys', { args: [key.publicKey] }));
+  await Quil.ssh.serverStart(); await wait(1500);
+  var user = (await Quil.linux.exec('whoami')).stdout.trim(); var target = { host: '127.0.0.1', port: 8022, user: user, identity: key.identity };
+  try {
+    var e = R(await Quil.ssh.exec(target, 'echo via-ssh $((6*7))')); must(e.stdout.trim() === 'via-ssh 42', e);
+    var w = await Quil.linux.workspace('ssh'); await Quil.linux.writeFile(w + '/origem.txt', 'copiado'); await Quil.ssh.upload(target, w + '/origem.txt', w + '/remoto.txt'); await Quil.ssh.download(target, w + '/remoto.txt', w + '/volta.txt');
+    must(new TextDecoder().decode(await Quil.linux.readFile(w + '/volta.txt')) === 'copiado', 'scp');
+    var l = R(await Quil.ssh.sftp(target, ['ls ' + w])); must(/volta\.txt/.test(l.stdout), l);
+    await Quil.linux.services.start('alvo', 'exec python -c "import http.server,socketserver;socketserver.TCPServer((\'127.0.0.1\',18766),http.server.SimpleHTTPRequestHandler).serve_forever()"');
+    await Quil.ssh.forward(target, 18767, '127.0.0.1', 18766);
+    var ok = false; for (var i = 0; i < 20 && !ok; i++) { await wait(500); try { ok = (await Quil.http.fetch('http://127.0.0.1:18767/')).status === 200; } catch (x) {} }
+    await Quil.ssh.stopForward(18767); await Quil.linux.services.stop('alvo'); must(ok, 'encaminhamento não respondeu'); return 'exec, scp, sftp e -L ok';
+  } finally { await Quil.ssh.serverStop(); }
+});
+add('ffmpeg: gerar vídeo, converter e inspecionar', async function () {
+  var d = await Quil.linux.workspace('ff');
+  R(await Quil.ffmpeg.run(['-y', '-f', 'lavfi', '-i', 'testsrc=duration=1:size=320x240:rate=10', '-pix_fmt', 'yuv420p', d + '/t.mp4']));
+  R(await Quil.ffmpeg.run(['-y', '-i', d + '/t.mp4', '-vf', 'scale=160:-2', d + '/t.webm']));
+  var p = await Quil.ffmpeg.probe(d + '/t.webm'); must(p.streams[0].width === 160, p); return p.format.format_name + ' ' + p.streams[0].width + 'x' + p.streams[0].height;
+});
+add('terminal: PTY real via ttyd (entrada, saída, tamanho)', async function () {
+  var term = await Quil.terminal.open({ cols: 90, rows: 20 }); var got = ''; var dec = new TextDecoder();
+  term.on('data', function (d) { got += dec.decode(d, { stream: true }); });
+  try {
+    await wait(1500); await term.write('stty size; echo resultado-$((100+23)); tty\n'); for (var i = 0; i < 20 && !/resultado-123[\s\S]*\/dev\/pts/.test(got); i++) await wait(300);
+    must(/resultado-123/.test(got), got.slice(-300)); must(/20 90/.test(got), 'tamanho: ' + got.slice(-300));
+    await term.resize(50, 10); await wait(500); got = ''; await term.write('stty size\n'); for (var k = 0; k < 20 && !/10 50/.test(got); k++) await wait(300); must(/10 50/.test(got), got.slice(-200)); return 'PTY com redimensionamento';
+  } finally { await term.close(); }
+});
+add('ocr: Tesseract do Termux (opcional)', async function () {
+  var c = document.createElement('canvas'); c.width = 600; c.height = 120; var g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, 600, 120); g.fillStyle = '#000'; g.font = 'bold 60px sans-serif'; g.fillText('QUIL 2026', 40, 85);
+  await Quil.fs.writeFile('ocr.png', await new Promise(function (r) { c.toBlob(r, 'image/png'); }));
+  var t = await Quil.ocr.run('ocr.png', { engine: 'termux', lang: 'eng' }); must(/QUIL\s*2026/i.test(t), t); return t.trim();
+});
+add('agendador: comando no Termux com o app aberto', async function () {
+  var d = await Quil.linux.workspace('ag'); await Quil.linux.exec('rm -f "$1"', { args: [d + '/marca'] });
+  await Quil.scheduler.set('tx', { inMs: 5000, termux: { command: 'bash', args: ['-c', 'date > ' + d + '/marca'] } });
+  var ok = false; for (var i = 0; i < 40 && !ok; i++) { await wait(1000); var r = await Quil.linux.exec('[ -s "$1" ] && echo sim || echo nao', { args: [d + '/marca'] }); ok = r.stdout.trim() === 'sim'; }
+  must(ok, 'o comando agendado não rodou em 40 s'); return 'rodou';
+});
+
+window.runAll = async function (filter) {
+  out.textContent = ''; results.length = 0;
+  for (var i = 0; i < window.tests.length; i++) {
+    var t = window.tests[i];
+    if (filter && t[0].indexOf(filter) < 0) continue;
+    try { var d = await t[1](); results.push({ name: t[0], state: 'ok', detail: d }); line(t[0], 'ok', d); }
+    catch (e) { results.push({ name: t[0], state: 'bad', detail: (e.code || '') + ' ' + e.message }); line(t[0], 'bad', (e.code || '') + ' ' + e.message); }
+  }
+  return results;
+};
+document.getElementById('run').onclick = function () { window.runAll(); };
+</script>
+</body>
+</html>

@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CRM — equipe</title>
+<style>
+  body { margin: 0; padding: 16px; font: 16px/1.5 system-ui, sans-serif; background: #f5f6fa; color: #1b1f2a; max-width: 720px; margin-inline: auto; }
+  h1 { font-size: 22px; } input { font: inherit; padding: 10px; border: 1px solid #c8cddb; border-radius: 10px; width: 100%; margin-bottom: 8px; }
+  button { font: inherit; padding: 10px 16px; border-radius: 10px; border: 0; background: #5b4bd6; color: white; cursor: pointer; }
+  li { background: white; border-radius: 10px; padding: 10px 12px; margin: 6px 0; list-style: none; display: flex; justify-content: space-between; gap: 8px; }
+  ul { padding: 0; } .x { background: #d65b5b; padding: 4px 10px; } #st { color: #5b4bd6; font-size: 13px; }
+</style>
+</head>
+<body>
+<h1>CRM — equipe</h1>
+<div id="st">conectando…</div>
+<input id="busca" placeholder="Buscar por nome ou telefone">
+<form id="f"><input id="nome" placeholder="Nome" required maxlength="120"><input id="tel" placeholder="Telefone" maxlength="40"><input id="email" placeholder="E-mail" maxlength="120"><button>Adicionar</button></form>
+<ul id="lista"></ul>
+<script>
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+async function carregar() {
+  const r = await fetch('/api/clientes?busca=' + encodeURIComponent($('busca').value));
+  if (!r.ok) { $('lista').innerHTML = '<li>Erro ' + r.status + '</li>'; return; }
+  const l = await r.json();
+  $('lista').innerHTML = l.map((c) => '<li><span><b>' + esc(c.nome) + '</b><br>' + esc(c.tel || '') + ' ' + esc(c.email || '') + '</span><button class="x" data-id="' + c.id + '">apagar</button></li>').join('') || '<li>Nenhum cliente</li>';
+}
+$('f').onsubmit = async (e) => {
+  e.preventDefault();
+  await fetch('/api/clientes', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ nome: $('nome').value, tel: $('tel').value, email: $('email').value }) });
+  $('f').reset();
+};
+$('lista').onclick = async (e) => { const id = e.target.dataset && e.target.dataset.id; if (id) await fetch('/api/clientes/' + id, { method: 'DELETE' }); };
+$('busca').oninput = carregar;
+const ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws');
+ws.onopen = () => { $('st').textContent = 'ao vivo'; };
+ws.onclose = () => { $('st').textContent = 'desconectado'; };
+ws.onmessage = carregar;
+carregar();
+</script>
+</body>
+</html>

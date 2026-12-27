@@ -1,0 +1,4 @@
+:root { color-scheme: dark; --do-css: sim; }
+body { margin: 0; padding: 14px; background: #10131b; color: #e6e8ef; font: 15px/1.45 system-ui, sans-serif; }
+button { font: inherit; min-height: 48px; padding: 0 16px; border-radius: 12px; border: 1px solid #3a4052; background: #1a1e29; color: inherit; }
+.row { padding: 5px 0; border-bottom: 1px solid #222838; word-break: break-word; } .ok { color: #6fdc8c; } .bad { color: #ff7b7b; }

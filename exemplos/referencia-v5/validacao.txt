@@ -1,0 +1,132 @@
+Validação das 25 apps de referência V5 com o validador da skill (scripts/validate.mjs, sem alterações).
+Gerado em 2026-12-18T23:44:54.684Z com Node v26.14.0.
+Comando usado para cada caminho (abaixo abreviado como <validate>):
+  node -e "import('file:///C:/PROJETOS%20ANDROID/QuilProduction/skill/quil-app-builder/scripts/validate.mjs').then(({validate})=>{const r=validate(process.argv[1]);console.log(JSON.stringify({e:r.errors,w:r.warnings}))})" "<caminho do app>"
+Pronto = 0 erros e 0 avisos. Nada disto é teste em aparelho ou emulador Android.
+
+01-diagnostico.html
+  comando: node -e "<validate>" "C:\PROJETOS ANDROID\QuilProduction\exemplos\referencia-v5\01-diagnostico.html"
+  saída: {"e":[],"w":[]}
+  erros: 0  avisos: 0
+
+02-orbita-drive.html
+  comando: node -e "<validate>" "C:\PROJETOS ANDROID\QuilProduction\exemplos\referencia-v5\02-orbita-drive.html"
+  saída: {"e":[],"w":[]}
+  erros: 0  avisos: 0
+
+03-cofre-offline.html
+  comando: node -e "<validate>" "C:\PROJETOS ANDROID\QuilProduction\exemplos\referencia-v5\03-cofre-offline.html"
+  saída: {"e":[],"w":[]}
+  erros: 0  avisos: 0
+
+04-arquivos-na-rede.html
+  comando: node -e "<validate>" "C:\PROJETOS ANDROID\QuilProduction\exemplos\referencia-v5\04-arquivos-na-rede.html"
+  saída: {"e":[],"w":[]}
+  erros: 0  avisos: 0
+
+05-site-historico
+  comando: node -e "<validate>" "C:\PROJETOS ANDROID\QuilProduction\exemplos\referencia-v5\05-site-historico"
+  saída: {"e":[],"w":[]}
+  erros: 0  avisos: 0
+
+06-estudio-linux.html
+  comando: node -e "<validate>" "C:\PROJETOS ANDROID\QuilProduction\exemplos\referencia-v5\06-estudio-linux.html"
+  saída: {"e":[],"w":[]}
+  erros: 0  avisos: 0
+
+07-lab-compiladores.html
+  comando: node -e "<validate>" "C:\PROJETOS ANDROID\QuilProduction\exemplos\referencia-v5\07-lab-compiladores.html"
+  saída: {"e":[],"w":[]}
+  erros: 0  avisos: 0
+
+08-computador-convidado.html
+  comando: node -e "<validate>" "C:\PROJETOS ANDROID\QuilProduction\exemplos\referencia-v5\08-computador-convidado.html"
+  saída: {"e":[],"w":[]}
+  erros: 0  avisos: 0
+
+09-motor-conversa.html
+  comando: node -e "<validate>" "C:\PROJETOS ANDROID\QuilProduction\exemplos\referencia-v5\09-motor-conversa.html"
+  saída: {"e":[],"w":[]}
+  erros: 0  avisos: 0
+
+10-classificador-imagens.html
+  comando: node -e "<validate>" "C:\PROJETOS ANDROID\QuilProduction\exemplos\referencia-v5\10-classificador-imagens.html"
+  saída: {"e":[],"w":[]}
+  erros: 0  avisos: 0
+
+11-estudio-grafico.html
+  comando: node -e "<validate>" "C:\PROJETOS ANDROID\QuilProduction\exemplos\referencia-v5\11-estudio-grafico.html"
+  saída: {"e":[],"w":[]}
+  erros: 0  avisos: 0
+
+12-regua-ar.html
+  comando: node -e "<validate>" "C:\PROJETOS ANDROID\QuilProduction\exemplos\referencia-v5\12-regua-ar.html"
+  saída: {"e":[],"w":[]}
+  erros: 0  avisos: 0
+
+13-navegador-controle.html
+  comando: node -e "<validate>" "C:\PROJETOS ANDROID\QuilProduction\exemplos\referencia-v5\13-navegador-controle.html"
+  saída: {"e":[],"w":[]}
+  erros: 0  avisos: 0
+
+14-launcher-teste.html
+  comando: node -e "<validate>" "C:\PROJETOS ANDROID\QuilProduction\exemplos\referencia-v5\14-launcher-teste.html"
+  saída: {"e":[],"w":[]}
+  erros: 0  avisos: 0
+
+15-ilha-midia.html
+  comando: node -e "<validate>" "C:\PROJETOS ANDROID\QuilProduction\exemplos\referencia-v5\15-ilha-midia.html"
+  saída: {"e":[],"w":[]}
+  erros: 0  avisos: 0
+
+16-painel-automacao.html
+  comando: node -e "<validate>" "C:\PROJETOS ANDROID\QuilProduction\exemplos\referencia-v5\16-painel-automacao.html"
+  saída: {"e":[],"w":[]}
+  erros: 0  avisos: 0
+
+17-estacao-sensores.html
+  comando: node -e "<validate>" "C:\PROJETOS ANDROID\QuilProduction\exemplos\referencia-v5\17-estacao-sensores.html"
+  saída: {"e":[],"w":[]}
+  erros: 0  avisos: 0
+
+18-bancada-iot.html
+  comando: node -e "<validate>" "C:\PROJETOS ANDROID\QuilProduction\exemplos\referencia-v5\18-bancada-iot.html"
+  saída: {"e":[],"w":[]}
+  erros: 0  avisos: 0
+
+19-scanner-local.html
+  comando: node -e "<validate>" "C:\PROJETOS ANDROID\QuilProduction\exemplos\referencia-v5\19-scanner-local.html"
+  saída: {"e":[],"w":[]}
+  erros: 0  avisos: 0
+
+20-arquivo-inteligente.html
+  comando: node -e "<validate>" "C:\PROJETOS ANDROID\QuilProduction\exemplos\referencia-v5\20-arquivo-inteligente.html"
+  saída: {"e":[],"w":[]}
+  erros: 0  avisos: 0
+
+21-organizador-pessoal.html
+  comando: node -e "<validate>" "C:\PROJETOS ANDROID\QuilProduction\exemplos\referencia-v5\21-organizador-pessoal.html"
+  saída: {"e":[],"w":[]}
+  erros: 0  avisos: 0
+
+22-estudio-criacao.html
+  comando: node -e "<validate>" "C:\PROJETOS ANDROID\QuilProduction\exemplos\referencia-v5\22-estudio-criacao.html"
+  saída: {"e":[],"w":[]}
+  erros: 0  avisos: 0
+
+23-oficina-linguagens.html
+  comando: node -e "<validate>" "C:\PROJETOS ANDROID\QuilProduction\exemplos\referencia-v5\23-oficina-linguagens.html"
+  saída: {"e":[],"w":[]}
+  erros: 0  avisos: 0
+
+24-interface-alternativa.html
+  comando: node -e "<validate>" "C:\PROJETOS ANDROID\QuilProduction\exemplos\referencia-v5\24-interface-alternativa.html"
+  saída: {"e":[],"w":[]}
+  erros: 0  avisos: 0
+
+25-migracao-completa.html
+  comando: node -e "<validate>" "C:\PROJETOS ANDROID\QuilProduction\exemplos\referencia-v5\25-migracao-completa.html"
+  saída: {"e":[],"w":[]}
+  erros: 0  avisos: 0
+
+TOTAL: 25 apps, 0 erros, 0 avisos

@@ -1,0 +1,52 @@
+# Versão de ENTRADA de OPÇÕES de funções e de CAMPOS do manifesto (V5 R6). Escrito à mão, com a evidência ao lado:
+# opção não aparece na lista de nomes, então só entra aqui o que foi conferido nos zips de fonte de entrega/ (4.7.0 não tinha, a versão abaixo tinha).
+# Formato: <função>#<opção> <versão>   ou   manifest#<campo> <versão>. O validador (skill/scripts/validate.mjs) e o inventário
+# de SDK do app (SdkInventory.kt) leem estas linhas pelo catálogo gerado; não reduza um minQuil sem a prova correspondente.
+models.load#accelerator 4.9.0
+models.load#npuOnly 4.9.0
+models.load#fp16 4.9.0
+models.load#nchw 4.9.0
+manifest#created 4.8.0
+manifest#display 4.8.0
+manifest#zoom 4.8.0
+# 4.12.0 (V5 M-04): notificações com categoria, progresso, ações, grupo, visibilidade e silêncio; não existiam na 4.11.0 (BridgeMethods só lia title/body/tag)
+notifications.show#category 4.12.0
+notifications.show#progress 4.12.0
+notifications.show#actions 4.12.0
+notifications.show#group 4.12.0
+notifications.show#visibility 4.12.0
+notifications.show#silent 4.12.0
+notifications.show#image 4.12.0
+notifications.show#imageScope 4.12.0
+notifications.show#messages 4.12.0
+notifications.show#route 4.12.0
+# 4.12.0: conferido na 4.11.0 (WidgetsModule só lia title/lines/progress/action; ServerModule não tinha name/hostname)
+server.start#name 4.12.0
+server.start#hostname 4.12.0
+server.start#onnetwork 4.12.0
+manifest#legacy 4.12.0
+widgets.update#id 4.12.0
+widgets.update#value 4.12.0
+widgets.update#unit 4.12.0
+widgets.update#chart 4.12.0
+widgets.update#items 4.12.0
+widgets.update#buttons 4.12.0
+widgets.update#image 4.12.0
+widgets.update#grid 4.12.0
+widgets.update#clock 4.12.0
+widgets.update#timer 4.12.0
+widgets.update#icon 4.12.0
+widgets.update#background 4.12.0
+widgets.update#accent 4.12.0
+widgets.pin#id 4.12.0
+widgets.pin#size 4.12.0
+archive.create#password 4.13.0
+archive.extract#only 4.13.0
+archive.extract#password 4.13.0
+archive.list#password 4.13.0
+termux.internal.spawn#gpu 4.13.0
+tts.speak#engine 4.13.0
+tts.speak#onWord 4.13.0
+tts.speak#queue 4.13.0
+tts.speak#variant 4.13.0
+tts.speak#volume 4.13.0

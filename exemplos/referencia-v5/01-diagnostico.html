@@ -1,0 +1,453 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Diagnóstico do aparelho</title>
+<script type="quil+json">
+{
+  "id": "com.quil.referencia.diagnostico",
+  "name": "Diagnóstico do aparelho",
+  "version": "1.0.0",
+  "minQuil": "4.4.0",
+  "display": "immersive",
+  "description": "Perfil automático de desempenho, modo econômico e reação à mudança de temperatura do aparelho.",
+  "permissions": [
+    "storage.files"
+  ]
+}
+</script>
+<!-- Notas desta versão para a central Feedback e Erros (e para a próxima IA que mexer no app). -->
+<script type="application/quil-dev+json">
+{
+  "appVersion": "1.0.0",
+  "changes": [
+    "primeira versão da app de referência V5"
+  ],
+  "pending": [
+    "calibrar os limites de memória e núcleos com medidas reais de aparelhos"
+  ],
+  "limitations": [],
+  "testsDone": [
+    "validador da skill (scripts/validate.mjs): 0 erros e 0 avisos"
+  ],
+  "testsNotDone": [
+    "aparelho Android físico",
+    "emulador Android"
+  ],
+  "fixedIssues": []
+}
+</script>
+<style>
+  :root { color-scheme: dark; --fundo: #10131b; --cartao: #171b26; --borda: #343b4f; --texto: #e6e8ef; --suave: #a3abc6; --foco: #7aa2ff;
+    --ok: #4cc38a; --falha: #ff6b6b; --recusa: #f0b84a; --info: #7aa2ff; }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  /* Tela cheia sem esconder nada: as áreas seguras entram UMA vez, aqui na raiz. */
+  body { margin: 0; min-height: 100vh; min-height: 100dvh; background: var(--fundo); color: var(--texto); font: 1rem/1.5 system-ui, sans-serif;
+    padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); }
+  main { max-width: 46rem; margin: 0 auto; }
+  h1 { font-size: 1.45rem; margin: 0; }
+  h2 { font-size: 1.1rem; margin: 0 0 8px; }
+  h3 { font-size: 1rem; margin: 12px 0 6px; }
+  .topo { display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; margin-bottom: 8px; }
+  .intro { color: var(--suave); margin: 4px 0 12px; }
+  .card { background: var(--cartao); border: 1px solid var(--borda); border-radius: 16px; padding: 14px; margin: 12px 0; }
+  .linha { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 8px 0; }
+  :focus-visible { outline: 3px solid var(--foco); outline-offset: 2px; }
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
+  button, input, select, textarea { font: inherit; min-height: 48px; border-radius: 12px; border: 1px solid var(--borda); background: #1f2433; color: inherit; padding: 0 14px; }
+  textarea { padding: 10px 14px; width: 100%; min-height: 96px; resize: vertical; }
+  input, select { max-width: 100%; }
+  input[type="checkbox"], input[type="radio"] { min-height: 24px; width: 24px; height: 24px; }
+  label.opcao { display: inline-flex; align-items: center; gap: 8px; min-height: 48px; }
+  button { cursor: pointer; min-width: 48px; }
+  button.principal { background: #2b4fb3; border-color: #3f66d6; }
+  button.perigo { border-color: var(--falha); }
+  button:disabled { opacity: .55; cursor: default; }
+  button[aria-busy="true"]::after { content: " …"; }
+  .estado { margin: 8px 0; padding: 8px 12px; border-radius: 10px; border-left: 4px solid var(--borda); color: var(--suave); white-space: pre-wrap; overflow-wrap: anywhere; }
+  .estado:empty { display: none; }
+  .estado[data-tipo="carregando"] { border-color: var(--info); color: var(--texto); }
+  .estado[data-tipo="ok"] { border-color: var(--ok); color: var(--texto); }
+  .estado[data-tipo="vazio"] { border-color: var(--borda); }
+  .estado[data-tipo="recusa"] { border-color: var(--recusa); color: var(--texto); }
+  .estado[data-tipo="falha"] { border-color: var(--falha); color: var(--texto); }
+  .estado[data-tipo="info"] { border-color: var(--info); }
+  .aviso { background: #3a2c12; border: 1px solid var(--recusa); border-radius: 12px; padding: 10px 12px; }
+  ul.itens { list-style: none; padding: 0; margin: 8px 0; }
+  ul.itens li { padding: 8px 10px; border-bottom: 1px solid var(--borda); overflow-wrap: anywhere; }
+  ul.itens li.vazio { color: var(--suave); font-style: italic; }
+  ul.itens li button { margin: 4px 4px 0 0; }
+  pre { background: #0b0e14; border: 1px solid var(--borda); border-radius: 10px; padding: 10px; overflow: auto; max-height: 18rem; white-space: pre-wrap; overflow-wrap: anywhere; font: .85rem/1.4 ui-monospace, monospace; }
+  pre:empty { display: none; }
+  .neg { border-color: var(--recusa); }
+  .lacunas li { color: var(--suave); }
+  code { font: .9em ui-monospace, monospace; }
+  canvas { max-width: 100%; border-radius: 10px; background: #0b0e14; }
+  .medidor { height: 12px; background: #0b0e14; border-radius: 6px; overflow: hidden; border: 1px solid var(--borda); }
+  .medidor > span { display: block; height: 100%; background: var(--info); width: 0; }
+</style>
+</head>
+<body>
+<main>
+<header class="topo"><h1>Diagnóstico do aparelho</h1><button id="feedback" type="button">Enviar feedback</button></header>
+<p id="aviso-quil" class="aviso" role="alert" hidden></p>
+<p class="intro">Lê o perfil do aparelho, escolhe sozinho um nível de desempenho (alto, equilibrado ou econômico), entra em modo econômico quando a bateria economiza ou o aparelho esquenta e mostra cada mudança de temperatura.</p>
+<section class="card" aria-labelledby="perfil-t">
+  <h2 id="perfil-t">1. Perfil automático</h2>
+  <div class="linha">
+    <button id="ler-perfil" class="principal" type="button">Ler perfil do aparelho</button>
+    <button id="exportar" type="button">Exportar perfil (JSON)</button>
+    <button id="restaurar" type="button">Restaurar último perfil salvo</button>
+  </div>
+  <p id="perfil-estado" class="estado" role="status" data-tipo="vazio">Nenhum perfil lido ainda. Toque em "Ler perfil do aparelho".</p>
+  <ul id="perfil-lista" class="itens"></ul>
+</section>
+<section class="card" aria-labelledby="modo-t">
+  <h2 id="modo-t">2. Modo econômico</h2>
+  <div class="linha">
+    <label for="modo">Modo do app</label>
+    <select id="modo">
+      <option value="auto">Automático (segue o aparelho)</option>
+      <option value="economico">Forçar econômico</option>
+      <option value="desempenho">Forçar desempenho</option>
+    </select>
+    <button id="ler-recursos" type="button">Ler bateria e memória</button>
+  </div>
+  <p id="modo-estado" class="estado" role="status" data-tipo="vazio">Modo ainda não avaliado.</p>
+  <p>Carga de demonstração (o efeito real do modo): quadros por segundo da animação abaixo.</p>
+  <canvas id="demo" width="320" height="80" aria-label="Animação de carga: mais lenta no modo econômico"></canvas>
+  <p id="fps" class="estado" role="status"></p>
+</section>
+<section class="card" aria-labelledby="temp-t">
+  <h2 id="temp-t">3. Mudança de temperatura</h2>
+  <div class="linha">
+    <button id="acompanhar" type="button">Acompanhar temperatura</button>
+    <button id="parar" type="button">Parar</button>
+    <button id="limpar" type="button">Limpar histórico</button>
+  </div>
+  <p id="temp-estado" class="estado" role="status" data-tipo="vazio">Sem acompanhamento ativo.</p>
+  <ul id="temp-lista" class="itens"></ul>
+</section>
+<section class="card neg" aria-labelledby="neg-t">
+  <h2 id="neg-t">Caso negativo</h2>
+  <p>Restaurar um perfil salvo que não existe (<code>perfil-inexistente.json</code>).</p>
+  <p><strong>Resultado esperado:</strong> recusa com <code>not_found</code> e nenhum dado inventado na tela.</p>
+  <button id="neg-rodar" type="button">Executar caso negativo</button>
+  <p id="neg-saida" class="estado" role="status"></p>
+</section>
+
+</main>
+<script>
+// Base comum das apps de referência V5 (igual em todas): estados visíveis, erros com e.code e e.message,
+// aviso fora do Quil, botão de feedback, caso negativo executável e navegação por teclado/controle (setas).
+window.UI = (function () {
+  'use strict';
+  const $ = (id) => document.getElementById(id);
+  const temQuil = typeof window.Quil === 'object' && window.Quil !== null;
+
+  /** Mostra um estado visível: carregando | vazio | recusa | falha | ok | info. */
+  function status(id, tipo, texto) {
+    const el = $(id);
+    if (!el) return;
+    el.dataset.tipo = tipo;
+    el.textContent = texto;
+  }
+  /** Sempre "código: mensagem", para quem lê o erro saber o que aconteceu. */
+  function erroTexto(e) {
+    if (!e) return 'erro: desconhecido';
+    return (e.code || e.name || 'erro') + ': ' + (e.message || String(e));
+  }
+  const RECUSAS = ['permission_denied', 'android_permission_denied', 'android_special_permission_needed', 'not_allowed', 'auth_failed', 'trusted_mode_off'];
+  const ENTRADA = ['not_found', 'bad_args', 'bad_path', 'bad_type'];
+  function tipoDoErro(e) {
+    if (e && e.code === 'cancelled') return 'info';
+    // entrada que não existe ou não serve (arquivo, modelo, argumento): o usuário corrige; não é defeito do app
+    if (e && ENTRADA.includes(e.code)) return 'entrada';
+    return e && RECUSAS.includes(e.code) ? 'recusa' : 'falha';
+  }
+  /** Falha tratada: estado na tela + registro na central Feedback e Erros (menos cancelamento e recusa). */
+  function falha(id, e, onde) {
+    const tipo = tipoDoErro(e);
+    const dica = tipo === 'recusa' ? ' — permita em Detalhes do app, no Quil, e toque de novo.'
+      : tipo === 'info' ? ' — nada foi alterado.' : tipo === 'entrada' ? ' — confira o que foi informado; nada foi alterado.' : ' — toque de novo para tentar outra vez.';
+    status(id, tipo === 'entrada' ? 'recusa' : tipo, (tipo === 'recusa' ? 'Recusado: ' : tipo === 'info' ? 'Cancelado: ' : tipo === 'entrada' ? 'Não deu: ' : 'Falhou: ') + erroTexto(e) + dica);
+    if (temQuil && Quil.errors && tipo === 'falha') Quil.errors.report(e, { code: onde || 'app' }).catch(() => {});
+    return tipo;
+  }
+  /** Liga um botão a uma ação assíncrona; desativa enquanto roda (evita toque duplo). */
+  function liga(id, fn) {
+    const b = $(id);
+    if (!b) return;
+    b.addEventListener('click', async () => {
+      if (b.disabled) return;
+      b.disabled = true;
+      b.setAttribute('aria-busy', 'true');
+      try { await fn(); } catch (e) { console.error(e); } finally { b.disabled = false; b.removeAttribute('aria-busy'); }
+    });
+  }
+  /** Preenche uma lista; sem itens mostra o estado vazio. fmt(item, li) pode devolver texto ou montar o li. */
+  function lista(id, itens, vazio, fmt) {
+    const ul = $(id);
+    if (!ul) return;
+    ul.textContent = '';
+    if (!itens || !itens.length) {
+      const li = document.createElement('li');
+      li.className = 'vazio';
+      li.textContent = vazio;
+      ul.appendChild(li);
+      return;
+    }
+    for (const it of itens) {
+      const li = document.createElement('li');
+      const r = fmt ? fmt(it, li) : String(it);
+      if (typeof r === 'string') li.textContent = r;
+      ul.appendChild(li);
+    }
+  }
+  /** Botão auxiliar dentro de listas. */
+  function botao(texto, fn, classe) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = texto;
+    if (classe) b.className = classe;
+    b.addEventListener('click', async () => { b.disabled = true; try { await fn(); } finally { b.disabled = false; } });
+    return b;
+  }
+  /**
+   * Caso negativo: fn deve REJEITAR com um dos códigos esperados (ou devolver {passou, obtido}).
+   * O resultado obtido aparece ao lado do esperado.
+   */
+  function negativo(codigos, fn) {
+    liga('neg-rodar', async () => {
+      status('neg-saida', 'carregando', 'Executando o caso negativo…');
+      try {
+        const r = await fn();
+        if (r && typeof r.passou === 'boolean') status('neg-saida', r.passou ? 'ok' : 'falha', (r.passou ? 'CONFERE — ' : 'DIVERGENTE — ') + 'obtido: ' + r.obtido);
+        else status('neg-saida', 'falha', 'DIVERGENTE — a chamada deveria falhar, mas resolveu: ' + JSON.stringify(r));
+      } catch (e) {
+        const confere = !codigos.length || codigos.includes(e.code);
+        status('neg-saida', confere ? 'ok' : 'falha', (confere ? 'CONFERE — recusou como esperado. ' : 'DIVERGENTE — recusou com outro código. ') + 'Obtido: ' + erroTexto(e));
+      }
+    });
+  }
+  /** Lê o manifesto embutido (para comparar minQuil com a versão do Quil). */
+  function manifesto() {
+    try { return JSON.parse(document.querySelector('script[type="quil+json"]').textContent); } catch (e) { return {}; }
+  }
+  function versaoMenor(a, b) {
+    const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number);
+    for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) < (y[i] || 0); }
+    return false;
+  }
+  // Setas (teclado, controle remoto de TV e D-pad de controle) movem o foco entre os controles da página.
+  function focaveis() {
+    return [...document.querySelectorAll('button, input, select, textarea, a[href], [tabindex="0"]')]
+      .filter((el) => !el.disabled && !el.hidden && el.offsetParent !== null);
+  }
+  document.addEventListener('keydown', (ev) => {
+    if (!['ArrowDown', 'ArrowUp'].includes(ev.key)) return;
+    const alvo = document.activeElement;
+    if (alvo && (alvo.tagName === 'TEXTAREA' || alvo.tagName === 'SELECT' || (alvo.tagName === 'INPUT' && alvo.type !== 'checkbox' && alvo.type !== 'radio'))) return;
+    const lista2 = focaveis();
+    if (!lista2.length) return;
+    const i = lista2.indexOf(alvo);
+    const prox = ev.key === 'ArrowDown' ? lista2[Math.min(lista2.length - 1, i + 1)] : lista2[Math.max(0, i - 1)];
+    if (prox) { prox.focus(); ev.preventDefault(); }
+  });
+  function iniciar() {
+    const aviso = $('aviso-quil');
+    const fb = $('feedback');
+    if (!temQuil) {
+      // Fora do Quil (navegador comum): explica e desativa o que depende do Quil; os botões data-livre continuam.
+      aviso.hidden = false;
+      aviso.textContent = 'Este app foi feito para o Quil Production. Fora dele (navegador comum) as funções do Quil não existem: '
+        + 'importe o arquivo no Quil para usar. Os botões que dependem do Quil ficam desativados.';
+      document.querySelectorAll('button:not([data-livre])').forEach((b) => { b.disabled = true; });
+      if (fb) fb.hidden = true;
+      return false;
+    }
+    const m = manifesto();
+    if (m.minQuil && Quil.version && versaoMenor(Quil.version, m.minQuil)) {
+      aviso.hidden = false;
+      aviso.textContent = 'Este app pede o Quil ' + m.minQuil + ' ou mais novo; este é o ' + Quil.version + '. Atualize o Quil: algumas funções vão falhar.';
+    }
+    if (fb) {
+      if (!Quil.feedback) fb.hidden = true;
+      else fb.addEventListener('click', () => Quil.feedback.open({ screen: document.title }).catch((e) => { aviso.hidden = false; falha('aviso-quil', e, 'feedback'); }));
+    }
+    return true;
+  }
+  return { $, temQuil, status, erroTexto, falha, liga, lista, botao, negativo, iniciar };
+})();
+</script>
+<script>
+(function () {
+  'use strict';
+  const { $, status, falha, liga, lista, negativo } = UI;
+  if (!UI.iniciar()) return;
+
+  const NIVEIS_QUENTES = ['severe', 'critical', 'emergency', 'shutdown'];
+  const GB = 1024 * 1024 * 1024;
+  let perfil = null;
+  let termico = null;     // último estado térmico conhecido
+  let economiaAparelho = false;
+  let assinaturaTermica = null;
+  let assinaturaEventos = null;
+  const historico = [];
+
+  /** Regra do perfil automático: memória, núcleos de desempenho e Vulkan. Explica cada critério. */
+  function classificar(p) {
+    const motivos = [];
+    let pontos = 0;
+    const memGb = p.memory.totalBytes / GB;
+    if (memGb >= 8) { pontos += 2; motivos.push('memória de ' + memGb.toFixed(1) + ' GB (≥ 8): +2'); }
+    else if (memGb >= 4) { pontos += 1; motivos.push('memória de ' + memGb.toFixed(1) + ' GB (4 a 8): +1'); }
+    else motivos.push('memória de ' + memGb.toFixed(1) + ' GB (< 4): +0');
+    const perf = p.cpu.performanceCores || 0;
+    if (perf >= 4) { pontos += 2; motivos.push(perf + ' núcleos de desempenho (≥ 4): +2'); }
+    else if (perf >= 2) { pontos += 1; motivos.push(perf + ' núcleos de desempenho (2 a 3): +1'); }
+    else motivos.push(perf + ' núcleos de desempenho: +0');
+    if (p.vulkan && p.vulkan.compute) { pontos += 1; motivos.push('Vulkan com computação: +1'); }
+    else motivos.push('sem Vulkan de computação: +0');
+    if (p.memory.lowMemory) { pontos -= 2; motivos.push('Android avisa pouca memória agora: −2'); }
+    const nivel = pontos >= 4 ? 'alto' : pontos >= 2 ? 'equilibrado' : 'econômico';
+    return { nivel, pontos, motivos };
+  }
+
+  function mostrarPerfil(p, origem) {
+    perfil = p;
+    const c = classificar(p);
+    status('perfil-estado', 'ok', 'Perfil ' + origem + ': nível automático "' + c.nivel + '" (' + c.pontos + ' pontos).');
+    lista('perfil-lista', [
+      'Aparelho: ' + p.device.manufacturer + ' ' + p.device.model + ' — Android ' + p.android.release + ' (SDK ' + p.android.sdk + ')',
+      'SoC: ' + (p.soc.manufacturer || '?') + ' ' + p.soc.model + ' — ' + p.cpu.cores + ' núcleos, ABIs ' + p.cpu.abis.join(', '),
+      'Armazenamento livre: ' + (p.storage.freeBytes / GB).toFixed(1) + ' GB de ' + (p.storage.totalBytes / GB).toFixed(1) + ' GB',
+      'Vulkan: ' + (p.vulkan.apiVersion || 'não declarado') + ' — NNAPI ' + (p.nnapi.deprecated ? 'obsoleta' : 'disponível'),
+    ].concat(c.motivos.map((m) => 'Critério: ' + m)), 'Perfil vazio.');
+    if (p.thermal) aplicarTermico(p.thermal, false);
+    avaliarModo();
+  }
+
+  liga('ler-perfil', async () => {
+    status('perfil-estado', 'carregando', 'Lendo o perfil do aparelho…');
+    try {
+      const p = await Quil.hardware.profile();
+      await Quil.fs.writeJSON('ultimo-perfil.json', p);
+      mostrarPerfil(p, 'lido agora');
+    } catch (e) { falha('perfil-estado', e, 'perfil'); }
+  });
+
+  liga('exportar', async () => {
+    if (!perfil) { status('perfil-estado', 'vazio', 'Leia o perfil antes de exportar.'); return; }
+    status('perfil-estado', 'carregando', 'Gravando o arquivo…');
+    try {
+      const r = await Quil.files.save(JSON.stringify(perfil, null, 2), { name: 'perfil-aparelho.json', mime: 'application/json' });
+      status('perfil-estado', 'ok', 'Perfil exportado em ' + (r.path || 'local escolhido') + '.');
+    } catch (e) { falha('perfil-estado', e, 'exportar'); }
+  });
+
+  liga('restaurar', async () => {
+    status('perfil-estado', 'carregando', 'Procurando o último perfil salvo…');
+    try {
+      if (!(await Quil.fs.exists('ultimo-perfil.json'))) { status('perfil-estado', 'vazio', 'Nenhum perfil salvo ainda: leia o perfil primeiro.'); return; }
+      mostrarPerfil(await Quil.fs.readJSON('ultimo-perfil.json'), 'restaurado do arquivo');
+    } catch (e) { falha('perfil-estado', e, 'restaurar'); }
+  });
+
+  // ------------------------------------------------------------------ modo econômico
+  let fpsAlvo = 30;
+  function avaliarModo() {
+    const escolha = $('modo').value;
+    const quente = termico && NIVEIS_QUENTES.includes(termico.status);
+    const nivel = perfil ? classificar(perfil).nivel : null;
+    let economico;
+    let motivo;
+    if (escolha === 'economico') { economico = true; motivo = 'forçado por você'; }
+    else if (escolha === 'desempenho') { economico = false; motivo = 'forçado por você (atenção: o aparelho pode esquentar)'; }
+    else if (economiaAparelho) { economico = true; motivo = 'a economia de bateria do Android está ligada'; }
+    else if (quente) { economico = true; motivo = 'o aparelho está quente (' + termico.status + ')'; }
+    else if (nivel === 'econômico') { economico = true; motivo = 'o perfil automático é econômico'; }
+    else { economico = false; motivo = perfil ? 'perfil ' + nivel + ' e temperatura normal' : 'ainda sem perfil: leia o perfil para decidir melhor'; }
+    fpsAlvo = economico ? 5 : 30;
+    status('modo-estado', economico ? 'info' : 'ok', (economico ? 'Modo ECONÔMICO' : 'Modo de DESEMPENHO') + ' — ' + motivo + '. Animação a ' + fpsAlvo + ' quadros/s.');
+    Quil.fs.writeJSON('modo.json', { escolha }).catch(() => {});
+  }
+  $('modo').addEventListener('change', avaliarModo);
+
+  liga('ler-recursos', async () => {
+    status('modo-estado', 'carregando', 'Lendo bateria, memória e economia de energia…');
+    try {
+      const r = await Quil.device.resources();
+      economiaAparelho = !!r.powerSave;
+      avaliarModo();
+      status('modo-estado', $('modo-estado').dataset.tipo, $('modo-estado').textContent + '\nMemória livre: ' + (r.memory.availableBytes / GB).toFixed(2) + ' GB' + (r.memory.low ? ' (baixa)' : '') + ' · economia de bateria: ' + (r.powerSave ? 'ligada' : 'desligada') + ' · térmico: ' + r.thermal);
+    } catch (e) { falha('modo-estado', e, 'recursos'); }
+  });
+
+  // animação de carga: o modo econômico reduz de verdade o trabalho por segundo
+  const ctx = $('demo').getContext('2d');
+  let x = 0, quadros = 0, ultimo = 0, marca = performance.now();
+  function desenhar(t) {
+    requestAnimationFrame(desenhar);
+    if (t - ultimo < 1000 / fpsAlvo) return;
+    ultimo = t;
+    quadros++;
+    x = (x + 6) % 320;
+    ctx.fillStyle = '#0b0e14'; ctx.fillRect(0, 0, 320, 80);
+    ctx.fillStyle = fpsAlvo === 5 ? '#4cc38a' : '#7aa2ff'; ctx.fillRect(x, 20, 40, 40);
+    if (t - marca >= 1000) { $('fps').textContent = 'Medido: ' + quadros + ' quadros no último segundo.'; quadros = 0; marca = t; }
+  }
+  requestAnimationFrame(desenhar);
+
+  // ------------------------------------------------------------------ temperatura
+  function aplicarTermico(t, registrar) {
+    const mudou = !termico || termico.status !== t.status;
+    termico = t;
+    economiaAparelho = !!t.powerSave;
+    if (registrar && mudou) {
+      historico.unshift(new Date().toLocaleTimeString() + ' — ' + t.status + (t.batteryTemperatureC != null ? ' · bateria ' + t.batteryTemperatureC.toFixed(1) + ' °C' : '') + (t.headroom10s != null ? ' · folga 10 s: ' + t.headroom10s.toFixed(2) : ''));
+      lista('temp-lista', historico, 'Nenhuma mudança registrada.');
+    }
+    status('temp-estado', NIVEIS_QUENTES.includes(t.status) ? 'falha' : 'ok', 'Temperatura atual: ' + t.status + (NIVEIS_QUENTES.includes(t.status) ? ' — quente: o modo automático passa a econômico.' : ' — normal.'));
+    avaliarModo();
+  }
+
+  liga('acompanhar', async () => {
+    if (assinaturaTermica) { status('temp-estado', 'info', 'Já está acompanhando.'); return; }
+    status('temp-estado', 'carregando', 'Ligando o acompanhamento…');
+    try {
+      aplicarTermico(await Quil.hardware.thermal(), true);
+      assinaturaTermica = await Quil.hardware.watchThermal((t) => aplicarTermico(t, true));
+      // energia e bateria também mudam a decisão do modo econômico
+      assinaturaEventos = await Quil.events.on(['power', 'battery'], (tipo, dados) => {
+        if (tipo === 'power' && dados && typeof dados.powerSave === 'boolean') { economiaAparelho = dados.powerSave; avaliarModo(); }
+        historico.unshift(new Date().toLocaleTimeString() + ' — evento ' + tipo + ': ' + JSON.stringify(dados));
+        lista('temp-lista', historico.slice(0, 50), 'Nenhuma mudança registrada.');
+      });
+    } catch (e) { falha('temp-estado', e, 'temperatura'); }
+  });
+
+  liga('parar', async () => {
+    try {
+      if (assinaturaTermica) await assinaturaTermica.close();
+      if (assinaturaEventos) await assinaturaEventos.stop();
+      assinaturaTermica = null; assinaturaEventos = null;
+      status('temp-estado', 'vazio', 'Acompanhamento parado.');
+    } catch (e) { falha('temp-estado', e, 'parar'); }
+  });
+
+  liga('limpar', async () => { historico.length = 0; lista('temp-lista', historico, 'Nenhuma mudança registrada.'); });
+  lista('temp-lista', historico, 'Nenhuma mudança registrada.');
+
+  negativo(['not_found'], () => Quil.fs.readJSON('perfil-inexistente.json'));
+
+  // restaura a escolha de modo salva
+  Quil.fs.exists('modo.json').then((sim) => sim ? Quil.fs.readJSON('modo.json') : null)
+    .then((m) => { if (m && m.escolha) $('modo').value = m.escolha; avaliarModo(); })
+    .catch((e) => falha('modo-estado', e, 'modo'));
+})();
+</script>
+</body>
+</html>

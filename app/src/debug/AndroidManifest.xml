@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <!-- Só no build de teste (V5 §54): sonda de rede num processo selado e no processo de controle. -->
+        <activity
+            android:name=".debug.NetSealProbeActivity"
+            android:exported="false"
+            android:process=":selado" />
+        <activity
+            android:name=".debug.LockProbeActivity"
+            android:exported="true" />
+        <activity
+            android:name=".debug.NetSealControlActivity"
+            android:exported="false"
+            android:process=":controle" />
+        <!-- Só no build de teste: instrumento MIDI virtual que devolve o que recebe. -->
+        <service
+            android:name=".debug.EchoMidiService"
+            android:exported="true"
+            android:permission="android.permission.BIND_MIDI_DEVICE_SERVICE">
+            <intent-filter>
+                <action android:name="android.media.midi.MidiDeviceService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.media.midi.MidiDeviceService"
+                android:resource="@xml/echo_midi" />
+        </service>
+    </application>
+</manifest>

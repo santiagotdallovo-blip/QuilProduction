@@ -1,0 +1,397 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Estúdio gráfico</title>
+<script type="quil+json">
+{
+  "id": "com.quil.referencia.estudio-grafico",
+  "name": "Estúdio gráfico",
+  "version": "1.0.0",
+  "minQuil": "4.7.0",
+  "display": "immersive",
+  "description": "WebGL na página e o mesmo cálculo em GLES compute, Vulkan e OpenCL, com conferência contra a CPU e medição de tempo.",
+  "permissions": []
+}
+</script>
+<!-- Notas desta versão para a central Feedback e Erros (e para a próxima IA que mexer no app). -->
+<script type="application/quil-dev+json">
+{
+  "appVersion": "1.0.0",
+  "changes": [
+    "primeira versão da app de referência V5"
+  ],
+  "pending": [],
+  "limitations": [],
+  "testsDone": [
+    "validador da skill (scripts/validate.mjs): 0 erros e 0 avisos"
+  ],
+  "testsNotDone": [
+    "aparelho Android físico",
+    "emulador Android",
+    "OpenCL (o SDK diz: não verificado em aparelho; o emulador não tem)",
+    "medição em GPU real"
+  ],
+  "fixedIssues": []
+}
+</script>
+<style>
+  :root { color-scheme: dark; --fundo: #10131b; --cartao: #171b26; --borda: #343b4f; --texto: #e6e8ef; --suave: #a3abc6; --foco: #7aa2ff;
+    --ok: #4cc38a; --falha: #ff6b6b; --recusa: #f0b84a; --info: #7aa2ff; }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  /* Tela cheia sem esconder nada: as áreas seguras entram UMA vez, aqui na raiz. */
+  body { margin: 0; min-height: 100vh; min-height: 100dvh; background: var(--fundo); color: var(--texto); font: 1rem/1.5 system-ui, sans-serif;
+    padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); }
+  main { max-width: 46rem; margin: 0 auto; }
+  h1 { font-size: 1.45rem; margin: 0; }
+  h2 { font-size: 1.1rem; margin: 0 0 8px; }
+  h3 { font-size: 1rem; margin: 12px 0 6px; }
+  .topo { display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; margin-bottom: 8px; }
+  .intro { color: var(--suave); margin: 4px 0 12px; }
+  .card { background: var(--cartao); border: 1px solid var(--borda); border-radius: 16px; padding: 14px; margin: 12px 0; }
+  .linha { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 8px 0; }
+  :focus-visible { outline: 3px solid var(--foco); outline-offset: 2px; }
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
+  button, input, select, textarea { font: inherit; min-height: 48px; border-radius: 12px; border: 1px solid var(--borda); background: #1f2433; color: inherit; padding: 0 14px; }
+  textarea { padding: 10px 14px; width: 100%; min-height: 96px; resize: vertical; }
+  input, select { max-width: 100%; }
+  input[type="checkbox"], input[type="radio"] { min-height: 24px; width: 24px; height: 24px; }
+  label.opcao { display: inline-flex; align-items: center; gap: 8px; min-height: 48px; }
+  button { cursor: pointer; min-width: 48px; }
+  button.principal { background: #2b4fb3; border-color: #3f66d6; }
+  button.perigo { border-color: var(--falha); }
+  button:disabled { opacity: .55; cursor: default; }
+  button[aria-busy="true"]::after { content: " …"; }
+  .estado { margin: 8px 0; padding: 8px 12px; border-radius: 10px; border-left: 4px solid var(--borda); color: var(--suave); white-space: pre-wrap; overflow-wrap: anywhere; }
+  .estado:empty { display: none; }
+  .estado[data-tipo="carregando"] { border-color: var(--info); color: var(--texto); }
+  .estado[data-tipo="ok"] { border-color: var(--ok); color: var(--texto); }
+  .estado[data-tipo="vazio"] { border-color: var(--borda); }
+  .estado[data-tipo="recusa"] { border-color: var(--recusa); color: var(--texto); }
+  .estado[data-tipo="falha"] { border-color: var(--falha); color: var(--texto); }
+  .estado[data-tipo="info"] { border-color: var(--info); }
+  .aviso { background: #3a2c12; border: 1px solid var(--recusa); border-radius: 12px; padding: 10px 12px; }
+  ul.itens { list-style: none; padding: 0; margin: 8px 0; }
+  ul.itens li { padding: 8px 10px; border-bottom: 1px solid var(--borda); overflow-wrap: anywhere; }
+  ul.itens li.vazio { color: var(--suave); font-style: italic; }
+  ul.itens li button { margin: 4px 4px 0 0; }
+  pre { background: #0b0e14; border: 1px solid var(--borda); border-radius: 10px; padding: 10px; overflow: auto; max-height: 18rem; white-space: pre-wrap; overflow-wrap: anywhere; font: .85rem/1.4 ui-monospace, monospace; }
+  pre:empty { display: none; }
+  .neg { border-color: var(--recusa); }
+  .lacunas li { color: var(--suave); }
+  code { font: .9em ui-monospace, monospace; }
+  canvas { max-width: 100%; border-radius: 10px; background: #0b0e14; }
+  .medidor { height: 12px; background: #0b0e14; border-radius: 6px; overflow: hidden; border: 1px solid var(--borda); }
+  .medidor > span { display: block; height: 100%; background: var(--info); width: 0; }
+</style>
+</head>
+<body>
+<main>
+<header class="topo"><h1>Estúdio gráfico</h1><button id="feedback" type="button">Enviar feedback</button></header>
+<p id="aviso-quil" class="aviso" role="alert" hidden></p>
+<p class="intro">Desenha um shader WebGL e mede os quadros por segundo; depois roda o mesmo cálculo (raiz e seno de 1 milhão de números) no OpenGL ES compute, no Vulkan e no OpenCL do Quil, confere cada resultado com a CPU e compara os tempos. Nada sai do aparelho.</p>
+<section class="card" aria-labelledby="wgl-t">
+  <h2 id="wgl-t">1. WebGL</h2>
+  <canvas id="gl" width="320" height="180" aria-label="Shader WebGL animado"></canvas>
+  <div class="linha">
+    <button id="wgl-iniciar" class="principal" type="button" data-livre>Animar e medir</button>
+    <button id="wgl-parar" type="button" data-livre>Parar</button>
+  </div>
+  <p id="wgl-estado" class="estado" role="status"></p>
+</section>
+<section class="card" aria-labelledby="inv-t">
+  <h2 id="inv-t">2. Inventário da GPU</h2>
+  <div class="linha"><button id="inv-ler" type="button">Ler GLES, Vulkan e OpenCL</button></div>
+  <p id="inv-estado" class="estado" role="status"></p>
+  <ul id="inv-lista" class="itens"></ul>
+</section>
+<section class="card" aria-labelledby="calc-t">
+  <h2 id="calc-t">3. Mesmo cálculo em cada API</h2>
+  <div class="linha">
+    <label for="tam">Números</label>
+    <select id="tam"><option value="65536">65 mil</option><option value="1048576" selected>1 milhão</option><option value="4194304">4 milhões</option></select>
+  </div>
+  <div class="linha">
+    <button id="calc-cpu" type="button">CPU (JavaScript)</button>
+    <button id="calc-gles" type="button">OpenGL ES compute</button>
+    <button id="calc-vk" type="button">Vulkan</button>
+    <button id="calc-cl" type="button">OpenCL</button>
+    <button id="calc-todos" class="principal" type="button">Rodar todos</button>
+  </div>
+  <p id="calc-estado" class="estado" role="status"></p>
+  <ul id="calc-lista" class="itens"></ul>
+</section>
+<section class="card" aria-labelledby="med-t">
+  <h2 id="med-t">4. Medição e roteador</h2>
+  <div class="linha">
+    <button id="med-bench" class="principal" type="button">Benchmark (multiplicação de matrizes)</button>
+    <button id="med-rota" type="button">Qual backend o Quil escolheria?</button>
+  </div>
+  <p id="med-estado" class="estado" role="status"></p>
+  <pre id="med-saida" tabindex="0"></pre>
+</section>
+<section class="card neg" aria-labelledby="neg-t">
+  <h2 id="neg-t">Caso negativo</h2>
+  <p>Mandar ao Vulkan um shader GLSL com erro de sintaxe.</p>
+  <p><strong>Resultado esperado:</strong> recusa com <code>gpu_error</code> trazendo o registro do compilador (ou <code>unsupported</code> se o aparelho não tiver Vulkan).</p>
+  <button id="neg-rodar" type="button">Executar caso negativo</button>
+  <p id="neg-saida" class="estado" role="status"></p>
+</section>
+
+</main>
+<script>
+// Base comum das apps de referência V5 (igual em todas): estados visíveis, erros com e.code e e.message,
+// aviso fora do Quil, botão de feedback, caso negativo executável e navegação por teclado/controle (setas).
+window.UI = (function () {
+  'use strict';
+  const $ = (id) => document.getElementById(id);
+  const temQuil = typeof window.Quil === 'object' && window.Quil !== null;
+
+  /** Mostra um estado visível: carregando | vazio | recusa | falha | ok | info. */
+  function status(id, tipo, texto) {
+    const el = $(id);
+    if (!el) return;
+    el.dataset.tipo = tipo;
+    el.textContent = texto;
+  }
+  /** Sempre "código: mensagem", para quem lê o erro saber o que aconteceu. */
+  function erroTexto(e) {
+    if (!e) return 'erro: desconhecido';
+    return (e.code || e.name || 'erro') + ': ' + (e.message || String(e));
+  }
+  const RECUSAS = ['permission_denied', 'android_permission_denied', 'android_special_permission_needed', 'not_allowed', 'auth_failed', 'trusted_mode_off'];
+  const ENTRADA = ['not_found', 'bad_args', 'bad_path', 'bad_type'];
+  function tipoDoErro(e) {
+    if (e && e.code === 'cancelled') return 'info';
+    // entrada que não existe ou não serve (arquivo, modelo, argumento): o usuário corrige; não é defeito do app
+    if (e && ENTRADA.includes(e.code)) return 'entrada';
+    return e && RECUSAS.includes(e.code) ? 'recusa' : 'falha';
+  }
+  /** Falha tratada: estado na tela + registro na central Feedback e Erros (menos cancelamento e recusa). */
+  function falha(id, e, onde) {
+    const tipo = tipoDoErro(e);
+    const dica = tipo === 'recusa' ? ' — permita em Detalhes do app, no Quil, e toque de novo.'
+      : tipo === 'info' ? ' — nada foi alterado.' : tipo === 'entrada' ? ' — confira o que foi informado; nada foi alterado.' : ' — toque de novo para tentar outra vez.';
+    status(id, tipo === 'entrada' ? 'recusa' : tipo, (tipo === 'recusa' ? 'Recusado: ' : tipo === 'info' ? 'Cancelado: ' : tipo === 'entrada' ? 'Não deu: ' : 'Falhou: ') + erroTexto(e) + dica);
+    if (temQuil && Quil.errors && tipo === 'falha') Quil.errors.report(e, { code: onde || 'app' }).catch(() => {});
+    return tipo;
+  }
+  /** Liga um botão a uma ação assíncrona; desativa enquanto roda (evita toque duplo). */
+  function liga(id, fn) {
+    const b = $(id);
+    if (!b) return;
+    b.addEventListener('click', async () => {
+      if (b.disabled) return;
+      b.disabled = true;
+      b.setAttribute('aria-busy', 'true');
+      try { await fn(); } catch (e) { console.error(e); } finally { b.disabled = false; b.removeAttribute('aria-busy'); }
+    });
+  }
+  /** Preenche uma lista; sem itens mostra o estado vazio. fmt(item, li) pode devolver texto ou montar o li. */
+  function lista(id, itens, vazio, fmt) {
+    const ul = $(id);
+    if (!ul) return;
+    ul.textContent = '';
+    if (!itens || !itens.length) {
+      const li = document.createElement('li');
+      li.className = 'vazio';
+      li.textContent = vazio;
+      ul.appendChild(li);
+      return;
+    }
+    for (const it of itens) {
+      const li = document.createElement('li');
+      const r = fmt ? fmt(it, li) : String(it);
+      if (typeof r === 'string') li.textContent = r;
+      ul.appendChild(li);
+    }
+  }
+  /** Botão auxiliar dentro de listas. */
+  function botao(texto, fn, classe) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = texto;
+    if (classe) b.className = classe;
+    b.addEventListener('click', async () => { b.disabled = true; try { await fn(); } finally { b.disabled = false; } });
+    return b;
+  }
+  /**
+   * Caso negativo: fn deve REJEITAR com um dos códigos esperados (ou devolver {passou, obtido}).
+   * O resultado obtido aparece ao lado do esperado.
+   */
+  function negativo(codigos, fn) {
+    liga('neg-rodar', async () => {
+      status('neg-saida', 'carregando', 'Executando o caso negativo…');
+      try {
+        const r = await fn();
+        if (r && typeof r.passou === 'boolean') status('neg-saida', r.passou ? 'ok' : 'falha', (r.passou ? 'CONFERE — ' : 'DIVERGENTE — ') + 'obtido: ' + r.obtido);
+        else status('neg-saida', 'falha', 'DIVERGENTE — a chamada deveria falhar, mas resolveu: ' + JSON.stringify(r));
+      } catch (e) {
+        const confere = !codigos.length || codigos.includes(e.code);
+        status('neg-saida', confere ? 'ok' : 'falha', (confere ? 'CONFERE — recusou como esperado. ' : 'DIVERGENTE — recusou com outro código. ') + 'Obtido: ' + erroTexto(e));
+      }
+    });
+  }
+  /** Lê o manifesto embutido (para comparar minQuil com a versão do Quil). */
+  function manifesto() {
+    try { return JSON.parse(document.querySelector('script[type="quil+json"]').textContent); } catch (e) { return {}; }
+  }
+  function versaoMenor(a, b) {
+    const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number);
+    for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) < (y[i] || 0); }
+    return false;
+  }
+  // Setas (teclado, controle remoto de TV e D-pad de controle) movem o foco entre os controles da página.
+  function focaveis() {
+    return [...document.querySelectorAll('button, input, select, textarea, a[href], [tabindex="0"]')]
+      .filter((el) => !el.disabled && !el.hidden && el.offsetParent !== null);
+  }
+  document.addEventListener('keydown', (ev) => {
+    if (!['ArrowDown', 'ArrowUp'].includes(ev.key)) return;
+    const alvo = document.activeElement;
+    if (alvo && (alvo.tagName === 'TEXTAREA' || alvo.tagName === 'SELECT' || (alvo.tagName === 'INPUT' && alvo.type !== 'checkbox' && alvo.type !== 'radio'))) return;
+    const lista2 = focaveis();
+    if (!lista2.length) return;
+    const i = lista2.indexOf(alvo);
+    const prox = ev.key === 'ArrowDown' ? lista2[Math.min(lista2.length - 1, i + 1)] : lista2[Math.max(0, i - 1)];
+    if (prox) { prox.focus(); ev.preventDefault(); }
+  });
+  function iniciar() {
+    const aviso = $('aviso-quil');
+    const fb = $('feedback');
+    if (!temQuil) {
+      // Fora do Quil (navegador comum): explica e desativa o que depende do Quil; os botões data-livre continuam.
+      aviso.hidden = false;
+      aviso.textContent = 'Este app foi feito para o Quil Production. Fora dele (navegador comum) as funções do Quil não existem: '
+        + 'importe o arquivo no Quil para usar. Os botões que dependem do Quil ficam desativados.';
+      document.querySelectorAll('button:not([data-livre])').forEach((b) => { b.disabled = true; });
+      if (fb) fb.hidden = true;
+      return false;
+    }
+    const m = manifesto();
+    if (m.minQuil && Quil.version && versaoMenor(Quil.version, m.minQuil)) {
+      aviso.hidden = false;
+      aviso.textContent = 'Este app pede o Quil ' + m.minQuil + ' ou mais novo; este é o ' + Quil.version + '. Atualize o Quil: algumas funções vão falhar.';
+    }
+    if (fb) {
+      if (!Quil.feedback) fb.hidden = true;
+      else fb.addEventListener('click', () => Quil.feedback.open({ screen: document.title }).catch((e) => { aviso.hidden = false; falha('aviso-quil', e, 'feedback'); }));
+    }
+    return true;
+  }
+  return { $, temQuil, status, erroTexto, falha, liga, lista, botao, negativo, iniciar };
+})();
+</script>
+<script>
+(function () {
+  'use strict';
+  const { $, status, falha, liga, lista, negativo } = UI;
+
+  // ------------------------------------------------------------------ WebGL (API do navegador, roda até fora do Quil)
+  let animando = false;
+  liga('wgl-iniciar', async () => {
+    const gl = $('gl').getContext('webgl');
+    if (!gl) { status('wgl-estado', 'falha', 'unsupported: este WebView não oferece WebGL.'); return; }
+    if (animando) return;
+    const vs = 'attribute vec2 p; void main(){ gl_Position = vec4(p, 0.0, 1.0); }';
+    const fs = 'precision mediump float; uniform float t; void main(){ vec2 u = gl_FragCoord.xy / vec2(320.0, 180.0); float v = sin(u.x * 10.0 + t) + sin(u.y * 8.0 - t) + sin((u.x + u.y) * 6.0 + t * 0.7); gl_FragColor = vec4(0.5 + 0.5 * sin(v), 0.5 + 0.5 * sin(v + 2.0), 0.5 + 0.5 * sin(v + 4.0), 1.0); }';
+    const comp = (tipo, src) => { const s = gl.createShader(tipo); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw Object.assign(new Error(gl.getShaderInfoLog(s)), { code: 'bad_shader' }); return s; };
+    try {
+      const prog = gl.createProgram();
+      gl.attachShader(prog, comp(gl.VERTEX_SHADER, vs)); gl.attachShader(prog, comp(gl.FRAGMENT_SHADER, fs)); gl.linkProgram(prog); gl.useProgram(prog);
+      const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+      const loc = gl.getAttribLocation(prog, 'p'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+      const ut = gl.getUniformLocation(prog, 't');
+      const ext = gl.getExtension('WEBGL_debug_renderer_info');
+      const gpu = ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER);
+      animando = true;
+      let quadros = 0, inicio = performance.now();
+      const passo = (t) => {
+        if (!animando) return;
+        gl.uniform1f(ut, t / 1000); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); quadros++;
+        if (t - inicio >= 2000) { status('wgl-estado', 'ok', 'WebGL em ' + gpu + ': ' + (quadros / ((t - inicio) / 1000)).toFixed(1) + ' quadros/s (média de 2 s).'); quadros = 0; inicio = t; }
+        requestAnimationFrame(passo);
+      };
+      status('wgl-estado', 'carregando', 'Medindo por 2 s…');
+      requestAnimationFrame(passo);
+    } catch (e) { falha('wgl-estado', e, 'webgl'); }
+  });
+  liga('wgl-parar', async () => { animando = false; status('wgl-estado', 'vazio', 'Animação parada.'); });
+
+  if (!UI.iniciar()) return;
+
+  // ------------------------------------------------------------------ inventário
+  liga('inv-ler', async () => {
+    status('inv-estado', 'carregando', 'Consultando cada API…');
+    const linhas = [];
+    try { const g = await Quil.compute.gpu.info(); linhas.push('OpenGL ES compute: ' + g.renderer + ' · ' + g.version + ' · máx. ' + g.maxInvocations + ' invocações'); } catch (e) { linhas.push('OpenGL ES compute: ' + UI.erroTexto(e)); }
+    try { const v = await Quil.compute.vulkan.info(); linhas.push('Vulkan: ' + (v.available === false ? 'indisponível (' + v.reason + ')' : JSON.stringify(v).slice(0, 200))); } catch (e) { linhas.push('Vulkan: ' + UI.erroTexto(e)); }
+    try { const c = await Quil.compute.opencl.info(); linhas.push('OpenCL: ' + (c.available ? (c.platforms || []).length + ' plataforma(s)' : 'indisponível (' + c.reason + ')')); } catch (e) { linhas.push('OpenCL: ' + UI.erroTexto(e)); }
+    lista('inv-lista', linhas, 'Sem dados.');
+    status('inv-estado', 'ok', 'Inventário lido.');
+  });
+
+  // ------------------------------------------------------------------ mesmo cálculo
+  const n = () => Number($('tam').value);
+  function entrada(N) { const a = new Float32Array(N); for (let i = 0; i < N; i++) a[i] = (i % 1000) / 10; return a; }
+  function cpu(a) { const o = new Float32Array(a.length); for (let i = 0; i < a.length; i++) o[i] = Math.sqrt(a[i]) * 2 + Math.sin(a[i]); return o; }
+  const comoFloat = (u8) => new Float32Array(u8.slice().buffer);
+  function conferir(ref, got) {
+    let pior = 0;
+    for (let i = 0; i < ref.length; i += 97) pior = Math.max(pior, Math.abs(ref[i] - got[i]) / (Math.abs(ref[i]) + 1));
+    return { ok: pior < 1e-3, pior };
+  }
+  const resultados = {};
+  function mostrar() { lista('calc-lista', Object.entries(resultados), 'Nada medido ainda.', (e) => e[0] + ': ' + e[1]); }
+  const GLES = '#version 310 es\nlayout(local_size_x = 64) in;\nlayout(std430, binding = 0) buffer B { float v[]; };\nvoid main() { uint i = gl_GlobalInvocationID.x; if (i < uint(v.length())) v[i] = sqrt(v[i]) * 2.0 + sin(v[i]); }\n';
+  const VK = '#version 450\nlayout(local_size_x = 64) in;\nlayout(std430, binding = 0) buffer A { float v[]; };\nlayout(push_constant) uniform P { uint n; } p;\nvoid main() { uint i = gl_GlobalInvocationID.x; if (i < p.n) v[i] = sqrt(v[i]) * 2.0 + sin(v[i]); }\n';
+  const CL = '__kernel void k(__global float* v, int n) { int i = get_global_id(0); if (i < n) v[i] = sqrt(v[i]) * 2.0f + sin(v[i]); }\n';
+  const API = {
+    'CPU (JavaScript)': async (a) => { const t = performance.now(); const o = cpu(a); return { o, ms: performance.now() - t, extra: '' }; },
+    'OpenGL ES compute': async (a) => { const r = await Quil.compute.gpu.run({ shader: GLES, dispatch: [Math.ceil(a.length / 64), 1, 1], buffers: [{ binding: 0, data: a, read: true }], timeout: 30000 }); return { o: comoFloat(r.outputs[0]), ms: r.computeMs, extra: 'compilação ' + r.compileMs + ' ms · ' + r.renderer }; },
+    'Vulkan': async (a) => { const r = await Quil.compute.vulkan.run({ glsl: VK, dispatch: [Math.ceil(a.length / 64), 1, 1], buffers: [{ data: a, read: true }], push: new Uint32Array([a.length]), timeout: 30000 }); return { o: comoFloat(r.outputs[0]), ms: r.gpuMs != null ? r.gpuMs : r.totalMs, extra: (r.gpuMs != null ? 'tempo da GPU' : 'tempo total') + ' · ' + r.device }; },
+    'OpenCL': async (a) => { const r = await Quil.compute.opencl.run({ source: CL, kernel: 'k', args: [{ buffer: { data: a, read: true } }, { int: a.length }], global: [a.length], timeout: 30000 }); return { o: comoFloat(r.outputs[0]), ms: r.gpuMs != null ? r.gpuMs : r.totalMs, extra: 'build ' + r.buildMs + ' ms · ' + r.device }; },
+  };
+  async function medir(nome) {
+    const a = entrada(n());
+    const ref = cpu(a);
+    try {
+      const r = await API[nome](a);
+      const c = conferir(ref, r.o);
+      resultados[nome] = r.ms.toFixed(2) + ' ms · ' + (c.ok ? 'CONFERE com a CPU' : 'DIVERGE (erro relativo ' + c.pior.toExponential(2) + ')') + (r.extra ? ' · ' + r.extra : '');
+    } catch (e) { resultados[nome] = UI.erroTexto(e); }
+    mostrar();
+  }
+  const botoes = { 'calc-cpu': 'CPU (JavaScript)', 'calc-gles': 'OpenGL ES compute', 'calc-vk': 'Vulkan', 'calc-cl': 'OpenCL' };
+  for (const [id, nome] of Object.entries(botoes)) liga(id, async () => { status('calc-estado', 'carregando', 'Rodando ' + nome + '…'); await medir(nome); status('calc-estado', 'ok', nome + ' concluído.'); });
+  liga('calc-todos', async () => {
+    for (const nome of Object.values(botoes)) { status('calc-estado', 'carregando', 'Rodando ' + nome + '…'); await medir(nome); }
+    status('calc-estado', 'ok', 'Todas as APIs rodaram (as indisponíveis mostram o código do erro).');
+  });
+  mostrar();
+
+  // ------------------------------------------------------------------ medição e roteador
+  liga('med-bench', async () => {
+    status('med-estado', 'carregando', 'Medindo cada backend com dados reais (pode levar alguns segundos)…');
+    try {
+      const b = await Quil.compute.benchmark({ size: 256, save: true });
+      $('med-saida').textContent = b.results.map((r) => r.backend + ': ' + (r.ms != null ? r.ms.toFixed(2) + ' ms' : r.error || r.message || '—') + (r.correct === false ? ' (RESULTADO ERRADO)' : '') + (r.renderer ? ' · ' + r.renderer : '')).join('\n');
+      status('med-estado', 'ok', 'Melhor: ' + (b.best || 'nenhum') + (b.saved ? ' (medição salva para o roteador)' : ''));
+    } catch (e) { falha('med-estado', e, 'benchmark'); }
+  });
+  liga('med-rota', async () => {
+    try {
+      const r = await Quil.compute.route({ m: 512, k: 512, n: 512 });
+      $('med-saida').textContent = r.candidates.map((c) => c.backend + ': ' + (c.available ? 'disponível' : 'indisponível (' + (c.why || '?') + ')') + (c.ms != null ? ' · ' + c.ms + ' ms' : '')).join('\n');
+      status('med-estado', 'ok', 'Escolha: ' + r.backend + ' — ' + r.reason + (r.measured ? ' (medido)' : ' (sem medição)'));
+    } catch (e) { falha('med-estado', e, 'rota'); }
+  });
+
+  negativo(['gpu_error', 'unsupported', 'bad_args'], () => Quil.compute.vulkan.run({ glsl: '#version 450\nvoid main() { isto nao compila }', dispatch: [1, 1, 1], buffers: [{ size: 16, read: true }] }));
+})();
+</script>
+</body>
+</html>

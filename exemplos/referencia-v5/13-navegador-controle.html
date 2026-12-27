@@ -1,0 +1,479 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Navegador por controle</title>
+<script type="quil+json">
+{
+  "id": "com.quil.referencia.navegador-controle",
+  "name": "Navegador por controle",
+  "version": "1.0.0",
+  "minQuil": "4.5.0",
+  "display": "immersive",
+  "description": "Tela de apps navegável por controle Xbox, controle remoto de TV ou teclado, com favoritos, pastas, recentes e opção de virar a tela inicial.",
+  "permissions": [
+    "launcher",
+    "apps.usage"
+  ]
+}
+</script>
+<!-- Notas desta versão para a central Feedback e Erros (e para a próxima IA que mexer no app). -->
+<script type="application/quil-dev+json">
+{
+  "appVersion": "1.0.0",
+  "changes": [
+    "primeira versão da app de referência V5"
+  ],
+  "pending": [],
+  "limitations": [],
+  "testsDone": [
+    "validador da skill (scripts/validate.mjs): 0 erros e 0 avisos"
+  ],
+  "testsNotDone": [
+    "aparelho Android físico",
+    "emulador Android",
+    "controle Xbox físico (o SDK mediu só controle injetado no emulador)",
+    "Android TV real",
+    "escolha do launcher padrão no Android"
+  ],
+  "fixedIssues": []
+}
+</script>
+<style>
+  :root { color-scheme: dark; --fundo: #10131b; --cartao: #171b26; --borda: #343b4f; --texto: #e6e8ef; --suave: #a3abc6; --foco: #7aa2ff;
+    --ok: #4cc38a; --falha: #ff6b6b; --recusa: #f0b84a; --info: #7aa2ff; }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  /* Tela cheia sem esconder nada: as áreas seguras entram UMA vez, aqui na raiz. */
+  body { margin: 0; min-height: 100vh; min-height: 100dvh; background: var(--fundo); color: var(--texto); font: 1rem/1.5 system-ui, sans-serif;
+    padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); }
+  main { max-width: 46rem; margin: 0 auto; }
+  h1 { font-size: 1.45rem; margin: 0; }
+  h2 { font-size: 1.1rem; margin: 0 0 8px; }
+  h3 { font-size: 1rem; margin: 12px 0 6px; }
+  .topo { display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; margin-bottom: 8px; }
+  .intro { color: var(--suave); margin: 4px 0 12px; }
+  .card { background: var(--cartao); border: 1px solid var(--borda); border-radius: 16px; padding: 14px; margin: 12px 0; }
+  .linha { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 8px 0; }
+  :focus-visible { outline: 3px solid var(--foco); outline-offset: 2px; }
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
+  button, input, select, textarea { font: inherit; min-height: 48px; border-radius: 12px; border: 1px solid var(--borda); background: #1f2433; color: inherit; padding: 0 14px; }
+  textarea { padding: 10px 14px; width: 100%; min-height: 96px; resize: vertical; }
+  input, select { max-width: 100%; }
+  input[type="checkbox"], input[type="radio"] { min-height: 24px; width: 24px; height: 24px; }
+  label.opcao { display: inline-flex; align-items: center; gap: 8px; min-height: 48px; }
+  button { cursor: pointer; min-width: 48px; }
+  button.principal { background: #2b4fb3; border-color: #3f66d6; }
+  button.perigo { border-color: var(--falha); }
+  button:disabled { opacity: .55; cursor: default; }
+  button[aria-busy="true"]::after { content: " …"; }
+  .estado { margin: 8px 0; padding: 8px 12px; border-radius: 10px; border-left: 4px solid var(--borda); color: var(--suave); white-space: pre-wrap; overflow-wrap: anywhere; }
+  .estado:empty { display: none; }
+  .estado[data-tipo="carregando"] { border-color: var(--info); color: var(--texto); }
+  .estado[data-tipo="ok"] { border-color: var(--ok); color: var(--texto); }
+  .estado[data-tipo="vazio"] { border-color: var(--borda); }
+  .estado[data-tipo="recusa"] { border-color: var(--recusa); color: var(--texto); }
+  .estado[data-tipo="falha"] { border-color: var(--falha); color: var(--texto); }
+  .estado[data-tipo="info"] { border-color: var(--info); }
+  .aviso { background: #3a2c12; border: 1px solid var(--recusa); border-radius: 12px; padding: 10px 12px; }
+  ul.itens { list-style: none; padding: 0; margin: 8px 0; }
+  ul.itens li { padding: 8px 10px; border-bottom: 1px solid var(--borda); overflow-wrap: anywhere; }
+  ul.itens li.vazio { color: var(--suave); font-style: italic; }
+  ul.itens li button { margin: 4px 4px 0 0; }
+  pre { background: #0b0e14; border: 1px solid var(--borda); border-radius: 10px; padding: 10px; overflow: auto; max-height: 18rem; white-space: pre-wrap; overflow-wrap: anywhere; font: .85rem/1.4 ui-monospace, monospace; }
+  pre:empty { display: none; }
+  .neg { border-color: var(--recusa); }
+  .lacunas li { color: var(--suave); }
+  code { font: .9em ui-monospace, monospace; }
+  canvas { max-width: 100%; border-radius: 10px; background: #0b0e14; }
+  .medidor { height: 12px; background: #0b0e14; border-radius: 6px; overflow: hidden; border: 1px solid var(--borda); }
+  .medidor > span { display: block; height: 100%; background: var(--info); width: 0; }
+  .grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; }
+  .app { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px; min-height: 96px; }
+  .app img { width: 48px; height: 48px; }
+  .app span { font-size: .85rem; text-align: center; }
+  .app:focus-visible { outline-width: 4px; transform: scale(1.05); }
+  body.tv { font-size: 1.5rem; }
+</style>
+</head>
+<body>
+<main>
+<header class="topo"><h1>Navegador por controle</h1><button id="feedback" type="button">Enviar feedback</button></header>
+<p id="aviso-quil" class="aviso" role="alert" hidden></p>
+<p class="intro">Lista os apps do aparelho numa grade que se navega com o direcional (setas do teclado, D-pad da TV ou controle Xbox). <strong>A</strong> abre, <strong>B</strong> volta, <strong>X</strong> marca favorito, <strong>Y</strong> põe numa pasta, <strong>Start</strong> vai para o início. Pode virar a tela inicial do aparelho.</p>
+<section class="card" aria-labelledby="ctl-t">
+  <h2 id="ctl-t">Controle</h2>
+  <div class="linha">
+    <button id="ctl-ligar" class="principal" type="button">Usar controle (Xbox/gamepad)</button>
+    <button id="ctl-tela" type="button">Ver tela e entradas</button>
+  </div>
+  <p id="ctl-estado" class="estado" role="status" data-tipo="vazio">Teclado e D-pad já funcionam. Para controle de jogo, toque em "Usar controle".</p>
+</section>
+<section class="card" aria-labelledby="home-t">
+  <h2 id="home-t">Início (Home)</h2>
+  <div class="linha">
+    <button id="home-status" type="button">Estado</button>
+    <button id="home-definir" type="button">Tornar tela inicial</button>
+    <button id="home-limpar" type="button">Deixar de ser tela inicial</button>
+    <button id="home-quil" type="button">Abrir o Quil</button>
+  </div>
+  <p id="home-estado" class="estado" role="status"></p>
+</section>
+<section class="card" aria-labelledby="fav-t">
+  <h2 id="fav-t">Favoritos</h2>
+  <div id="fav-grade" class="grade" role="list"></div>
+</section>
+<section class="card" aria-labelledby="rec-t">
+  <h2 id="rec-t">Recentes</h2>
+  <div class="linha"><button id="rec-sistema" type="button">Recentes do sistema (Acesso ao uso)</button></div>
+  <p id="rec-estado" class="estado" role="status"></p>
+  <div id="rec-grade" class="grade" role="list"></div>
+</section>
+<section class="card" aria-labelledby="pas-t">
+  <h2 id="pas-t">Pastas</h2>
+  <div class="linha"><label for="pasta-nome">Nova pasta</label><input id="pasta-nome" value="Estudos"><button id="pasta-criar" type="button">Criar</button></div>
+  <div class="linha"><label for="pasta-sel">Pasta para o botão Y</label><select id="pasta-sel"></select></div>
+  <div id="pastas"></div>
+</section>
+<section class="card" aria-labelledby="todos-t">
+  <h2 id="todos-t">Todos os apps</h2>
+  <div class="linha"><button id="apps-carregar" class="principal" type="button">Carregar apps</button></div>
+  <p id="apps-estado" class="estado" role="status" data-tipo="vazio">Toque em "Carregar apps".</p>
+  <div id="apps-grade" class="grade" role="list"></div>
+</section>
+<section class="card neg" aria-labelledby="neg-t">
+  <h2 id="neg-t">Caso negativo</h2>
+  <p>Abrir um pacote que não existe (<code>com.exemplo.app.inexistente</code>).</p>
+  <p><strong>Resultado esperado:</strong> recusa com <code>not_found</code> (ou <code>app_not_found</code>); a grade continua com o foco onde estava.</p>
+  <button id="neg-rodar" type="button">Executar caso negativo</button>
+  <p id="neg-saida" class="estado" role="status"></p>
+</section>
+
+</main>
+<script>
+// Base comum das apps de referência V5 (igual em todas): estados visíveis, erros com e.code e e.message,
+// aviso fora do Quil, botão de feedback, caso negativo executável e navegação por teclado/controle (setas).
+window.UI = (function () {
+  'use strict';
+  const $ = (id) => document.getElementById(id);
+  const temQuil = typeof window.Quil === 'object' && window.Quil !== null;
+
+  /** Mostra um estado visível: carregando | vazio | recusa | falha | ok | info. */
+  function status(id, tipo, texto) {
+    const el = $(id);
+    if (!el) return;
+    el.dataset.tipo = tipo;
+    el.textContent = texto;
+  }
+  /** Sempre "código: mensagem", para quem lê o erro saber o que aconteceu. */
+  function erroTexto(e) {
+    if (!e) return 'erro: desconhecido';
+    return (e.code || e.name || 'erro') + ': ' + (e.message || String(e));
+  }
+  const RECUSAS = ['permission_denied', 'android_permission_denied', 'android_special_permission_needed', 'not_allowed', 'auth_failed', 'trusted_mode_off'];
+  const ENTRADA = ['not_found', 'bad_args', 'bad_path', 'bad_type'];
+  function tipoDoErro(e) {
+    if (e && e.code === 'cancelled') return 'info';
+    // entrada que não existe ou não serve (arquivo, modelo, argumento): o usuário corrige; não é defeito do app
+    if (e && ENTRADA.includes(e.code)) return 'entrada';
+    return e && RECUSAS.includes(e.code) ? 'recusa' : 'falha';
+  }
+  /** Falha tratada: estado na tela + registro na central Feedback e Erros (menos cancelamento e recusa). */
+  function falha(id, e, onde) {
+    const tipo = tipoDoErro(e);
+    const dica = tipo === 'recusa' ? ' — permita em Detalhes do app, no Quil, e toque de novo.'
+      : tipo === 'info' ? ' — nada foi alterado.' : tipo === 'entrada' ? ' — confira o que foi informado; nada foi alterado.' : ' — toque de novo para tentar outra vez.';
+    status(id, tipo === 'entrada' ? 'recusa' : tipo, (tipo === 'recusa' ? 'Recusado: ' : tipo === 'info' ? 'Cancelado: ' : tipo === 'entrada' ? 'Não deu: ' : 'Falhou: ') + erroTexto(e) + dica);
+    if (temQuil && Quil.errors && tipo === 'falha') Quil.errors.report(e, { code: onde || 'app' }).catch(() => {});
+    return tipo;
+  }
+  /** Liga um botão a uma ação assíncrona; desativa enquanto roda (evita toque duplo). */
+  function liga(id, fn) {
+    const b = $(id);
+    if (!b) return;
+    b.addEventListener('click', async () => {
+      if (b.disabled) return;
+      b.disabled = true;
+      b.setAttribute('aria-busy', 'true');
+      try { await fn(); } catch (e) { console.error(e); } finally { b.disabled = false; b.removeAttribute('aria-busy'); }
+    });
+  }
+  /** Preenche uma lista; sem itens mostra o estado vazio. fmt(item, li) pode devolver texto ou montar o li. */
+  function lista(id, itens, vazio, fmt) {
+    const ul = $(id);
+    if (!ul) return;
+    ul.textContent = '';
+    if (!itens || !itens.length) {
+      const li = document.createElement('li');
+      li.className = 'vazio';
+      li.textContent = vazio;
+      ul.appendChild(li);
+      return;
+    }
+    for (const it of itens) {
+      const li = document.createElement('li');
+      const r = fmt ? fmt(it, li) : String(it);
+      if (typeof r === 'string') li.textContent = r;
+      ul.appendChild(li);
+    }
+  }
+  /** Botão auxiliar dentro de listas. */
+  function botao(texto, fn, classe) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = texto;
+    if (classe) b.className = classe;
+    b.addEventListener('click', async () => { b.disabled = true; try { await fn(); } finally { b.disabled = false; } });
+    return b;
+  }
+  /**
+   * Caso negativo: fn deve REJEITAR com um dos códigos esperados (ou devolver {passou, obtido}).
+   * O resultado obtido aparece ao lado do esperado.
+   */
+  function negativo(codigos, fn) {
+    liga('neg-rodar', async () => {
+      status('neg-saida', 'carregando', 'Executando o caso negativo…');
+      try {
+        const r = await fn();
+        if (r && typeof r.passou === 'boolean') status('neg-saida', r.passou ? 'ok' : 'falha', (r.passou ? 'CONFERE — ' : 'DIVERGENTE — ') + 'obtido: ' + r.obtido);
+        else status('neg-saida', 'falha', 'DIVERGENTE — a chamada deveria falhar, mas resolveu: ' + JSON.stringify(r));
+      } catch (e) {
+        const confere = !codigos.length || codigos.includes(e.code);
+        status('neg-saida', confere ? 'ok' : 'falha', (confere ? 'CONFERE — recusou como esperado. ' : 'DIVERGENTE — recusou com outro código. ') + 'Obtido: ' + erroTexto(e));
+      }
+    });
+  }
+  /** Lê o manifesto embutido (para comparar minQuil com a versão do Quil). */
+  function manifesto() {
+    try { return JSON.parse(document.querySelector('script[type="quil+json"]').textContent); } catch (e) { return {}; }
+  }
+  function versaoMenor(a, b) {
+    const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number);
+    for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) < (y[i] || 0); }
+    return false;
+  }
+  // Setas (teclado, controle remoto de TV e D-pad de controle) movem o foco entre os controles da página.
+  function focaveis() {
+    return [...document.querySelectorAll('button, input, select, textarea, a[href], [tabindex="0"]')]
+      .filter((el) => !el.disabled && !el.hidden && el.offsetParent !== null);
+  }
+  document.addEventListener('keydown', (ev) => {
+    if (!['ArrowDown', 'ArrowUp'].includes(ev.key)) return;
+    const alvo = document.activeElement;
+    if (alvo && (alvo.tagName === 'TEXTAREA' || alvo.tagName === 'SELECT' || (alvo.tagName === 'INPUT' && alvo.type !== 'checkbox' && alvo.type !== 'radio'))) return;
+    const lista2 = focaveis();
+    if (!lista2.length) return;
+    const i = lista2.indexOf(alvo);
+    const prox = ev.key === 'ArrowDown' ? lista2[Math.min(lista2.length - 1, i + 1)] : lista2[Math.max(0, i - 1)];
+    if (prox) { prox.focus(); ev.preventDefault(); }
+  });
+  function iniciar() {
+    const aviso = $('aviso-quil');
+    const fb = $('feedback');
+    if (!temQuil) {
+      // Fora do Quil (navegador comum): explica e desativa o que depende do Quil; os botões data-livre continuam.
+      aviso.hidden = false;
+      aviso.textContent = 'Este app foi feito para o Quil Production. Fora dele (navegador comum) as funções do Quil não existem: '
+        + 'importe o arquivo no Quil para usar. Os botões que dependem do Quil ficam desativados.';
+      document.querySelectorAll('button:not([data-livre])').forEach((b) => { b.disabled = true; });
+      if (fb) fb.hidden = true;
+      return false;
+    }
+    const m = manifesto();
+    if (m.minQuil && Quil.version && versaoMenor(Quil.version, m.minQuil)) {
+      aviso.hidden = false;
+      aviso.textContent = 'Este app pede o Quil ' + m.minQuil + ' ou mais novo; este é o ' + Quil.version + '. Atualize o Quil: algumas funções vão falhar.';
+    }
+    if (fb) {
+      if (!Quil.feedback) fb.hidden = true;
+      else fb.addEventListener('click', () => Quil.feedback.open({ screen: document.title }).catch((e) => { aviso.hidden = false; falha('aviso-quil', e, 'feedback'); }));
+    }
+    return true;
+  }
+  return { $, temQuil, status, erroTexto, falha, liga, lista, botao, negativo, iniciar };
+})();
+</script>
+<script>
+(function () {
+  'use strict';
+  const { $, status, falha, liga, negativo } = UI;
+  if (!UI.iniciar()) return;
+
+  let apps = [];
+  let estado = { favoritos: [], pastas: { 'Jogos': [], 'Mídia': [] }, recentes: [] };
+  const porPacote = (p) => apps.find((a) => a.package === p);
+  const salvar = () => Quil.fs.writeJSON('navegador.json', estado).catch((e) => falha('apps-estado', e, 'salvar'));
+
+  function bloco(app, ondeId) {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'app'; b.setAttribute('role', 'listitem');
+    b.dataset.pkg = app.package;
+    if (app.icon) { const img = document.createElement('img'); img.src = app.icon; img.alt = ''; b.appendChild(img); }
+    const s = document.createElement('span'); s.textContent = app.label + (estado.favoritos.includes(app.package) ? ' ★' : ''); b.appendChild(s);
+    b.setAttribute('aria-label', app.label + (estado.favoritos.includes(app.package) ? ', favorito' : ''));
+    b.addEventListener('click', () => abrir(app.package, ondeId));
+    return b;
+  }
+  function grade(id, pacotes, vazio) {
+    const g = $(id);
+    g.textContent = '';
+    const itens = pacotes.map(porPacote).filter(Boolean);
+    if (!itens.length) { const p = document.createElement('p'); p.className = 'estado'; p.dataset.tipo = 'vazio'; p.textContent = vazio; g.appendChild(p); return; }
+    for (const a of itens) g.appendChild(bloco(a, id));
+  }
+  function desenhar() {
+    grade('fav-grade', estado.favoritos, 'Sem favoritos: foque um app e aperte X (ou a tecla F).');
+    grade('rec-grade', estado.recentes, 'Nenhum app aberto por aqui ainda.');
+    grade('apps-grade', apps.map((a) => a.package), apps.length ? '' : 'Lista vazia.');
+    const sel = $('pasta-sel'); const atual = sel.value; sel.textContent = '';
+    const cont = $('pastas'); cont.textContent = '';
+    for (const nome of Object.keys(estado.pastas)) {
+      const o = document.createElement('option'); o.value = nome; o.textContent = nome; sel.appendChild(o);
+      const h = document.createElement('h3'); h.textContent = nome + ' (' + estado.pastas[nome].length + ')'; cont.appendChild(h);
+      const g = document.createElement('div'); g.className = 'grade'; g.id = 'pasta-' + nome; g.setAttribute('role', 'list'); cont.appendChild(g);
+      grade(g.id, estado.pastas[nome], 'Pasta vazia: foque um app e aperte Y (ou a tecla P).');
+    }
+    if (atual && estado.pastas[atual]) sel.value = atual;
+  }
+
+  async function abrir(pkg) {
+    try {
+      await Quil.launcher.launch(pkg);
+      estado.recentes = [pkg].concat(estado.recentes.filter((p) => p !== pkg)).slice(0, 12);
+      salvar(); desenhar();
+    } catch (e) { falha('apps-estado', e, 'abrir'); }
+  }
+  function focado() { const el = document.activeElement; return el && el.dataset && el.dataset.pkg ? el.dataset.pkg : null; }
+  function alternarFavorito() {
+    const p = focado(); if (!p) return;
+    estado.favoritos = estado.favoritos.includes(p) ? estado.favoritos.filter((x) => x !== p) : estado.favoritos.concat(p);
+    salvar(); desenhar(); refocar(p);
+    status('apps-estado', 'ok', (porPacote(p) || {}).label + (estado.favoritos.includes(p) ? ' entrou nos' : ' saiu dos') + ' favoritos.');
+  }
+  function porNaPasta() {
+    const p = focado(); const nome = $('pasta-sel').value; if (!p || !nome) return;
+    if (!estado.pastas[nome].includes(p)) estado.pastas[nome].push(p);
+    salvar(); desenhar(); refocar(p);
+    status('apps-estado', 'ok', (porPacote(p) || {}).label + ' está na pasta "' + nome + '".');
+  }
+  function refocar(p) { const el = document.querySelector('#apps-grade [data-pkg="' + CSS.escape(p) + '"]'); if (el) el.focus(); }
+
+  // navegação espacial (2D) entre os controles visíveis, pelo direcional
+  function mover(dir) {
+    const atual = document.activeElement;
+    const todos = [...document.querySelectorAll('button, input, select, textarea')].filter((el) => !el.disabled && el.offsetParent !== null);
+    if (!atual || !todos.includes(atual)) { if (todos[0]) todos[0].focus(); return; }
+    const r0 = atual.getBoundingClientRect();
+    const c0 = { x: r0.left + r0.width / 2, y: r0.top + r0.height / 2 };
+    let melhor = null, nota = Infinity;
+    for (const el of todos) {
+      if (el === atual) continue;
+      const r = el.getBoundingClientRect();
+      const c = { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+      const dx = c.x - c0.x, dy = c.y - c0.y;
+      const ok = dir === 'direita' ? dx > 4 : dir === 'esquerda' ? dx < -4 : dir === 'baixo' ? dy > 4 : dy < -4;
+      if (!ok) continue;
+      const principal = dir === 'direita' || dir === 'esquerda' ? Math.abs(dx) : Math.abs(dy);
+      const lateral = dir === 'direita' || dir === 'esquerda' ? Math.abs(dy) : Math.abs(dx);
+      const n = principal + lateral * 3;
+      if (n < nota) { nota = n; melhor = el; }
+    }
+    if (melhor) { melhor.focus(); melhor.scrollIntoView({ block: 'nearest' }); }
+  }
+  function voltar() { $('apps-carregar').focus(); status('apps-estado', 'info', 'Voltou ao início da lista.'); }
+  function inicio() { window.scrollTo(0, 0); const f = document.querySelector('#fav-grade .app') || $('ctl-ligar'); f.focus(); }
+  window.addEventListener('keydown', (ev) => {
+    const alvo = document.activeElement;
+    const digitando = alvo && (alvo.tagName === 'INPUT' || alvo.tagName === 'TEXTAREA' || alvo.tagName === 'SELECT');
+    const mapa = { ArrowRight: 'direita', ArrowLeft: 'esquerda', ArrowDown: 'baixo', ArrowUp: 'cima' };
+    if (mapa[ev.key] && !digitando) { mover(mapa[ev.key]); ev.preventDefault(); ev.stopPropagation(); return; }
+    if (digitando) return;
+    if (ev.key === 'f' || ev.key === 'F') alternarFavorito();
+    else if (ev.key === 'p' || ev.key === 'P') porNaPasta();
+    else if (ev.key === 'Home') { inicio(); ev.preventDefault(); }
+  }, true);
+
+  // controle de jogo pelo Quil (o WebView não enxerga o gamepad sozinho)
+  let controle = null, ultimoEixo = 0;
+  liga('ctl-ligar', async () => {
+    if (controle) { await controle.close(); controle = null; $('ctl-ligar').textContent = 'Usar controle (Xbox/gamepad)'; status('ctl-estado', 'vazio', 'Controle desligado.'); return; }
+    try {
+      controle = await Quil.display.gamepad((tipo, d) => {
+        if (tipo === 'button' && d.pressed) {
+          const b = String(d.button || '').toLowerCase();
+          if (b === 'a') { if (document.activeElement) document.activeElement.click(); }
+          else if (b === 'b') voltar();
+          else if (b === 'x') alternarFavorito();
+          else if (b === 'y') porNaPasta();
+          else if (b === 'start' || b === 'menu') inicio();
+          else if (/up$/.test(b)) mover('cima'); else if (/down$/.test(b)) mover('baixo'); else if (/left$/.test(b)) mover('esquerda'); else if (/right$/.test(b)) mover('direita');
+        } else if (tipo === 'axes' && d.axes) {
+          const agora = Date.now();
+          if (agora - ultimoEixo < 180) return;
+          const x = d.axes.hatX || d.axes.lx || 0, y = d.axes.hatY || d.axes.ly || 0;
+          if (Math.abs(x) > 0.6 || Math.abs(y) > 0.6) { ultimoEixo = agora; mover(Math.abs(x) > Math.abs(y) ? (x > 0 ? 'direita' : 'esquerda') : (y > 0 ? 'baixo' : 'cima')); }
+        }
+      });
+      $('ctl-ligar').textContent = 'Desligar controle';
+      status('ctl-estado', controle.gamepads.length ? 'ok' : 'vazio', controle.gamepads.length ? 'Controles: ' + controle.gamepads.map((g) => g.name).join(', ') + '. A abre, B volta, X favorito, Y pasta, Start início.' : 'Nenhum controle conectado agora; quando conectar, os botões passam a valer.');
+      inicio();
+    } catch (e) { falha('ctl-estado', e, 'controle'); }
+  });
+  liga('ctl-tela', async () => {
+    try {
+      const i = await Quil.display.info();
+      status('ctl-estado', 'ok', (i.tv ? 'Android TV' : 'Tela') + ' ' + i.width + '×' + i.height + ' dp · teclado ' + (i.input.keyboard ? 'sim' : 'não') + ' · toque ' + (i.input.touch ? 'sim' : 'não') + ' · controles: ' + (i.input.gamepads.map((g) => g.name).join(', ') || 'nenhum'));
+      document.body.classList.toggle('tv', !!i.tv);
+    } catch (e) { falha('ctl-estado', e, 'tela'); }
+  });
+
+  // Home
+  liga('home-status', async () => {
+    try { const s = await Quil.launcher.status(); status('home-estado', 'ok', 'Quil é o launcher padrão: ' + (s.quilIsDefault ? 'sim' : 'não') + ' · este app é a tela inicial: ' + (s.isHome ? 'sim' : 'não')); }
+    catch (e) { falha('home-estado', e, 'home'); }
+  });
+  liga('home-definir', async () => {
+    try { const r = await Quil.launcher.setAsHome(); status('home-estado', r.isHome ? 'ok' : 'info', r.isHome ? 'Agora este app é a tela inicial. O botão "Abrir o Quil" continua aqui.' : 'Não ficou como tela inicial (escolha não concluída no Android).'); }
+    catch (e) { falha('home-estado', e, 'definir'); }
+  });
+  liga('home-limpar', async () => {
+    try { await Quil.launcher.clearHome(); status('home-estado', 'ok', 'Este app deixou de ser a tela inicial.'); } catch (e) { falha('home-estado', e, 'limpar'); }
+  });
+  liga('home-quil', async () => { try { await Quil.launcher.openQuil(); } catch (e) { falha('home-estado', e, 'quil'); } });
+
+  // apps e recentes do sistema
+  liga('apps-carregar', async () => {
+    status('apps-estado', 'carregando', 'Lendo os apps do aparelho…');
+    try {
+      apps = (await Quil.launcher.apps({ icons: true, size: 64 })).sort((a, b) => a.label.localeCompare(b.label));
+      desenhar();
+      status('apps-estado', apps.length ? 'ok' : 'vazio', apps.length + ' apps' + (apps.some((a) => a.tv) ? ' (inclui apps de TV)' : '') + '.');
+      const f = document.querySelector('#apps-grade .app'); if (f) f.focus();
+    } catch (e) { falha('apps-estado', e, 'apps'); }
+  });
+  liga('rec-sistema', async () => {
+    try {
+      const acessos = await Quil.access.status();
+      const uso = acessos.find((a) => a.id === 'usageStats');
+      if (!uso || !uso.granted) { status('rec-estado', 'recusa', 'Falta o acesso especial "Acesso ao uso". Abrindo a tela do Android para você ligar…'); await Quil.access.open('usageStats'); return; }
+      const u = await Quil.launcher.usage({ days: 7, limit: 12 });
+      estado.recentes = u.map((x) => x.package).filter((p) => porPacote(p));
+      salvar(); desenhar();
+      status('rec-estado', 'ok', u.length + ' apps mais usados nos últimos 7 dias' + (apps.length ? '' : ' (carregue a lista de apps para ver os ícones)') + '.');
+    } catch (e) { falha('rec-estado', e, 'uso'); }
+  });
+  liga('pasta-criar', async () => {
+    const n = $('pasta-nome').value.trim().slice(0, 30);
+    if (!n) return;
+    if (!estado.pastas[n]) estado.pastas[n] = [];
+    salvar(); desenhar(); $('pasta-sel').value = n;
+  });
+
+  negativo(['not_found', 'app_not_found'], () => Quil.launcher.launch('com.exemplo.app.inexistente'));
+
+  Quil.fs.exists('navegador.json').then((s) => (s ? Quil.fs.readJSON('navegador.json') : null)).then((e) => { if (e) estado = e; desenhar(); }).catch((e) => falha('apps-estado', e, 'abrir-estado'));
+})();
+</script>
+</body>
+</html>

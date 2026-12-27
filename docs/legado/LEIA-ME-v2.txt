@@ -1,0 +1,152 @@
+QUIL PRODUCTION  -  versao 2.0.0 (V2: permissoes sob demanda, pacotes .quil, servidor, SQLite, sensores, arquivos)
+
+O QUE MUDOU NA V2 (resumo; detalhes nas secoes abaixo e em docs\)
+  1. CONSENTIMENTO: cada permissao tem 3 estados por app (Permitir / Perguntar / Negar). A importacao NAO concede nada
+     sozinha; quando o app USA um recurso, o Quil mostra um dialogo (Permitir sempre / So desta vez / Negar / Negar sempre).
+     Uso sem declarar tambem pergunta, com aviso. Vale para a rede da pagina (https), camera/microfone/GPS da web e o SDK.
+  2. FORMATOS: alem do .html unico, pacote .quil (zip) com varios arquivos: modulos ES, Workers, WebAssembly, Service Worker,
+     video/audio com Range, indice de pastas, SPA. Importa por VIEW/SEND/seletor como antes.
+  3. SDK window.Quil 2.0.0: Quil.fs (arquivos do app e, com storage.all, do aparelho), Quil.sql (SQLite nativo), Quil.ws/tcp/udp,
+     Quil.server (servidor HTTP+WebSocket NO celular), Quil.sensors, Quil.device/screen/clipboard/share/tts/system, Quil.net,
+     Quil.permissions.request, Quil.stream.close.
+  4. SKILL v2 (tela "Skill"): ~54 KB, referencia completa, 14 receitas/padroes, catalogo de 176 tipos de app, limites honestos.
+  5. AUDITORIA: docs\AUDITORIA-V2.md lista TODOS os erros/inconsistencias achados e como foram corrigidos/verificados.
+  6. CATALOGO: docs\CATALOGO-APPS.md (tudo o que da para construir, por categoria, com ressalvas).
+
+SKILL PARA AGENTES (tela "Skill" na grade, canto superior)
+  Texto unico (assets/quil-skill.txt) para colar em QUALQUER agente de codigo junto com o pedido de um app.
+  Ensina: formatos (.html e .quil), manifesto, 15 permissoes, modelo de consentimento, ambiente, SDK completo, padroes de
+  arquitetura (offline, internet, LAN, servidor no celular, tunel, sincronizacao, IA local, compiladores, jogos, arquivos),
+  catalogo, limites, validacao (check.js para arquivo e pacote) e teste com mock, esqueletos e entrega.
+  Botoes: Copiar e Enviar como .txt. Gera apps para o Quil; NAO gera APK nativo.
+  Mantida honesta por teste (SkillTest): todo metodo do Kotlin esta no SDK e na skill, todo namespace e funcao citada existe,
+  sensores e permissoes listados, versao igual no JS/Kotlin/skill, exemplos de manifesto validos. Mudou o SDK = atualize a skill.
+
+RELEASE ASSINADO
+  entrega\QuilProduction-v2.0.0-20-release.apk (sideload/GitHub/F-Droid) e .aab, mais INFO-PUBLICACAO.txt.
+  Chave: keystore\quilproduction-upload.jks + keystore.properties (SENHAS SO LA). FACA BACKUP dos dois em local privado:
+  sem a chave nao ha como publicar atualizacoes que instalem por cima. Nunca envie nem versione (ja estao no .gitignore).
+  A V2 atualiza a v0.6.0 por cima (mesma chave): o banco migra de v2 para v3 (verificado no emulador).
+=================================================
+
+O que e
+-------
+Um app Android que importa e executa apps web (arquivo .html unico OU pacote .quil). Cada app roda isolado dentro do Quil,
+com as permissoes que o usuario decide: permitir, perguntar na hora de usar, ou negar.
+
+COMO ABRIR E RODAR (Android Studio)
+-----------------------------------
+1. File > Open > C:\PROJETOS ANDROID\QuilProduction  (espere o Gradle sincronizar).
+2. Gradle JDK: use o jbr-21 (C:\Users\<voce>\.jdks\jbr-21...). O JBR 25 do Studio recente NAO roda o Gradle 8.13.
+3. Escolha um aparelho/emulador (API 29 ou mais; testado na API 37) e clique em Run.
+Linha de comando:  gradlew.bat assembleDebug   (JAVA_HOME = JDK 21)
+O build debug usa applicationId com sufixo ".debug": instala AO LADO do release (da para testar sem desinstalar o app real).
+Se o esquema do banco mudar durante o desenvolvimento e o app debug quebrar ao abrir, limpe so o debug:  adb shell pm clear com.santiovox.quilproduction.debug
+
+TESTES
+------
+Automaticos:  gradlew.bat testDebugUnitTest lintDebug   (ver numeros em entrega\teste\resultado.txt; lint sem erros)
+  MiniServerTest (servidor HTTP/WebSocket com soquetes reais: smuggling, limites, Range, WebSocket RFC 6455),
+  BundleExtractorTest (zip-slip, bomba de descompressao, duplicados), SkillTest (skill x SDK x Kotlin), NetworkTest (politica de rede,
+  redirecionamentos, credenciais), SecurityRulesTest (caminhos, CSP por estado), ManifestScannerTest, GridTest.
+No aparelho (emulador): exemplos\v2\
+  diagnostico-v2.html  25 testes dos modulos (arquivos, SQLite, rede, servidor, WebSocket, TCP, UDP, sensores, aparelho, voz)
+  assets-bundle.quil   pacote: modulo ES, CSS, JSON, WASM, Worker, Range, indice de pasta, 404, travessia, Service Worker
+  crm-servidor.quil    CRM completo: site + API REST + SQLite + WebSocket servido pelo celular (testado do PC com 26 verificacoes)
+  Gere os .quil com:  python exemplos\v2\build-exemplos.py
+Exemplos da v0.6: diagnostico.html, sem-manifesto.html, ponte.html, rede-local.html, cloudflare.html.
+Passo a passo manual: copie o arquivo para Download > Quil > Importar. Tudo comeca em "perguntar": o dialogo aparece quando o app usar algo.
+
+MODELO DE CONSENTIMENTO (V2)
+----------------------------
+* Estados por permissao e por app: ALLOW (sempre), ASK (padrao), DENY (sempre). Detalhes do app tem um seletor de tres posicoes.
+* Dialogo: Permitir sempre | Permitir so desta vez (ate fechar o app) | Negar | Negar sempre. Varias chamadas simultaneas dividem UM dialogo.
+* A decisao PERMANENTE sempre vence a temporaria (se voce mudar nos Detalhes, vale na hora).
+* Rede da PAGINA (WebView): permitida = sem CSP; perguntar = CSP "so https" e cada pedido passa pelo Quil (o primeiro abre o dialogo;
+  WebSocket/http da pagina ficam bloqueados ate a permissao); negada = CSP offline. O SDK (Quil.http/ws/tcp/udp) pergunta sozinho.
+* Janela flutuante nao tem como mostrar dialogo: nega "so desta vez" e avisa para abrir o app inteiro (botao seta).
+* Migracao v0.6 -> v2: o que estava concedido continua concedido; "declarado e desligado" vira "negado" (a escolha do usuario e respeitada).
+
+SDK window.Quil 2.0.0 (referencia completa na skill; abaixo o essencial)
+---------------------------------------------------------------------
+  Quil.permissions.list/has/request     Quil.app.info() (lista todos os metodos)
+  Quil.files.pick/read/save             storage.files        (seletor do Android, Download/<app>)
+  Quil.fs.*                             sem permissao na pasta privada (cota 16 GB, tambem em /_quil/data/ com Range);
+                                        storage.all + "Acesso a todos os arquivos" do Android para /storage/... (Android 11+)
+  Quil.sql.open(...)                    SQLite nativo por app (FTS4 e JSON1; NAO tem FTS5); ATTACH/VACUUM INTO/PRAGMAs perigosos bloqueados
+  Quil.http.fetch                       sem CORS; internet = https + network.internet; LAN = http/https + network.local; metodos WebDAV/CalDAV
+  Quil.ws.connect / tcp / udp / net     canais; limite de 60 conexoes novas/10 s e 48 canais abertos
+  Quil.server.start(...)                network.server: HTTP/1.1 + WebSocket, portas 1024-65535, LAN por padrao, token, CORS opt-in,
+                                        arquivos estaticos (root) + rotas dinamicas (onrequest), 96 conexoes, 600 req/10 s por IP
+  Quil.sensors.list/watch               16 tipos (sensors, sensors.body, sensors.activity), ate 400 Hz, lotes de ~30 msg/s
+  Quil.device/screen/clipboard/share/system/tts, Quil.camera, Quil.notifications, Quil.background
+
+FORMATO .quil
+-------------
+Zip com index.html (ou "entry" no quil.json) e qualquer arquivo. Limites: 1 GB o zip, 1 GB descompactado, 512 MB por arquivo, 20.000
+arquivos. Recusa o pacote inteiro com ".." / caminho absoluto / nome repetido. quil.json (manifesto) na raiz OU manifesto embutido no HTML.
+Uma pasta unica na raiz e removida. NAO ha isolamento COOP/COEP: o WebView do Android nao implementa (sem SharedArrayBuffer).
+Detalhe tecnico medido: para pedidos Range, o Chromium pre-posiciona o fluxo de shouldInterceptRequest (skip); por isso o Quil devolve o fluxo
+do inicio ate o fim do trecho com 206/Content-Range proprios.
+
+COMO FUNCIONA (seguranca)
+-------------------------
+* Cada app roda em https://<id>.invalid/ (id interno aleatorio): localStorage, IndexedDB e cookies nao se cruzam.
+* shouldInterceptRequest serve os arquivos confinados (sem "..", sem link simbolico para fora, %2f tratado); outro app (*.invalid) = 403.
+* Politica de rede por DESTINO: internet publica (network.internet, so https), rede local (network.local), nunca o proprio aparelho
+  (127.0.0.1/localhost), multicast e faixas reservadas. DNS conferido contra rebinding, cada redirecionamento validado, credenciais
+  (Authorization, Cookie, X-Api-Key, *-Token, *-Secret) nunca seguem para outra origem. Sockets conectam direto ao IP ja validado.
+* Servidor no aparelho: filtro por origem (LAN/propio aparelho), token opcional, cabecalhos/corpo com teto, prazo para cabecalhos
+  (anti slowloris, medido: fecha em 15 s), rejeita Content-Length duplicado e CL+TE (smuggling), resposta sem injecao de cabecalhos,
+  WebSocket valida mascara/RSV/UTF-8/tamanho e checa Origin (anti sequestro entre sites).
+* A ponte usa addWebMessageListener restrito a origem do app; o Kotlin sabe QUEM chama e confere a permissao a cada chamada.
+  Sem plano B com addJavascriptInterface. Handles de arquivo/stream sao tokens por app; fechou o app, fecha tudo.
+* A importacao NUNCA instala sozinha: VIEW/SEND/seletor sempre terminam na tela de aprovacao (que agora mostra os avisos do pacote).
+* Notificacoes mostram o NOME DO APP; 10/min. Segundo plano: servico em primeiro plano + wake lock parcial (teto 8 h) com notificacao fixa e Parar.
+
+LIMITES CONHECIDOS (V2)
+-----------------------
+* Testado so na API 37 (emulador, WebView 157). Falta Android 10-16 e aparelhos reais. Gamepad fisico, Bluetooth, sensores de saude e
+  servidor acessado por OUTRO celular nao foram exercitados.
+* Sem Bluetooth/USB/NFC/serial/MIDI/WebXR/SMS/ICMP; sockets sem TLS e sem multicast; servidor sem HTTPS proprio e so portas >= 1024.
+* Sem cloudflared embutido: tunel Cloudflare/Tailscale roda fora do app (Termux/roteador) apontando para a porta do servidor
+  (as conexoes chegam como "locais": use token).
+* Sem SharedArrayBuffer/WASM com threads (WebView). SQLite do Android: FTS4, nao FTS5.
+* Quil.http.fetch guarda a resposta inteira em memoria (16 MB) e nao faz streaming; para arquivos grandes use fetch() da pagina + Quil.fs (append).
+* Em "perguntar", a PAGINA so alcanca https (WebSocket/EventSource/http ficam bloqueados ate permitir e recarregar). Service Worker: so arquivos do
+  proprio app (rede externa dentro dele e bloqueada).
+* Range inicial alem do fim do arquivo: o Chromium falha o fetch (nao devolve 416) em fluxos interceptados.
+* Revogar/conceder Internet com o app aberto vale para chamadas do SDK na hora; o CSP da pagina so muda ao recarregar.
+* storage.all exige Android 11+; o app pode apagar arquivos do usuario (risco alto, avisado no dialogo).
+* Segundo plano nao sobrevive a fechar o app nos recentes nem a o Android matar o processo; sem alarmes exatos.
+* ANDROID 17: ACCESS_LOCAL_NETWORK so e exigida com targetSdk >= 37 (o Quil usa 36). AO SUBIR PARA 37: declarar a permissao,
+  pedir em tempo de execucao antes de usar network.local e retestar. Fonte: developer.android.com/privacy-and-security/local-network-permission
+* Atalho fixado depende do launcher (testado so no Pixel Launcher do emulador). Tema escuro fixo.
+* WebRTC nao e coberto por CSP. Remover um app apaga arquivos/cookies; localStorage/IndexedDB por WebStorage.deleteOrigin (melhor esforco).
+
+ESTRUTURA
+---------
+app/src/main/java/com/santiovox/quilproduction/
+  QuilApp.kt, MainActivity.kt, RunnerActivity.kt
+  data/        Room v3 (AppEntity com estados de permissao/kind/entry, AppDao + MIGRATION_2_3), AppRepository (instala arquivo/pacote), AppRegistry
+  manifest/    ManifestScanner (quil+json embutido ou quil.json; entry)
+  permissions/ QuilPermission (15) + PermState + PromptResult
+  importer/    ImportStager (quarentena; arquivo ou pacote), BundleExtractor (zip seguro), ImportViewModel
+  runtime/     PermissionGate (porta de toda permissao), QuilBridge + BridgeMethods (+ Fs/Sql/Net/Server/Sensors/Device Modules),
+               StreamHub, MiniServer (HTTP/WS proprio), AppRequestHandler (3 estados, Range, /_quil/data), SecurityHeaders, NativeHttp/NetGuard,
+               WebViewFactory (+ ServiceWorkerRouter), WebClients, BackgroundKeeper, FloatingService
+  ui/          Home, ImportScreen (aprovacao), DetailsScreen (3 estados), PermissionDialog, RunnerScreen, SkillScreen
+app/src/main/assets/   quil-sdk.js (SDK 2.0.0), quil-skill.txt (skill v2)
+docs/                  AUDITORIA-V2.md, CATALOGO-APPS.md
+exemplos/v2/           diagnostico-v2.html, assets-bundle/, crm-servidor/ (+ build-exemplos.py)
+
+LICAO TECNICA
+-------------
+Nunca coloque o WebView direto dentro de um AndroidView do Compose: unidades vh/dvh/svh e media queries de altura resolvem para 0
+(medido: 100vh = 0 com innerHeight = 866). O RunnerScreen envolve o WebView em um FrameLayout, o que corrige.
+Escrever em soquete na thread principal lanca NetworkOnMainThreadException: toda E/S bloqueante da ponte roda em Dispatchers.IO.
+No Kotlin, toList() em colecao concorrente pode lancar NoSuchElementException: use ArrayList(colecao).
+O SQLite do Android em modo WAL pode ler em outra conexao do pool: "SELECT changes()" logo apos o INSERT deve rodar na mesma transacao.
+
+Compilacao testada com: AGP 8.13.2, Gradle 8.13, Kotlin 2.1.21, KSP 2.1.21-2.0.2, Compose BOM 2025.06.00,
+Room 2.7.1, androidx.webkit 1.12.1, OkHttp 4.12.0, JDK 21, compileSdk/targetSdk 36, minSdk 29. Sem dependencias novas na V2.

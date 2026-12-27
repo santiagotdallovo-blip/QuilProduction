@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>IPC Eco</title>
+<script type="quil+json">{"id":"com.quil.teste.ipc-eco","name":"IPC Eco","version":"1.0.0","description":"Responde mensagens de outros apps do Quil (teste do Quil.ipc).","permissions":["ipc"]}</script>
+<style>:root{color-scheme:dark}body{background:#10131b;color:#e6e8ef;font:16px system-ui;padding:16px}</style></head>
+<body><h1>IPC Eco</h1><p id="s">aguardando…</p>
+<script>
+(async function () {
+  var s = document.getElementById('s');
+  if (!window.Quil) { s.textContent = 'Abra no Quil.'; return; }
+  try {
+    await Quil.ipc.listen(function (m) {
+      s.textContent = 'recebi de ' + m.from.name + ': ' + JSON.stringify(m.data);
+      Quil.ipc.send(m.from.id, { eco: m.data, de: 'IPC Eco' }).catch(function (e) { s.textContent += ' | resposta falhou: ' + e.message; });
+    });
+    s.textContent = 'ouvindo';
+  } catch (e) { s.textContent = e.code + ' ' + e.message; }
+})();
+</script></body></html>

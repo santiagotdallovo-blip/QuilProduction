@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <!-- Só as telas do Quil: a janela nasce na cor do tema do aparelho. Os apps continuam em Theme.App (o tema da janela muda o prefers-color-scheme da página). -->
+    <style name="Theme.Quil" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar" tools:targetApi="27">true</item>
+        <item name="android:windowBackground">#F4F3F8</item>
+        <item name="android:alertDialogTheme">@style/Theme.Quil.Dialogo.Claro</item>
+    </style>
+</resources>

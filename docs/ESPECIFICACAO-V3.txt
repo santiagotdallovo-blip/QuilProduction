@@ -1,0 +1,1840 @@
+1. OBJETIVO PRINCIPAL
+==================================================
+
+Evoluir o Quil Production para uma plataforma universal de criação,
+importação e execução de aplicativos desenvolvidos por inteligência
+artificial, utilizando HTML, CSS, JavaScript, WebAssembly e recursos
+nativos do Android e do Linux.
+
+O objetivo é permitir que uma IA, utilizando a Quil App Builder Skill,
+consiga desenvolver softwares de diferentes níveis de complexidade,
+desde aplicativos simples até sistemas profissionais completos,
+sem exigir a compilação individual de um APK para cada aplicativo.
+
+Não transformar o Quil Production em um fork do Termux.
+
+Preservar a arquitetura, a identidade, a interface, o sistema de
+importação, os formatos HTML e .quil e todas as funcionalidades
+existentes, expandindo progressivamente suas capacidades.
+
+O Quil deverá reunir, na medida tecnicamente possível:
+
+- A flexibilidade das tecnologias web.
+- O poder computacional do ambiente Linux.
+- As ferramentas de desenvolvimento do Termux.
+- Os recursos nativos do Android.
+- A execução de múltiplas linguagens de programação.
+- O acesso controlado ao hardware.
+- A execução de modelos de inteligência artificial.
+- A criação de servidores e serviços.
+- A automação de tarefas.
+- Um SDK completo, padronizado e seguro.
+- Uma skill profissional para geração de aplicativos por IA.
+
+==================================================
+2. COMPARAÇÃO ENTRE QUIL PRODUCTION V2 E TERMUX
+==================================================
+
+CAPACIDADE: Interface gráfica HTML, CSS e JavaScript
+Quil V2: Sim.
+Termux: Indiretamente, mediante ferramentas adicionais.
+
+CAPACIDADE: Importação de aplicativos HTML
+Quil V2: Sim.
+Termux: Não possui mecanismo equivalente integrado.
+
+CAPACIDADE: Importação de pacotes multifarquivo
+Quil V2: Sim, através do formato .quil.
+Termux: Utiliza arquivos e pacotes convencionais.
+
+CAPACIDADE: SDK para recursos nativos do Android
+Quil V2: Sim, através de window.Quil.
+Termux: Sim, principalmente através do Termux:API.
+
+CAPACIDADE: Permissões individualizadas por aplicativo
+Quil V2: Sim, mediante isolamento lógico.
+Termux: Não possui mecanismo equivalente para programas internos.
+
+CAPACIDADE: JavaScript
+Quil V2: Sim, através do Chromium WebView.
+Termux: Sim, através de runtimes como Node.js.
+
+CAPACIDADE: TypeScript
+Quil V2: Possível mediante transpilação em JavaScript ou WASM.
+Termux: Sim, mediante ferramentas de desenvolvimento.
+
+CAPACIDADE: WebAssembly
+Quil V2: Sim, com limitações do Android WebView.
+Termux: Sim, mediante runtimes compatíveis.
+
+CAPACIDADE: Python
+Quil V2: Possível via WebAssembly, como Pyodide.
+Termux: Sim, através de interpretador nativo.
+
+CAPACIDADE: Node.js nativo
+Quil V2: Não.
+Termux: Sim.
+
+CAPACIDADE: Bash e Shell nativos
+Quil V2: Não disponibilizados pelo SDK.
+Termux: Sim.
+
+CAPACIDADE: Terminal interativo
+Quil V2: Possível mediante emulação em JavaScript.
+Termux: Sim, com sessões reais de terminal.
+
+CAPACIDADE: Git
+Quil V2: Possível mediante bibliotecas JavaScript, como isomorphic-git.
+Termux: Sim, através do Git nativo.
+
+CAPACIDADE: Compiladores C e C++
+Quil V2: Possível mediante toolchains compatíveis com WASM.
+Termux: Sim, através de ferramentas como Clang.
+
+CAPACIDADE: Rust, Go, Java, Lua, Ruby, PHP e outras linguagens
+Quil V2: Parcialmente, mediante implementações JavaScript ou WASM.
+Termux: Sim, conforme a disponibilidade de pacotes.
+
+CAPACIDADE: Gerenciamento de pacotes APT e PKG
+Quil V2: Não.
+Termux: Sim.
+
+CAPACIDADE: Gerenciamento de bibliotecas PIP e NPM
+Quil V2: Não possui gerenciamento nativo integrado.
+Termux: Sim.
+
+CAPACIDADE: Distribuições Linux
+Quil V2: Não.
+Termux: Sim, mediante ferramentas como PRoot.
+
+CAPACIDADE: Servidor HTTP
+Quil V2: Sim.
+Termux: Sim.
+
+CAPACIDADE: WebSocket
+Quil V2: Sim.
+Termux: Sim, mediante bibliotecas ou ferramentas.
+
+CAPACIDADE: Comunicação TCP e UDP
+Quil V2: Sim.
+Termux: Sim.
+
+CAPACIDADE: Servidor SSH e SFTP
+Quil V2: Não possui implementação integrada.
+Termux: Sim, mediante ferramentas como OpenSSH.
+
+CAPACIDADE: Túneis de rede e Cloudflared
+Quil V2: Depende de ferramentas externas.
+Termux: Disponível mediante ferramentas compatíveis.
+
+CAPACIDADE: Requisições HTTP sem limitações de CORS do navegador
+Quil V2: Sim, através do SDK nativo.
+Termux: Sim, através de ferramentas e bibliotecas de rede.
+
+CAPACIDADE: Banco de dados SQLite nativo
+Quil V2: Sim.
+Termux: Sim.
+
+CAPACIDADE: Outros bancos de dados
+Quil V2: Mediante implementações web ou serviços externos.
+Termux: Mediante pacotes compatíveis.
+
+CAPACIDADE: Sistema de arquivos privado
+Quil V2: Sim, com separação lógica por aplicativo.
+Termux: Sim.
+
+CAPACIDADE: Acesso ao armazenamento compartilhado
+Quil V2: Sim, mediante permissões do Android.
+Termux: Sim, mediante permissões do Android.
+
+CAPACIDADE: Bluetooth clássico e BLE
+Quil V2: Não possui integração nativa no SDK.
+Termux: Suporte parcial, dependendo de extensões e ferramentas.
+
+CAPACIDADE: USB e OTG
+Quil V2: Não possui integração nativa no SDK.
+Termux: Suporte mediante APIs e ferramentas compatíveis.
+
+CAPACIDADE: Comunicação serial
+Quil V2: Não.
+Termux: Possível mediante hardware e ferramentas compatíveis.
+
+CAPACIDADE: NFC
+Quil V2: Não.
+Termux: Sem suporte universal integrado.
+
+CAPACIDADE: MIDI
+Quil V2: Não possui integração nativa.
+Termux: Depende de ferramentas e hardware compatíveis.
+
+CAPACIDADE: Câmera
+Quil V2: Sim.
+Termux: Sim, mediante Termux:API e recursos disponíveis.
+
+CAPACIDADE: Microfone
+Quil V2: Sim.
+Termux: Sim, mediante Termux:API.
+
+CAPACIDADE: GPS e localização
+Quil V2: Sim.
+Termux: Sim, mediante Termux:API.
+
+CAPACIDADE: Sensores físicos
+Quil V2: Sim.
+Termux: Sim, mediante Termux:API.
+
+CAPACIDADE: Notificações
+Quil V2: Sim.
+Termux: Sim, mediante Termux:API.
+
+CAPACIDADE: Execução em segundo plano
+Quil V2: Sim, com restrições do Android.
+Termux: Sim, com restrições do Android.
+
+CAPACIDADE: Janelas flutuantes
+Quil V2: Sim.
+Termux: Mediante extensão Termux:Float ou alternativas.
+
+CAPACIDADE: Atalhos individuais na tela inicial
+Quil V2: Sim.
+Termux: Mediante extensão Termux:Widget.
+
+CAPACIDADE: Processamento nativo de áudio, vídeo e imagens
+Quil V2: Parcialmente, através do ambiente web e das APIs existentes.
+Termux: Sim, mediante ferramentas como FFmpeg e ImageMagick.
+
+CAPACIDADE: Inteligência artificial local
+Quil V2: Possível através de JavaScript e WebAssembly.
+Termux: Possível mediante runtimes e bibliotecas compatíveis.
+
+CAPACIDADE: Computação científica
+Quil V2: Possível através de JavaScript e WebAssembly.
+Termux: Possível através de Python e bibliotecas nativas compatíveis.
+
+CAPACIDADE: Acesso root
+Quil V2: Não.
+Termux: Somente quando o dispositivo possui root autorizado.
+
+CAPACIDADE: Importação direta de aplicativos gerados por IA
+Quil V2: Sim, através de HTML e .quil.
+Termux: Não possui mecanismo equivalente integrado.
+
+==================================================
+3. NOVOS MÓDULOS DO SDK: RUNTIMES E PROGRAMAÇÃO
+==================================================
+
+Os módulos abaixo representam funcionalidades propostas para a V3.
+Não devem ser considerados APIs já implementadas na V2.
+
+--------------------------------------------------
+3.1. Quil.python
+--------------------------------------------------
+
+Runtime Python integrado.
+
+Capacidades desejadas:
+
+- Executar scripts Python.
+- Executar código Python a partir de JavaScript.
+- Receber parâmetros e retornar resultados estruturados.
+- Capturar stdout, stderr e códigos de saída.
+- Executar arquivos Python presentes em pacotes .quil.
+- Gerenciar dependências compatíveis.
+- Suportar ambientes de dependências individualizados.
+- Processar arquivos e dados.
+- Suportar automações e computação científica.
+- Suportar bibliotecas como NumPy, Pandas, SciPy, Pillow e
+  outras, quando tecnicamente compatíveis.
+- Permitir execução offline.
+- Cancelar tarefas e estabelecer limites de execução.
+
+--------------------------------------------------
+3.2. Quil.node
+--------------------------------------------------
+
+Runtime Node.js integrado.
+
+Capacidades desejadas:
+
+- Executar scripts JavaScript fora do WebView.
+- Executar aplicações Node.js.
+- Suportar módulos CommonJS e ES Modules.
+- Gerenciar dependências NPM compatíveis.
+- Suportar TypeScript mediante transpilação.
+- Executar serviços e backends locais.
+- Suportar bibliotecas de rede e processamento de dados.
+- Integrar eventos e resultados com a interface HTML.
+- Suportar frameworks como Express e Fastify, quando compatíveis.
+
+--------------------------------------------------
+3.3. Quil.process
+--------------------------------------------------
+
+Gerenciamento seguro de processos e tarefas.
+
+Capacidades desejadas:
+
+- Iniciar processos autorizados.
+- Consultar processos pertencentes ao aplicativo.
+- Encerrar e cancelar processos.
+- Monitorar consumo de CPU e memória quando disponível.
+- Capturar stdout e stderr.
+- Enviar dados para stdin.
+- Consultar código de saída.
+- Definir tempo máximo de execução.
+- Limitar processos simultâneos.
+- Controlar argumentos e variáveis de ambiente.
+- Identificar o aplicativo proprietário de cada processo.
+- Encerrar processos órfãos.
+- Controlar processos em segundo plano.
+
+--------------------------------------------------
+3.4. Quil.shell
+--------------------------------------------------
+
+Execução controlada de comandos Shell e Bash.
+
+Capacidades desejadas:
+
+- Executar comandos autorizados.
+- Executar scripts Shell.
+- Suportar pipelines quando disponíveis no ambiente isolado.
+- Capturar resultados e erros.
+- Configurar diretório de trabalho autorizado.
+- Suportar ferramentas Linux compatíveis.
+- Realizar automações.
+- Executar operações sobre arquivos autorizados.
+
+A execução arbitrária de comandos não deverá ocorrer no processo
+principal do Quil nem receber acesso irrestrito aos privilégios
+do aplicativo hospedeiro.
+
+--------------------------------------------------
+3.5. Quil.terminal
+--------------------------------------------------
+
+Terminal interativo.
+
+Capacidades desejadas:
+
+- Criar sessões reais de terminal.
+- Suportar pseudoterminais PTY.
+- Receber entrada e saída em tempo real.
+- Suportar sequências ANSI.
+- Suportar redimensionamento do terminal.
+- Suportar múltiplas sessões.
+- Integrar com interfaces HTML, incluindo xterm.js.
+- Suportar Bash e outras shells compatíveis.
+- Controlar encerramento e tempo de vida das sessões.
+
+--------------------------------------------------
+3.6. Quil.runtime
+--------------------------------------------------
+
+Gerenciamento centralizado de runtimes.
+
+Capacidades desejadas:
+
+- Consultar runtimes disponíveis.
+- Instalar componentes autorizados e verificados.
+- Atualizar runtimes.
+- Remover runtimes.
+- Consultar versões.
+- Consultar arquiteturas suportadas.
+- Gerenciar dependências.
+- Verificar integridade.
+- Detectar incompatibilidades.
+- Permitir runtimes opcionais para reduzir o tamanho do APK.
+
+Runtimes a serem avaliados:
+
+- Python.
+- Node.js.
+- Lua.
+- Ruby.
+- PHP.
+- Perl.
+- R.
+- Java/JVM.
+- JavaScript independente.
+- WebAssembly independente.
+- Bash.
+- SQLite.
+- Runtimes especializados em IA.
+
+--------------------------------------------------
+3.7. Quil.compiler
+--------------------------------------------------
+
+Compiladores e ferramentas de desenvolvimento.
+
+Capacidades desejadas:
+
+- Compilar C e C++.
+- Avaliar suporte a Rust e Go.
+- Transpilar TypeScript.
+- Compilar WebAssembly.
+- Realizar validação de código.
+- Executar testes.
+- Retornar erros e avisos de compilação.
+- Produzir arquivos e artefatos autorizados.
+- Gerenciar ferramentas de build compatíveis.
+- Permitir criação de IDEs locais.
+
+A compilação de um programa não implica que o Android permitirá
+executar diretamente qualquer binário produzido.
+
+--------------------------------------------------
+3.8. Quil.packages
+--------------------------------------------------
+
+Gerenciador de pacotes e dependências.
+
+Capacidades desejadas:
+
+- Instalar dependências compatíveis.
+- Atualizar dependências.
+- Remover dependências.
+- Consultar versões.
+- Resolver dependências.
+- Gerenciar cache.
+- Verificar assinaturas e hashes.
+- Suportar repositórios confiáveis.
+- Suportar arquivos de dependências e lockfiles.
+- Manter inventário dos componentes instalados.
+- Permitir dependências individuais por aplicativo.
+- Avaliar integração com PIP, NPM, APT e PKG.
+
+Não presumir compatibilidade automática com os repositórios
+originais do Termux. Avaliar arquitetura, caminhos de instalação,
+bibliotecas nativas e restrições do Android.
+
+--------------------------------------------------
+3.9. Quil.linux
+--------------------------------------------------
+
+Ambiente Linux integrado.
+
+Capacidades desejadas:
+
+- Disponibilizar ferramentas de linha de comando compatíveis.
+- Gerenciar ambientes Linux.
+- Avaliar integração com PRoot.
+- Avaliar suporte a distribuições como Debian, Ubuntu e Alpine.
+- Gerenciar sistemas de arquivos virtuais.
+- Gerenciar variáveis de ambiente.
+- Executar serviços Linux autorizados.
+- Permitir importação e exportação de ambientes.
+- Permitir ambientes individualizados por aplicativo.
+
+PRoot não deverá ser tratado como uma fronteira de segurança.
+Ele não fornece root real nem isolamento equivalente ao de uma
+máquina virtual ou de um APK independente.
+
+--------------------------------------------------
+3.10. Quil.wasm
+--------------------------------------------------
+
+Runtime WebAssembly complementar ao WebView.
+
+Capacidades desejadas:
+
+- Executar módulos WASM.
+- Avaliar suporte a WASI.
+- Definir limites de memória e processamento.
+- Executar tarefas computacionais.
+- Interromper execuções excessivas.
+- Disponibilizar acesso a arquivos mediante capacidades.
+- Controlar individualmente acesso à rede.
+- Integrar linguagens compiladas para WebAssembly.
+- Avaliar runtimes como WAMR e Wasmtime, conforme viabilidade.
+
+==================================================
+4. NOVOS MÓDULOS DO SDK: HARDWARE E ANDROID
+==================================================
+
+--------------------------------------------------
+4.1. Quil.bluetooth
+--------------------------------------------------
+
+- Bluetooth clássico.
+- Bluetooth Low Energy (BLE).
+- Descoberta de dispositivos.
+- Conexão e desconexão.
+- Leitura e escrita GATT.
+- Serviços e características BLE.
+- Comunicação bidirecional.
+- Notificações de dispositivos conectados.
+- Integração com sensores, ESP32 e equipamentos compatíveis.
+
+--------------------------------------------------
+4.2. Quil.usb
+--------------------------------------------------
+
+- Detectar dispositivos USB.
+- USB Host e OTG.
+- Solicitar autorização individual do dispositivo.
+- Consultar interfaces e endpoints.
+- Transferir dados.
+- Detectar conexão e desconexão.
+- Comunicação com equipamentos externos.
+- Suportar dispositivos compatíveis com a API USB do Android.
+
+--------------------------------------------------
+4.3. Quil.serial
+--------------------------------------------------
+
+- Comunicação serial.
+- USB Serial.
+- UART mediante adaptadores compatíveis.
+- Configuração de baud rate.
+- Configuração de paridade e stop bits.
+- Recebimento contínuo de dados.
+- Integração com Arduino, ESP32 e equipamentos industriais.
+- Suporte a protocolos como Modbus RTU mediante bibliotecas.
+
+--------------------------------------------------
+4.4. Quil.nfc
+--------------------------------------------------
+
+- Detectar tags NFC.
+- Ler e escrever registros NDEF.
+- Interagir com tecnologias NFC suportadas.
+- Identificar tags compatíveis.
+- Avaliar Host Card Emulation quando aplicável.
+- Criar aplicativos de inventário e automação.
+
+Respeitar as limitações de cartões protegidos e elementos seguros.
+
+--------------------------------------------------
+4.5. Quil.midi
+--------------------------------------------------
+
+- Detectar dispositivos MIDI.
+- Enviar e receber mensagens MIDI.
+- Suportar dispositivos MIDI USB e Bluetooth compatíveis.
+- Criar instrumentos virtuais.
+- Integrar controladores musicais.
+- Criar sequenciadores e ferramentas de produção musical.
+
+--------------------------------------------------
+4.6. Quil.hid
+--------------------------------------------------
+
+- Comunicação com dispositivos HID compatíveis.
+- Integração com controles e periféricos autorizados.
+- Leitura de eventos suportados.
+- Integração com leitores de código de barras.
+- Suporte complementar a teclados, mouses e gamepads.
+
+--------------------------------------------------
+4.7. Quil.camera
+--------------------------------------------------
+
+Expandir os recursos já existentes.
+
+- Captura de imagens.
+- Captura de vídeo.
+- Visualização em tempo real.
+- Seleção de câmera.
+- Controle de resolução.
+- Controle de zoom.
+- Controle de foco e exposição quando disponíveis.
+- Leitura de códigos QR e códigos de barras.
+- Reconhecimento de imagens.
+- Integração com CameraX.
+
+--------------------------------------------------
+4.8. Quil.audio
+--------------------------------------------------
+
+- Gravação de áudio.
+- Reprodução de áudio.
+- Streaming.
+- Processamento de sinais.
+- Seleção de dispositivos de áudio.
+- Análise de frequência.
+- Conversão de formatos.
+- Síntese sonora.
+- Captura de áudio em tempo real conforme permissões.
+
+--------------------------------------------------
+4.9. Quil.sensors
+--------------------------------------------------
+
+Expandir os recursos existentes.
+
+- Acelerômetro.
+- Giroscópio.
+- Magnetômetro.
+- Barômetro.
+- Sensor de luminosidade.
+- Sensor de proximidade.
+- Orientação e rotação.
+- Contagem de passos.
+- Sensores corporais autorizados.
+- Detecção de movimento.
+- Frequência configurável de leitura.
+- Consulta de sensores disponíveis.
+
+--------------------------------------------------
+4.10. Quil.location
+--------------------------------------------------
+
+Expandir os recursos existentes.
+
+- Localização GPS.
+- Localização aproximada e precisa.
+- Altitude.
+- Velocidade.
+- Direção.
+- Monitoramento de posição.
+- Geofencing.
+- Registro de trajetos.
+- Integração com mapas offline.
+- Localização em segundo plano quando autorizada.
+
+--------------------------------------------------
+4.11. Quil.device
+--------------------------------------------------
+
+Expandir os recursos existentes.
+
+- Informações do dispositivo.
+- Arquitetura do processador.
+- Memória disponível.
+- Armazenamento disponível.
+- Estado da bateria.
+- Estado térmico quando disponível.
+- Informações de tela.
+- Estado de carregamento.
+- Controle de vibração.
+- Controle autorizado da lanterna.
+- Estado da conectividade.
+- Consulta de capacidades do hardware.
+
+--------------------------------------------------
+4.12. Quil.screen
+--------------------------------------------------
+
+- Captura da própria interface.
+- Captura de tela mediante MediaProjection e consentimento.
+- Gravação de tela mediante autorização.
+- Compartilhamento de tela.
+- Integração com processamento de imagens.
+
+Não realizar captura silenciosa nem ignorar superfícies protegidas.
+
+--------------------------------------------------
+4.13. Quil.system
+--------------------------------------------------
+
+- Abrir configurações do Android.
+- Abrir aplicativos externos mediante intents.
+- Compartilhar conteúdo.
+- Abrir documentos.
+- Gerenciar atalhos.
+- Consultar informações permitidas do sistema.
+- Integrar com seletores nativos.
+- Solicitar abertura de arquivos em aplicativos externos.
+
+--------------------------------------------------
+4.14. Quil.contacts
+--------------------------------------------------
+
+- Consultar contatos autorizados.
+- Selecionar contatos.
+- Criar e editar contatos mediante autorização.
+- Importar e exportar contatos.
+- Suportar permissões individualizadas.
+
+--------------------------------------------------
+4.15. Quil.calendar
+--------------------------------------------------
+
+- Consultar calendários autorizados.
+- Criar eventos.
+- Editar eventos.
+- Excluir eventos mediante autorização.
+- Gerenciar lembretes.
+- Integrar aplicativos de produtividade.
+
+--------------------------------------------------
+4.16. Quil.telephony
+--------------------------------------------------
+
+- Consultar informações de telefonia permitidas.
+- Abrir o discador.
+- Preparar mensagens SMS.
+- Consultar o estado da conexão móvel quando permitido.
+- Avaliar funcionalidades adicionais conforme permissões,
+  funções padrão do Android e políticas de distribuição.
+
+--------------------------------------------------
+4.17. Quil.speech
+--------------------------------------------------
+
+- Reconhecimento de voz.
+- Conversão de fala em texto.
+- Conversão de texto em fala.
+- Seleção de idiomas.
+- Seleção de vozes.
+- Avaliar processamento offline.
+- Integração com assistentes e aplicativos de acessibilidade.
+
+--------------------------------------------------
+4.18. Quil.health
+--------------------------------------------------
+
+- Integração opcional com Health Connect.
+- Consulta de dados de saúde expressamente autorizados.
+- Registro de atividades compatíveis.
+- Integração com aplicativos de exercícios e bem-estar.
+- Controle específico de consentimento e privacidade.
+
+--------------------------------------------------
+4.19. Quil.ar
+--------------------------------------------------
+
+- Avaliar integração com ARCore.
+- Rastreamento espacial.
+- Detecção de superfícies.
+- Posicionamento de objetos virtuais.
+- Realidade aumentada.
+- Consulta de compatibilidade do dispositivo.
+
+==================================================
+5. NOVOS MÓDULOS DO SDK: REDES E SERVIDORES
+==================================================
+
+--------------------------------------------------
+5.1. Quil.tunnel
+--------------------------------------------------
+
+- Criar e gerenciar túneis de rede.
+- Avaliar integração com Cloudflared.
+- Avaliar alternativas compatíveis.
+- Encaminhar portas autorizadas.
+- Publicar servidores locais mediante autorização explícita.
+- Consultar endereço público.
+- Monitorar estado das conexões.
+- Gerenciar autenticação.
+- Encerrar túneis.
+- Impedir exposição pública acidental.
+
+--------------------------------------------------
+5.2. Quil.ssh
+--------------------------------------------------
+
+- Cliente SSH.
+- Cliente SFTP.
+- Gerenciamento de chaves.
+- Transferência de arquivos.
+- Execução remota autorizada.
+- Encaminhamento de portas.
+- Avaliar servidor SSH opcional.
+- Verificar a identidade dos servidores.
+
+--------------------------------------------------
+5.3. Quil.network
+--------------------------------------------------
+
+Expandir os recursos de rede existentes, preferencialmente
+preservando os namespaces atuais do SDK.
+
+- Informações de interfaces de rede.
+- Endereços IP.
+- DNS.
+- TCP.
+- UDP.
+- WebSocket.
+- TLS.
+- Multicast quando permitido.
+- Descoberta de serviços na rede local.
+- mDNS.
+- NSD.
+- Monitoramento de conectividade.
+- Diagnóstico de conexões.
+- HTTP/2 e HTTP/3 quando suportados.
+- MQTT mediante implementação compatível.
+
+--------------------------------------------------
+5.4. Quil.server
+--------------------------------------------------
+
+Expandir os recursos existentes.
+
+- Servidores HTTP.
+- Servidores HTTPS.
+- WebSocket.
+- APIs REST.
+- Arquivos estáticos.
+- Rotas dinâmicas.
+- Autenticação.
+- Upload e download.
+- Streaming.
+- Configuração de certificados.
+- Logs de acesso.
+- Gerenciamento de sessões.
+- Limitação de requisições.
+- Controle de conexões.
+- Gerenciamento de múltiplos servidores.
+- Execução em segundo plano quando permitida.
+
+--------------------------------------------------
+5.5. Quil.vpn
+--------------------------------------------------
+
+- Avaliar integração com Android VpnService.
+- Criar interfaces virtuais de rede autorizadas.
+- Implementar túneis compatíveis.
+- Integrar filtros de rede.
+- Gerenciar conexões privadas.
+- Controlar o encaminhamento do próprio tráfego autorizado.
+
+Exigir consentimento explícito do Android e não interceptar
+comunicações de terceiros sem autorização.
+
+--------------------------------------------------
+5.6. Quil.download
+--------------------------------------------------
+
+- Downloads nativos.
+- Downloads em segundo plano.
+- Pausar, retomar e cancelar.
+- Exibir progresso.
+- Gerenciar múltiplos downloads.
+- Verificar integridade.
+- Validar redirecionamentos.
+- Controlar destinos e permissões de armazenamento.
+
+==================================================
+6. NOVOS MÓDULOS DO SDK: DADOS E PROCESSAMENTO
+==================================================
+
+--------------------------------------------------
+6.1. Quil.crypto
+--------------------------------------------------
+
+- Hashes SHA-256, SHA-512 e algoritmos compatíveis.
+- HMAC.
+- Criptografia AES-GCM.
+- Assinaturas digitais.
+- Geração de chaves.
+- Geração segura de números aleatórios.
+- Criptografia assimétrica.
+- Integração com Android Keystore.
+- Autenticação criptográfica.
+- Armazenamento seguro de chaves privadas.
+
+--------------------------------------------------
+6.2. Quil.secrets
+--------------------------------------------------
+
+- Armazenamento seguro de credenciais.
+- Tokens de acesso.
+- Chaves de API.
+- Senhas.
+- Separação por aplicativo.
+- Proteção mediante Android Keystore.
+- Rotação de credenciais.
+- Revogação de credenciais.
+- Impedir leitura por aplicativos não autorizados.
+- Impedir exposição de segredos em logs.
+
+--------------------------------------------------
+6.3. Quil.database
+--------------------------------------------------
+
+Expandir o módulo SQLite existente, preservando sua API.
+
+- Transações.
+- Consultas preparadas.
+- Operações em lote.
+- Índices.
+- Migrações.
+- Backup.
+- Restauração.
+- Importação e exportação.
+- Bancos de dados criptografados.
+- Busca textual conforme SQLite disponível.
+- Avaliar integração com DuckDB.
+- Avaliar outros bancos de dados embarcados.
+- Suporte a armazenamento vetorial quando viável.
+
+--------------------------------------------------
+6.4. Quil.archive
+--------------------------------------------------
+
+- Compactar arquivos e diretórios.
+- Descompactar arquivos.
+- Suportar ZIP.
+- Suportar TAR.
+- Suportar GZIP.
+- Avaliar BZIP2, XZ, Zstandard e 7z.
+- Listar conteúdo de arquivos compactados.
+- Proteger contra Zip Slip.
+- Proteger contra bombas de descompressão.
+- Impedir criação indevida de links simbólicos.
+
+--------------------------------------------------
+6.5. Quil.media
+--------------------------------------------------
+
+Processamento nativo de imagens, áudio e vídeo.
+
+- Redimensionamento de imagens.
+- Recorte e rotação.
+- Conversão de formatos.
+- Compressão.
+- Filtros.
+- Extração de metadados.
+- Processamento de áudio.
+- Processamento de vídeo.
+- Extração de quadros.
+- Criação de thumbnails.
+- Conversão de codecs compatíveis.
+- Avaliar integração com FFmpeg.
+- Avaliar integração com OpenCV.
+- Utilizar MediaCodec quando apropriado.
+- Aproveitar aceleração de hardware quando disponível.
+
+--------------------------------------------------
+6.6. Quil.document
+--------------------------------------------------
+
+- Gerar arquivos PDF.
+- Ler arquivos PDF.
+- Manipular documentos.
+- Processar planilhas.
+- Processar arquivos CSV.
+- Processar JSON e XML.
+- Avaliar suporte a DOCX, XLSX e PPTX.
+- Extração de texto.
+- Criação de relatórios.
+- Conversão de documentos conforme bibliotecas disponíveis.
+
+--------------------------------------------------
+6.7. Quil.ocr
+--------------------------------------------------
+
+- Reconhecimento óptico de caracteres.
+- Extrair texto de imagens.
+- Reconhecer documentos.
+- Processar imagens da câmera.
+- Reconhecer múltiplos idiomas.
+- Avaliar ML Kit e Tesseract.
+- Processamento local quando possível.
+
+--------------------------------------------------
+6.8. Quil.git
+--------------------------------------------------
+
+- Inicializar repositórios.
+- Clonar repositórios.
+- Consultar status.
+- Adicionar arquivos.
+- Criar commits.
+- Consultar histórico.
+- Gerenciar branches.
+- Realizar merge.
+- Realizar pull e push.
+- Comparar arquivos.
+- Gerenciar credenciais.
+- Integrar GitHub, GitLab e outros serviços Git.
+- Avaliar libgit2, JGit e Git nativo.
+
+--------------------------------------------------
+6.9. Quil.print
+--------------------------------------------------
+
+- Impressão de documentos.
+- Integração com Android Print Framework.
+- Impressão de PDF.
+- Avaliar impressoras térmicas.
+- Avaliar suporte ao protocolo ESC/POS.
+- Impressão via Bluetooth, USB ou rede.
+- Geração de etiquetas e recibos.
+
+==================================================
+7. NOVOS MÓDULOS DO SDK: INTELIGÊNCIA ARTIFICIAL
+==================================================
+
+--------------------------------------------------
+7.1. Quil.ai
+--------------------------------------------------
+
+Runtime para inteligência artificial local.
+
+Capacidades desejadas:
+
+- Carregar modelos locais.
+- Executar inferência.
+- Gerar textos.
+- Gerar embeddings.
+- Classificar textos.
+- Analisar imagens.
+- Detectar objetos.
+- Reconhecer fala.
+- Processar áudio.
+- Executar modelos multimodais compatíveis.
+- Gerenciar memória utilizada.
+- Consultar progresso.
+- Cancelar inferências.
+- Executar modelos quantizados.
+- Avaliar aceleração por GPU e outros aceleradores disponíveis.
+- Suportar processamento offline.
+
+Tecnologias a avaliar:
+
+- llama.cpp.
+- ONNX Runtime.
+- LiteRT.
+- MediaPipe.
+- ExecuTorch.
+- ML Kit.
+- Bibliotecas Vulkan compatíveis.
+
+--------------------------------------------------
+7.2. Quil.models
+--------------------------------------------------
+
+Gerenciador de modelos de inteligência artificial.
+
+- Importar modelos.
+- Consultar modelos instalados.
+- Baixar modelos autorizados.
+- Remover modelos.
+- Verificar hashes.
+- Consultar formatos.
+- Consultar quantização.
+- Consultar requisitos de memória.
+- Gerenciar cache.
+- Compartilhar modelos somente quando autorizado.
+- Informar incompatibilidades de hardware.
+
+Formatos a avaliar:
+
+- GGUF.
+- ONNX.
+- TFLite.
+- Outros formatos suportados pelos runtimes selecionados.
+
+--------------------------------------------------
+7.3. Quil.vector
+--------------------------------------------------
+
+- Armazenamento de embeddings.
+- Busca por similaridade.
+- Indexação vetorial.
+- Distância de cosseno.
+- Recuperação semântica.
+- Suporte a sistemas RAG.
+- Gerenciamento de índices.
+- Persistência local.
+- Separação de dados por aplicativo.
+
+==================================================
+8. NOVOS MÓDULOS DO SDK: AUTOMAÇÃO E PRODUTIVIDADE
+==================================================
+
+--------------------------------------------------
+8.1. Quil.scheduler
+--------------------------------------------------
+
+- Agendar tarefas.
+- Executar tarefas periódicas.
+- Cancelar tarefas agendadas.
+- Consultar tarefas pendentes.
+- Executar tarefas quando houver internet.
+- Executar tarefas quando o dispositivo estiver carregando.
+- Executar tarefas conforme condições configuradas.
+- Utilizar WorkManager.
+- Avaliar JobScheduler e AlarmManager.
+- Persistir tarefas após reinicialização quando permitido.
+
+Não prometer execução em horário exato ou continuidade
+ininterrupta quando o Android não oferecer essa garantia.
+
+--------------------------------------------------
+8.2. Quil.background
+--------------------------------------------------
+
+Expandir o módulo existente.
+
+- Gerenciar tarefas de longa duração.
+- Gerenciar serviços em primeiro plano.
+- Exibir notificações obrigatórias.
+- Controlar Wake Locks.
+- Monitorar consumo de recursos.
+- Recuperar tarefas interrompidas quando possível.
+- Persistir estado de execução.
+- Encerrar serviços associados a aplicativos removidos.
+- Respeitar Doze e restrições de bateria.
+
+--------------------------------------------------
+8.3. Quil.events
+--------------------------------------------------
+
+- Registrar eventos.
+- Remover ouvintes.
+- Comunicação entre módulos.
+- Eventos de conectividade.
+- Eventos de bateria.
+- Eventos de carregamento.
+- Eventos de hardware.
+- Eventos de processos.
+- Eventos de servidores.
+- Eventos de tarefas agendadas.
+- Eventos de ciclo de vida.
+
+--------------------------------------------------
+8.4. Quil.automation
+--------------------------------------------------
+
+- Criar fluxos de automação.
+- Integrar eventos e ações.
+- Executar sequências de tarefas autorizadas.
+- Configurar condições.
+- Configurar gatilhos.
+- Integrar scripts Python, JavaScript e Shell.
+- Registrar resultados.
+- Permitir cancelamento e revisão dos fluxos.
+
+--------------------------------------------------
+8.5. Quil.ipc
+--------------------------------------------------
+
+Comunicação entre aplicativos importados.
+
+- Enviar mensagens.
+- Receber mensagens.
+- Registrar serviços.
+- Compartilhar dados mediante autorização.
+- Criar integrações entre aplicativos .quil.
+- Controlar identidade dos participantes.
+- Autenticar comunicações.
+- Revogar autorizações.
+- Impedir comunicação não autorizada.
+
+--------------------------------------------------
+8.6. Quil.widgets
+--------------------------------------------------
+
+- Avaliar criação de widgets na tela inicial.
+- Atualizar informações.
+- Criar ações rápidas.
+- Exibir dados de aplicativos.
+- Integrar notificações e atalhos.
+- Utilizar mecanismos nativos do Android quando disponíveis.
+
+--------------------------------------------------
+8.7. Quil.backup
+--------------------------------------------------
+
+- Exportar dados de aplicativos.
+- Importar backups.
+- Criar backups individuais.
+- Criar backups gerais do Quil.
+- Criptografar backups.
+- Verificar integridade.
+- Restaurar versões anteriores quando compatíveis.
+- Excluir credenciais sensíveis por padrão.
+- Permitir migração entre dispositivos.
+
+==================================================
+9. MÓDULOS DE SEGURANÇA E GERENCIAMENTO
+==================================================
+
+--------------------------------------------------
+9.1. Quil.permissions
+--------------------------------------------------
+
+Expandir o sistema de permissões existente.
+
+Criar permissões específicas para os novos módulos e operações.
+
+Exemplos de identificadores propostos:
+
+- runtime.python
+- runtime.node
+- runtime.wasm
+- runtime.install
+- process.execute
+- process.background
+- shell.execute
+- terminal.access
+- compiler.execute
+- packages.install
+- hardware.bluetooth.scan
+- hardware.bluetooth.connect
+- hardware.usb
+- hardware.serial
+- hardware.nfc
+- hardware.midi
+- hardware.hid
+- network.ssh
+- network.tunnel
+- network.vpn
+- network.public_server
+- network.discovery
+- screen.capture
+- contacts.read
+- contacts.write
+- calendar.read
+- calendar.write
+- location.background
+- health.read
+- health.write
+- ai.inference
+- ai.models.install
+- crypto.keys
+- secrets.access
+- automation.schedule
+- ipc.communicate
+- storage.backup
+- system.install_packages
+
+Os identificadores acima são propostas. A nomenclatura final
+deverá ser consistente com o padrão já utilizado pelo Quil.
+
+Cada permissão deverá:
+
+- Ser individualizada por aplicativo.
+- Ser negada por padrão quando sensível.
+- Ser apresentada ao usuário de forma compreensível.
+- Permitir autorização permanente.
+- Permitir autorização temporária.
+- Permitir solicitar autorização durante o uso.
+- Permitir revogação.
+- Ser validada no código Kotlin.
+- Ser validada novamente no momento da operação.
+- Ser documentada na skill.
+
+Declarar permissões no manifesto não significa que elas foram
+automaticamente concedidas pelo Android.
+
+--------------------------------------------------
+9.2. Quil.sandbox
+--------------------------------------------------
+
+Fortalecer o isolamento entre aplicativos importados.
+
+Requisitos:
+
+- Identidade individual por aplicativo.
+- Diretórios privados individualizados.
+- Separação de bancos de dados.
+- Separação de credenciais.
+- Separação de dependências quando necessário.
+- Controle de acesso ao sistema de arquivos.
+- Controle de acesso à rede.
+- Controle de acesso ao hardware.
+- Isolamento de processos.
+- Limites de CPU e memória quando tecnicamente aplicáveis.
+- Limites de armazenamento.
+- Limites de conexões.
+- Limites de tarefas simultâneas.
+- Encerramento de operações abusivas.
+- Proteção contra acesso aos dados de outros aplicativos.
+- Proteção contra acesso aos arquivos internos do Quil.
+
+Avaliar serviços Android com isolatedProcess, runtimes WASM
+baseados em capacidades e componentes separados com UID próprio.
+
+Um processo Android comum separado não garante isolamento,
+pois pode continuar utilizando o mesmo UID do aplicativo.
+
+A execução de código nativo não confiável somente deverá ser
+disponibilizada após validação de uma fronteira de segurança
+adequada.
+
+--------------------------------------------------
+9.3. Quil.security
+--------------------------------------------------
+
+- Verificação de integridade dos pacotes.
+- Assinatura digital opcional dos pacotes .quil.
+- Verificação de hashes.
+- Identificação de origem e desenvolvedor.
+- Validação de manifestos.
+- Proteção contra Path Traversal.
+- Proteção contra Zip Slip.
+- Proteção contra bombas de descompressão.
+- Proteção contra DNS Rebinding.
+- Proteção contra acesso indevido à rede local.
+- Proteção contra SSRF.
+- Proteção contra escalonamento de privilégios.
+- Controle de carregamento de código externo.
+- Controle de dependências maliciosas.
+- Controle de exposição de servidores.
+- Validação de parâmetros em todas as APIs nativas.
+- Revisão das limitações de isolamento de rede do WebView,
+  incluindo WebRTC.
+- Revogação efetiva de permissões e recursos já abertos.
+
+--------------------------------------------------
+9.4. Quil.logs
+--------------------------------------------------
+
+- Logs individualizados por aplicativo.
+- Logs de execução.
+- Logs de processos.
+- Logs de rede.
+- Logs de erros.
+- Logs de servidores.
+- Logs de permissões.
+- Logs de tarefas.
+- Exportação de diagnósticos.
+- Limitação de tamanho.
+- Rotação de logs.
+- Ocultação de credenciais e informações sensíveis.
+
+--------------------------------------------------
+9.5. Quil.resources
+--------------------------------------------------
+
+- Consultar recursos disponíveis.
+- Monitorar consumo de memória.
+- Monitorar armazenamento.
+- Monitorar processos.
+- Monitorar conexões.
+- Monitorar tarefas.
+- Definir cotas.
+- Gerenciar cache.
+- Liberar recursos não utilizados.
+- Detectar condições de pouca memória.
+- Adaptar operações ao dispositivo.
+
+==================================================
+10. EXPANSÃO DO FORMATO .QUIL
+==================================================
+
+Expandir o formato .quil para suportar aplicativos complexos,
+sem comprometer a compatibilidade com os aplicativos existentes.
+
+Avaliar suporte aos seguintes componentes dentro do pacote:
+
+- Arquivos HTML.
+- Arquivos CSS.
+- Arquivos JavaScript.
+- Arquivos TypeScript.
+- Arquivos WebAssembly.
+- Scripts Python.
+- Scripts Shell.
+- Código-fonte de outras linguagens suportadas.
+- Bancos de dados.
+- Modelos de inteligência artificial.
+- Arquivos de mídia.
+- Documentos.
+- Dependências.
+- Configurações.
+- Arquivos de tradução.
+- Testes.
+- Recursos gráficos.
+- Manifestos de serviços.
+- Manifestos de tarefas.
+- Arquivos de assinatura e integridade.
+
+Expandir o manifesto quil.json com campos versionados para:
+
+- Versão do aplicativo.
+- Versão mínima do SDK Quil.
+- Permissões necessárias.
+- Runtimes necessários.
+- Dependências necessárias.
+- Arquiteturas suportadas.
+- Requisitos de hardware.
+- Requisitos mínimos de memória.
+- Requisitos mínimos de armazenamento.
+- Serviços em segundo plano.
+- Tarefas agendadas.
+- Configurações de servidores.
+- Configurações de isolamento.
+- Limites de recursos.
+- Recursos opcionais.
+- Estratégias alternativas de execução.
+- Informações do desenvolvedor.
+- Informações de integridade.
+
+A importação de um pacote nunca deverá executar automaticamente
+scripts de instalação ou conceder permissões sensíveis.
+
+==================================================
+11. ARQUITETURA TÉCNICA RECOMENDADA
+==================================================
+
+Preservar a arquitetura atual baseada em:
+
+- Android Studio.
+- Kotlin.
+- Jetpack Compose.
+- Android WebView.
+- SDK JavaScript window.Quil.
+- QuilBridge.
+- BridgeMethods.
+- PermissionGate.
+- VirtualHost.
+- Sistema de importação HTML e .quil.
+
+Expandir a arquitetura com:
+
+- Android NDK.
+- JNI.
+- C e C++ quando necessário.
+- Serviços Android especializados.
+- Comunicação IPC e Binder.
+- Runtimes WebAssembly.
+- Runtimes de linguagens de programação.
+- Gerenciador de processos.
+- Gerenciador de dependências.
+- Gerenciador de modelos de IA.
+- Gerenciador de recursos.
+- Gerenciador de permissões.
+- Gerenciador de ambientes de execução.
+- Serviços de hardware.
+- Serviços de rede.
+- Sistema de auditoria.
+
+Criar uma arquitetura modular, evitando que todos os componentes
+sejam obrigatoriamente incluídos no APK principal.
+
+Permitir que componentes opcionais sejam disponibilizados por
+mecanismos de instalação e distribuição compatíveis com as
+restrições do Android.
+
+Todos os módulos deverão se comunicar com o SDK JavaScript
+mediante contratos de API padronizados.
+
+==================================================
+12. LIMITAÇÕES REAIS DO ANDROID
+==================================================
+
+O Quil Production V2 utiliza:
+
+- minSdk: 29.
+- targetSdk: 36.
+- compileSdk: 36.
+
+A partir do Android 10, aplicativos com targetSdk 29 ou superior
+possuem restrições para executar diretamente arquivos binários
+armazenados em seus diretórios privados graváveis.
+
+Portanto, copiar binários do Termux e utilizar ProcessBuilder
+não é suficiente para garantir a execução.
+
+Avaliar:
+
+- Bibliotecas nativas distribuídas no APK.
+- Interpretadores incorporados.
+- Android NDK e JNI.
+- Runtimes WebAssembly.
+- Execução de linguagens interpretadas.
+- Componentes nativos assinados.
+- Serviços isolados.
+- Aplicativos complementares quando necessários.
+- Estratégias utilizadas pela versão moderna do Termux.
+- Compatibilidade com ARM64 e outras ABIs selecionadas.
+- Compatibilidade com páginas de memória de 16 KB.
+- Restrições de carregamento dinâmico de código.
+- Políticas de distribuição da Google Play.
+
+Não reduzir o targetSdk apenas para obter comportamento legado.
+
+Não exigir root para as funcionalidades principais.
+
+Não utilizar PRoot como garantia de isolamento de segurança.
+
+Não presumir que permissões como acesso root, acesso a dados de
+outros aplicativos ou modificações do sistema estejam disponíveis.
+
+Não presumir disponibilidade de Docker, KVM, namespaces Linux
+privilegiados ou virtualização completa.
+
+Quando uma funcionalidade não for suportada pelo dispositivo,
+o SDK deverá retornar um erro claro, documentado e estruturado.
+
+==================================================
+13. ATUALIZAÇÃO DA QUIL APP BUILDER SKILL
+==================================================
+
+A skill deverá ser atualizada simultaneamente com o SDK.
+
+Organizar a skill profissional em uma estrutura semelhante a:
+
+quil-app-builder/
+    SKILL.md
+    references/
+        architecture.md
+        manifest.md
+        permissions.md
+        security.md
+        compatibility.md
+        limitations.md
+        errors.md
+        modules/
+        runtimes/
+        hardware/
+        networking/
+        databases/
+        artificial-intelligence/
+    schemas/
+    templates/
+    examples/
+    scripts/
+    tests/
+
+A skill deverá instruir a IA sobre:
+
+- Como criar aplicativos HTML.
+- Como criar pacotes .quil.
+- Como utilizar os módulos do SDK.
+- Como declarar permissões.
+- Como declarar dependências.
+- Como selecionar runtimes.
+- Como criar interfaces profissionais.
+- Como utilizar recursos nativos.
+- Como criar backends locais.
+- Como criar bancos de dados.
+- Como criar aplicações offline.
+- Como criar aplicações conectadas.
+- Como integrar inteligência artificial.
+- Como integrar hardware.
+- Como lidar com falhas.
+- Como lidar com permissões negadas.
+- Como detectar recursos indisponíveis.
+- Como validar os aplicativos antes da entrega.
+- Como criar aplicativos responsivos.
+- Como otimizar memória e processamento.
+- Como proteger dados do usuário.
+- Como evitar APIs inexistentes.
+- Como criar estratégias alternativas de funcionamento.
+
+Cada método público do SDK deverá possuir documentação com:
+
+- Nome.
+- Finalidade.
+- Parâmetros.
+- Tipos.
+- Retorno.
+- Eventos.
+- Permissões.
+- Limitações.
+- Erros possíveis.
+- Exemplos funcionais.
+- Versão mínima do SDK.
+- Compatibilidade com versões do Android.
+
+A skill deverá distinguir claramente:
+
+- Recursos implementados e testados.
+- Recursos implementados, mas ainda não validados em aparelhos.
+- Recursos experimentais.
+- Recursos condicionados ao hardware.
+- Recursos condicionados às permissões.
+- Recursos ainda não implementados.
+- Recursos tecnicamente indisponíveis.
+
+Nunca documentar como disponível uma API que ainda não existe.
+
+==================================================
+14. PADRONIZAÇÃO DO SDK JAVASCRIPT
+==================================================
+
+Todos os módulos deverão seguir padrões consistentes para:
+
+- Nomenclatura.
+- Parâmetros.
+- Retornos.
+- Promises.
+- Eventos.
+- Operações assíncronas.
+- Cancelamento.
+- Timeout.
+- Progresso.
+- Tratamento de erros.
+- Gerenciamento de recursos.
+- Identificadores de operações.
+- Verificação de permissões.
+- Verificação de disponibilidade.
+- Versionamento.
+
+Preservar os nomes e comportamentos das APIs existentes.
+
+Quando um módulo novo possuir funcionalidade equivalente a uma
+API existente, preferir expandir o namespace original.
+
+Disponibilizar mecanismos para que os aplicativos consultem:
+
+- Versão do SDK.
+- Métodos disponíveis.
+- Módulos disponíveis.
+- Runtimes instalados.
+- Permissões concedidas.
+- Capacidades do dispositivo.
+- Funcionalidades experimentais.
+- Limitações conhecidas.
+
+Manter window.Quil como ponto principal de acesso ao SDK.
+
+==================================================
+15. TESTES, AUDITORIA E VALIDAÇÃO
+==================================================
+
+Para cada funcionalidade implementada, criar:
+
+- Testes unitários.
+- Testes de integração.
+- Testes instrumentados.
+- Testes de permissões.
+- Testes de isolamento.
+- Testes de segurança.
+- Testes de desempenho.
+- Testes de consumo de memória.
+- Testes de consumo de bateria.
+- Testes de cancelamento.
+- Testes de concorrência.
+- Testes de compatibilidade.
+- Testes de regressão.
+- Aplicativos de demonstração.
+- Documentação atualizada.
+
+Testar, entre outros cenários:
+
+- Permissão concedida.
+- Permissão negada.
+- Permissão revogada durante a execução.
+- Recurso de hardware indisponível.
+- Runtime não instalado.
+- Dependência incompatível.
+- Falta de internet.
+- Falta de armazenamento.
+- Memória insuficiente.
+- Processo interrompido pelo Android.
+- Aplicativo fechado inesperadamente.
+- Reinicialização do dispositivo.
+- Múltiplos aplicativos executando simultaneamente.
+- Tentativa de acesso aos dados de outro aplicativo.
+- Pacotes maliciosos ou corrompidos.
+- Atualização de aplicativos existentes.
+- Compatibilidade com aplicativos criados para a V2.
+
+Manter testes automatizados de consistência entre:
+
+- Código Kotlin.
+- SDK JavaScript.
+- Manifesto Android.
+- Permissões Quil.
+- Esquema quil.json.
+- Skill.
+- Documentação.
+- Exemplos.
+
+Validar o comportamento em emuladores e dispositivos físicos,
+utilizando diferentes versões do Android e arquiteturas suportadas.
+
+Não declarar que uma funcionalidade foi testada quando ela
+apenas foi implementada ou analisada estaticamente.
+
+==================================================
+16. ORDEM RECOMENDADA DE IMPLEMENTAÇÃO
+==================================================
+
+FASE 1 - FUNDAÇÃO E SEGURANÇA
+
+- Fortalecer o isolamento.
+- Revisar PermissionGate.
+- Revisar QuilBridge.
+- Implementar gerenciamento de recursos.
+- Implementar auditoria.
+- Implementar gerenciamento seguro de credenciais.
+- Expandir a detecção de capacidades.
+- Criar arquitetura de runtimes opcionais.
+
+FASE 2 - COMPUTAÇÃO E PROGRAMAÇÃO
+
+- Runtime WebAssembly complementar.
+- Python.
+- Node.js.
+- Gerenciamento de dependências.
+- Gerenciamento de tarefas e processos.
+- Git.
+- Compactação.
+- Ferramentas de desenvolvimento.
+
+FASE 3 - HARDWARE
+
+- Bluetooth.
+- USB.
+- Serial.
+- NFC.
+- MIDI.
+- HID.
+- Expansão de câmera e áudio.
+- Expansão dos recursos Android.
+
+FASE 4 - REDES E SERVIDORES
+
+- SSH.
+- SFTP.
+- Expansão de servidores HTTP e HTTPS.
+- Túneis de rede.
+- MQTT.
+- Descoberta de serviços.
+- Downloads nativos.
+
+FASE 5 - INTELIGÊNCIA ARTIFICIAL E PROCESSAMENTO
+
+- Inferência local.
+- Gerenciamento de modelos.
+- Embeddings.
+- Bancos vetoriais.
+- OCR.
+- Processamento de imagens.
+- Processamento de áudio e vídeo.
+- Processamento de documentos.
+
+FASE 6 - AMBIENTE LINUX AVANÇADO
+
+- Shell controlado.
+- Terminal PTY.
+- Ferramentas Linux.
+- Compiladores.
+- Gerenciadores de pacotes.
+- Avaliação de PRoot.
+- Avaliação de distribuições Linux.
+
+A Fase 6 depende da comprovação de isolamento adequado e de
+compatibilidade com o targetSdk moderno do Android.
+
+FASE 7 - AUTOMAÇÃO E INTEGRAÇÃO
+
+- Agendamento.
+- Eventos.
+- Automação.
+- Comunicação entre aplicativos.
+- Widgets.
+- Backup e restauração.
+
+A atualização da skill, da documentação e dos testes deverá
+ocorrer em todas as fases, e não somente no final.
+
+==================================================
+17. REQUISITOS OBRIGATÓRIOS DO PROJETO
+==================================================
+
+- Preservar todas as funcionalidades existentes que sejam seguras
+  e tecnicamente compatíveis.
+- Preservar compatibilidade com aplicativos antigos.
+- Não substituir funcionalidades existentes por simulações.
+- Não criar APIs fictícias.
+- Não apresentar funções incompletas como implementadas.
+- Não ignorar erros de compilação.
+- Não ignorar erros de execução.
+- Não desabilitar mecanismos de segurança para facilitar testes.
+- Não conceder permissões automaticamente.
+- Não exigir root como requisito principal.
+- Não permitir que aplicativos importados tenham acesso
+  irrestrito aos privilégios do Quil.
+- Não executar códigos nativos não confiáveis sem isolamento.
+- Não instalar dependências sem validação.
+- Não expor servidores publicamente sem autorização.
+- Não adicionar funcionalidades incompatíveis sem documentar
+  suas limitações.
+- Utilizar bibliotecas confiáveis e mantidas.
+- Respeitar licenças de software de terceiros.
+- Manter inventário de dependências.
+- Utilizar código modular e sustentável.
+- Priorizar desempenho, segurança e estabilidade.
+- Garantir tratamento adequado de falhas.
+- Utilizar operações assíncronas quando necessário.
+- Evitar bloqueio da thread principal.
+- Evitar vazamentos de memória.
+- Evitar processos órfãos.
+- Garantir liberação dos recursos utilizados.
+- Atualizar a skill após cada mudança do SDK.
+- Validar todas as funcionalidades antes de declarar conclusão.
+
+==================================================
+18. RESULTADO FINAL ESPERADO
+==================================================
+
+Transformar o Quil Production em uma plataforma extensível
+de execução de softwares gerados por inteligência artificial.
+
+A plataforma deverá permitir, conforme os módulos disponíveis,
+a criação de:
+
+- Aplicativos comerciais.
+- Sistemas empresariais.
+- CRM.
+- ERP.
+- PDV.
+- Sistemas financeiros.
+- Sistemas de estoque.
+- Ferramentas de produtividade.
+- IDEs.
+- Editores de código.
+- Terminais.
+- Ferramentas de desenvolvimento.
+- Ambientes de programação.
+- Servidores locais.
+- Backends.
+- APIs REST.
+- Sistemas de automação.
+- Aplicativos IoT.
+- Sistemas de integração com Arduino e ESP32.
+- Aplicativos de comunicação serial.
+- Aplicativos Bluetooth.
+- Aplicativos USB.
+- Ferramentas científicas.
+- Ferramentas matemáticas.
+- Sistemas de análise de dados.
+- Aplicativos de inteligência artificial.
+- Assistentes locais.
+- Sistemas RAG.
+- Editores de imagens.
+- Editores de áudio.
+- Editores de vídeo.
+- Ferramentas de processamento multimídia.
+- Aplicativos de realidade aumentada.
+- Jogos 2D e 3D.
+- Aplicativos educacionais.
+- Ferramentas de administração de servidores.
+- Aplicativos de diagnóstico de redes autorizadas.
+- Sistemas de monitoramento.
+- Aplicativos offline.
+- Aplicativos conectados à internet.
+- Aplicativos híbridos.
+
+O objetivo não é simplesmente reproduzir o Termux.
+
+O objetivo é combinar a experiência gráfica e a facilidade
+de criação de aplicativos do Quil Production com as capacidades
+computacionais do ambiente Linux e os recursos nativos do Android.
+
+Uma inteligência artificial deverá ser capaz de utilizar a skill
+profissional para desenvolver aplicativos completos, selecionar
+os recursos necessários, gerar os arquivos corretamente, validar
+o funcionamento e entregar um pacote .quil pronto para importação.
+
+O Quil Production deverá funcionar como a infraestrutura de
+execução desses aplicativos, disponibilizando as capacidades
+necessárias mediante APIs consistentes, seguras e documentadas.
+
+Toda expansão deverá respeitar as limitações físicas do
+dispositivo, as restrições do Android, as permissões do usuário e a segurança dos demais aplicativos.
+
+O objetivo final é maximizar as possibilidades de criação de
+software por inteligência artificial sem exigir que cada novo
+aplicativo seja desenvolvido e compilado individualmente
+como um APK convencional. Se tiver vetores e coisas adicionais a serem colocadas e aplicadas para melhorar ainda mais a versatilidade e a liberdade coloque.
+
+==================================================
+FIM DA ESPECIFICAÇÃO
+==================================================
+
+Minha avaliação sincera:
+O objetivo que eu perseguiria com esse projeto seria permitir que uma pessoa descrevesse qualquer software para uma IA, recebesse um arquivo .quil e imediatamente pudesse utilizá-lo no Android, sem precisar saber programar, compilar ou configurar um ambiente de desenvolvimento.
+
+Não buscaria apenas igualar as permissões do Termux, mas disponibilizar o máximo possível das capacidades do Android e do Linux através de um SDK seguro, padronizado e documentado para inteligências artificiais e com versatilidade e liberdade extrema para o programas dentro do Quil Production.

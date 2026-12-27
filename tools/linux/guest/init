@@ -1,0 +1,13 @@
+#!/bin/busybox sh
+# Sistema inicial mínimo do Linux do Quil: carrega o disco e passa para ele (o do Alpine levava ~15 s no WebView).
+b=/bin/busybox
+$b mount -t proc proc /proc
+$b mount -t devtmpfs dev /dev
+exec </dev/console >/dev/console 2>&1
+while read -r m; do $b insmod "/m/$m" 2>/dev/null; done </modules.order
+i=0
+while [ ! -b /dev/sda ] && [ $i -lt 200 ]; do $b usleep 100000; i=$((i+1)); done
+$b mount -t ext4 -o rw,noatime /dev/sda /newroot || { echo "quil: nao foi possivel montar a raiz"; exec $b sh; }
+$b mount -o move /dev /newroot/dev
+$b umount /proc
+exec $b switch_root /newroot /sbin/init

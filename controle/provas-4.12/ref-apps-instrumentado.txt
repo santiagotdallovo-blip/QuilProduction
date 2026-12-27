@@ -1,0 +1,37 @@
+# RefAppsTest — 25 apps de referência importados, abertos e com caso negativo no Quil_Limpo (API 37 x86_64), 19/12/2026 01:29
+# 1ª rodada: 20/25 (08/09: erro de entrada reportado como defeito pelo app; 12: maxPoints não validado pelo Quil + diálogo de câmera; 21: diálogo da agenda; 25: backup corrompido → internal no Quil). Corrigidos; 2ª rodada abaixo.
+
+com.santiovox.quilproduction.RefAppsTest:.........................
+
+Time: 117.7
+
+OK (25 tests)
+
+
+
+# linhas QuilRef (resultado do caso negativo de cada app)
+12-19 01:27:11.140 10314 10328 I QuilRef : 01-diagnostico.html → CONFERE — recusou como esperado. Obtido: not_found: Arquivo não encontrado
+12-19 01:27:14.987 10314 10328 I QuilRef : 02-orbita-drive.html → CONFERE — recusou como esperado. Obtido: not_found: conta não encontrada (desconectada?)
+12-19 01:27:18.687 10314 10328 I QuilRef : 03-cofre-offline.html → CONFERE — recusou como esperado. Obtido: bad_path: Caminho inválido
+12-19 01:27:22.407 10314 10328 I QuilRef : 04-arquivos-na-rede.html → CONFERE — obtido: HTTP 401 (recusado sem token)
+12-19 01:27:26.236 10314 10328 I QuilRef : 05-site-historico → CONFERE — recusou como esperado. Obtido: not_found: Arquivo não encontrado
+12-19 01:27:53.321 10314 10328 I QuilRef : 06-estudio-linux.html → CONFERE — recusou como esperado. Obtido: io_error: ler /root/nao-existe.txt: stat: cannot statx '/root/nao-existe.txt': No such file or directory
+12-19 01:27:56.843 10314 10328 I QuilRef : 07-lab-compiladores.html → CONFERE — recusou como esperado. Obtido: bad_args: Linguagem desconhecida: cobol (lua, perl, ruby, php, r, python, node, typescript, bash, c, cpp, go, rust, java, kotlin)
+12-19 01:28:00.604 10314 10328 I QuilRef : 08-computador-convidado.html → CONFERE — recusou como esperado. Obtido: not_found: Arquivo não encontrado
+12-19 01:28:04.264 10314 10328 I QuilRef : 09-motor-conversa.html → CONFERE — recusou como esperado. Obtido: not_found: Modelo não encontrado
+12-19 01:28:08.073 10314 10328 I QuilRef : 10-classificador-imagens.html → CONFERE — recusou como esperado. Obtido: not_found: Modelo não encontrado
+12-19 01:28:12.332 10314 10328 I QuilRef : 11-estudio-grafico.html → CONFERE — recusou como esperado. Obtido: gpu_error: GLSL não compilou: kernel.comp:2: error: 'isto' : undeclared identifier
+12-19 01:28:16.124 10314 10328 I QuilRef : 12-regua-ar.html → CONFERE — recusou como esperado. Obtido: bad_args: maxPoints deve estar entre 1 e 100
+12-19 01:28:19.876 10314 10328 I QuilRef : 13-navegador-controle.html → CONFERE — recusou como esperado. Obtido: not_found: App não encontrado ou sem tela de abertura: com.exemplo.app.inexistente
+12-19 01:28:23.520 10314 10328 I QuilRef : 14-launcher-teste.html → CONFERE — recusou como esperado. Obtido: bad_shader: O shader não compila: ERROR: 0:1: 'isto' : undeclared identifier
+12-19 01:28:27.224 10314 10328 I QuilRef : 15-ilha-midia.html → CONFERE — recusou como esperado. Obtido: android_special_permission_needed: Libere "Acesso a notificações" para o Quil no Android e tente de novo
+12-19 01:28:31.030 10314 10328 I QuilRef : 16-painel-automacao.html → CONFERE — obtido: fora_do_escopo: alvo "#feedback" fora do app de teste
+12-19 01:28:34.719 10314 10328 I QuilRef : 17-estacao-sensores.html → CONFERE — recusou como esperado. Obtido: bad_type: Sensor desconhecido. Use: accelerometer, gyroscope, magnetometer, gravity, linear_acceleration, rotation_vector, game_rotation_vector, geomagnetic_rotation_vector, light, proximity, pressure, humidity, temperature, step_counter, step_detector, heart_rate
+12-19 01:28:38.398 10314 10328 I QuilRef : 18-bancada-iot.html → CONFERE — recusou como esperado. Obtido: not_found: Aparelho USB não encontrado (reconecte e liste de novo)
+12-19 01:28:42.097 10314 10328 I QuilRef : 19-scanner-local.html → CONFERE — recusou como esperado. Obtido: ocr_language: Idiomas incluídos: por, eng; para outros, informe trainedData
+12-19 01:28:45.879 10314 10328 I QuilRef : 20-arquivo-inteligente.html → CONFERE — recusou como esperado. Obtido: no_provider: Nenhum app oferece a ferramenta «teste.inexistente»
+12-19 01:28:49.627 10314 10328 I QuilRef : 21-organizador-pessoal.html → CONFERE — obtido: updated = 0
+12-19 01:28:53.534 10314 10328 I QuilRef : 22-estudio-criacao.html → CONFERE — obtido: patch_conflito: o contexto não confere na linha 16: esperado "CONTEXTO DE OUTRA VERSÃO", encontrado "document.getElementById('mais').onclick = () => registrarCop" · código atual intacto: sim
+12-19 01:28:57.283 10314 10328 I QuilRef : 23-oficina-linguagens.html → CONFERE — obtido: comando_desconhecido: linha 2: não conheço "voe" na linguagem Tartaruga-BR
+12-19 01:29:00.956 10314 10328 I QuilRef : 24-interface-alternativa.html → CONFERE — obtido: contraste_insuficiente: contraste 1.26:1 entre texto e fundo; o mínimo é 4,5:1 · tema atual intacto: sim
+12-19 01:29:04.619 10314 10328 I QuilRef : 25-migracao-completa.html → CONFERE — obtido: bad_backup: Arquivo corrompido ou não é um backup do Quil (nada foi alterado) · dados intactos: sim

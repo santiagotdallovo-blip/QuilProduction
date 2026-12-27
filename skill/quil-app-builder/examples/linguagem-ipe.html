@@ -1,0 +1,303 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ipê</title>
+<script type="quil+json">
+{ "id": "com.quil.exemplo.ipe", "name": "Ipê", "version": "1.0.0", "minQuil": "4.12.0", "display": "immersive",
+  "description": "Uma linguagem de programação em português: escreva, execute e transforme arquivos .ipe em apps pelo botão Importar.",
+  "permissions": ["storage.files"],
+  "languages": [{ "id": "ipe", "name": "Ipê", "version": "1.0.0", "extensions": ["ipe"], "compiler": "#compilador", "library": "#biblioteca", "sample": "#exemplo" }] }
+</script>
+<script type="application/quil-dev+json">
+{ "appVersion": "1.0.0", "changes": ["primeira versão: compilador, biblioteca, mapa de origem, testes e editor"], "pending": [],
+  "limitations": ["a linguagem não tem módulos: cada programa é um arquivo só"],
+  "testsDone": ["compilador e biblioteca no Node", "importar .ipe, erro com linha e laço infinito no emulador"],
+  "testsNotDone": ["aparelho físico"], "fixedIssues": [] }
+</script>
+<script type="application/quil-limitations+json">
+{ "schemaVersion": 1, "items": [] }
+</script>
+
+<!-- O COMPILADOR. Roda no processo isolado do Android: recebe {source, path} e devolve {js, map, diagnostics}. -->
+<script type="quil+code" id="compilador">
+function compile({ source, path }) {
+  const RESERVADAS = new Set('guarda funcao devolve se entao senao fim enquanto faca repete de ate passo para em mostra botao e ou nao verdadeiro falso nada'.split(' '));
+  const PRONTAS = { tamanho: 1, acrescenta: 2, sorteia: 2, arredonda: 1, raiz: 1, numero: 1, texto: 1, junta: 2 };
+  const erros = [], semAcento = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  class Parou extends Error {}
+  const falha = (t, message) => { erros.push({ line: t.l, col: t.c, message, severity: 'error' }); throw new Parou(); };
+
+  // ---- palavras
+  const fichas = [], re = /([ \t\r]+|#[^\n]*)|(\n)|(\d+(?:[.]\d+)?)|"((?:[^"\\\n]|\\.)*)"|([\p{L}_][\p{L}\p{N}_]*)|(==|!=|<=|>=|[-+*\/%^<>=()\[\]{},.:])/uy;
+  let l = 1, ini = 0;
+  while (re.lastIndex < source.length) {
+    const p = re.lastIndex, m = re.exec(source), onde = { l, c: p - ini + 1 };
+    if (!m) {
+      erros.push({ line: l, col: onde.c, severity: 'error', message: source[p] === '"' ? 'este texto não foi fechado com aspas' : 'não entendi «' + source[p] + '»' });
+      re.lastIndex = source.indexOf('\n', p) < 0 ? source.length : source.indexOf('\n', p);
+      continue;
+    }
+    if (m[2]) { fichas.push({ t: 'nl', v: 'fim da linha', ...onde }); l++; ini = re.lastIndex; }
+    else if (m[3]) fichas.push({ t: 'num', v: m[3], ...onde });
+    else if (m[4] !== undefined) { try { fichas.push({ t: 'txt', v: JSON.parse('"' + m[4] + '"'), ...onde }); } catch (_) { erros.push({ line: l, col: onde.c, severity: 'error', message: 'barra invertida mal usada neste texto' }); } }
+    else if (m[5]) { const k = semAcento(m[5]); fichas.push(RESERVADAS.has(k) ? { t: k, v: m[5], ...onde } : { t: 'nome', v: m[5], ...onde }); }
+    else if (m[6]) fichas.push({ t: m[6], v: m[6], ...onde });
+  }
+  fichas.push({ t: 'eof', v: 'fim do arquivo', l, c: 1 });
+
+  // ---- gramática -> JavaScript, uma linha por comando
+  const saida = [], mapas = [];
+  let i = 0, nivel = 0, dentro = 0, escopo = new Map();
+  const ve = (...t) => t.includes(fichas[i].t), pega = () => fichas[i++];
+  const quer = (t, texto) => ve(t) ? pega() : falha(fichas[i], 'esperava ' + (texto || '«' + t + '»') + ' e encontrei «' + fichas[i].v + '»');
+  const linha = (js, t) => { saida.push('  '.repeat(nivel) + js); mapas.push(t); };
+  const js = nome => '$' + nome.replace(/[^\w]/gu, c => '$' + c.codePointAt(0).toString(36));
+  const acha = nome => { for (let e = escopo; e; e = e.pai) if (e.has(nome)) return e.get(nome); };
+  const novo = f => { const pai = escopo; escopo = new Map(); escopo.pai = pai; try { return f(); } finally { escopo = pai; } };
+  function parecida(nome) {
+    const todas = Object.keys(PRONTAS); for (let e = escopo; e; e = e.pai) todas.push(...e.keys());
+    const dist = (a, b) => { let d = [...Array(b.length + 1).keys()]; for (let x = 1; x <= a.length; x++) { let q = d[0]; d[0] = x; for (let y = 1; y <= b.length; y++) { const g = d[y]; d[y] = Math.min(d[y] + 1, d[y - 1] + 1, q + (a[x - 1] !== b[y - 1])); q = g; } } return d[b.length]; };
+    const melhor = todas.map(n => [dist(semAcento(n), semAcento(nome)), n]).sort((a, b) => a[0] - b[0])[0];
+    return melhor && melhor[0] <= 2 ? '. Você quis dizer «' + melhor[1] + '»?' : '';
+  }
+
+  const FORCA = { ou: 1, e: 2, '==': 3, '!=': 3, '<': 4, '>': 4, '<=': 4, '>=': 4, '+': 5, '-': 5, '*': 6, '/': 6, '%': 6, '^': 8 };
+  const OP = { ou: '||', e: '&&', '==': '===', '!=': '!==', '^': '**' };
+  function expr(min = 0) {
+    let a;
+    if (ve('-')) { pega(); a = '(-' + expr(7) + ')'; }
+    else if (ve('nao')) { pega(); a = '(!' + expr(3) + ')'; }
+    else a = posfixo(base());
+    while (FORCA[fichas[i].t] && FORCA[fichas[i].t] >= min) { const o = pega().t; a = '(' + a + ' ' + (OP[o] || o) + ' ' + expr(FORCA[o] + (o === '^' ? 0 : 1)) + ')'; }
+    return a;
+  }
+  function lista(fim, item) { const r = []; while (ve('nl')) pega(); while (!ve(fim)) { r.push(item()); while (ve('nl')) pega(); if (!ve(fim)) { quer(',', '«,» ou «' + fim + '»'); while (ve('nl')) pega(); } } pega(); return r; }
+  function base() {
+    const t = pega();
+    if (t.t === 'num') return t.v;
+    if (t.t === 'txt') return JSON.stringify(t.v);
+    if (t.t === 'verdadeiro') return 'true';
+    if (t.t === 'falso') return 'false';
+    if (t.t === 'nada') return 'null';
+    if (t.t === '(') { const r = expr(); quer(')'); return '(' + r + ')'; }
+    if (t.t === '[') return '[' + lista(']', expr).join(', ') + ']';
+    if (t.t === '{') return '({' + lista('}', () => { const k = ve('txt') ? pega() : quer('nome', 'o nome de um campo'); quer(':'); return JSON.stringify(k.v) + ': ' + expr(); }).join(', ') + '})';
+    if (t.t !== 'nome') { i--; falha(t, 'esperava um valor e encontrei «' + t.v + '»'); }
+    const v = acha(t.v);
+    if (ve('(')) {
+      pega(); const args = lista(')', expr), n = v ? v.args : PRONTAS[t.v];
+      if (!v && n === undefined) falha(t, 'a função «' + t.v + '» não existe' + parecida(t.v));
+      if (n !== undefined && n !== args.length) falha(t, '«' + t.v + '» recebe ' + n + (n === 1 ? ' valor' : ' valores') + ', e aqui foram ' + args.length);
+      return (v ? js(t.v) : 'ipe.' + t.v) + '(' + args.join(', ') + ')';
+    }
+    if (!v) falha(t, '«' + t.v + '» não existe aqui' + parecida(t.v));
+    return js(t.v);
+  }
+  function posfixo(a) {
+    for (;;) {
+      if (ve('[')) { pega(); const k = expr(); quer(']'); a = 'ipe.item(' + a + ', ' + k + ')'; }
+      else if (ve('.')) { pega(); a = 'ipe.item(' + a + ', ' + JSON.stringify(quer('nome', 'o nome de um campo').v) + ')'; }
+      else return a;
+    }
+  }
+
+  function bloco(fins, abre) {
+    // funções podem ser usadas antes de aparecer no texto
+    for (let k = i, fundo = 0; k < fichas.length && fundo >= 0; k++) {
+      const t = fichas[k].t, comeca = k === 0 || fichas[k - 1].t === 'nl';
+      if (comeca && t === 'funcao' && fundo === 0 && fichas[k + 1].t === 'nome') { let n = 0; for (let q = k + 3; fichas[q] && ![')', 'nl', 'eof'].includes(fichas[q].t); q++) if (fichas[q].t === 'nome') n++; escopo.set(fichas[k + 1].v, { args: n, funcao: true }); }
+      if (comeca && ['funcao', 'se', 'enquanto', 'repete', 'para', 'botao'].includes(t)) fundo++;
+      if (comeca && t === 'fim') fundo--;
+    }
+    nivel++;
+    while (!ve(...fins)) {
+      if (ve('eof')) { nivel--; falha(abre || fichas[i], 'falta um «fim» para fechar este «' + (abre ? abre.v : '') + '»'); }
+      try { comando(); if (!ve('eof', ...fins)) quer('nl', 'o fim da linha'); } catch (e) { if (!(e instanceof Parou)) throw e; while (!ve('nl', 'eof')) i++; }
+      while (ve('nl')) i++;
+    }
+    nivel--;
+  }
+  const corpo = (abre, ...fins) => { while (ve('nl')) i++; novo(() => bloco(['fim', ...fins], abre)); };
+
+  function comando() {
+    const t = fichas[i];
+    if (ve('nl')) return;
+    if (ve('guarda')) { pega(); const n = quer('nome', 'o nome do que você quer guardar'); quer('='); const v = expr(); const ja = escopo.has(n.v); escopo.set(n.v, {}); return linha((ja ? '' : 'let ') + js(n.v) + ' = ' + v + ';', t); }
+    if (ve('funcao')) {
+      pega(); const n = quer('nome', 'o nome da função'); quer('('); const ps = lista(')', () => quer('nome', 'o nome de um valor').v);
+      linha('function ' + js(n.v) + '(' + ps.map(js).join(', ') + ') {', t); dentro++;
+      novo(() => { ps.forEach(p => escopo.set(p, {})); corpo(t); }); dentro--; quer('fim'); return linha('}', t);
+    }
+    if (ve('devolve')) { pega(); if (!dentro) falha(t, '«devolve» só funciona dentro de uma função'); return linha('return ' + (ve('nl', 'fim', 'eof') ? 'null' : expr()) + ';', t); }
+    if (ve('se')) {
+      pega(); linha('if (' + expr() + ') {', t); quer('entao', '«então»'); corpo(t, 'senao');
+      while (ve('senao')) { const s = pega(); if (ve('se')) { pega(); linha('} else if (' + expr() + ') {', s); quer('entao', '«então»'); corpo(s, 'senao'); } else { linha('} else {', s); corpo(s); break; } }
+      quer('fim'); return linha('}', t);
+    }
+    if (ve('enquanto')) { pega(); linha('while (' + expr() + ') { ipe.volta();', t); quer('faca', '«faça»'); corpo(t); quer('fim'); return linha('}', t); }
+    if (ve('repete')) {
+      pega(); const n = quer('nome', 'o nome do contador'); quer('de'); const a = expr(); quer('ate', '«até»'); const b = expr(); let p = '1'; if (ve('passo')) { pega(); p = expr(); }
+      linha('for (const ' + js(n.v) + ' of ipe.conta(' + a + ', ' + b + ', ' + p + ')) { ipe.volta();', t); novo(() => { escopo.set(n.v, {}); corpo(t); }); quer('fim'); return linha('}', t);
+    }
+    if (ve('para')) { pega(); const n = quer('nome', 'o nome de cada item'); quer('em'); linha('for (const ' + js(n.v) + ' of ' + expr() + ') { ipe.volta();', t); novo(() => { escopo.set(n.v, {}); corpo(t); }); quer('fim'); return linha('}', t); }
+    if (ve('mostra')) { pega(); const v = [expr()]; while (ve(',')) { pega(); v.push(expr()); } let q = 'null'; if (ve('em')) { pega(); q = JSON.stringify(quer('nome', 'o nome do lugar').v); } return linha('ipe.mostra([' + v.join(', ') + '], ' + q + ');', t); }
+    if (ve('botao')) { pega(); linha('ipe.botao(' + expr() + ', () => {', t); corpo(t); quer('fim'); return linha('});', t); }
+    if (ve('nome')) {
+      const nome = fichas[i], alvo = expr();
+      if (!ve('=')) return linha(alvo + ';', t);
+      pega(); const v = expr();
+      if (alvo === js(nome.v)) { if (acha(nome.v).funcao) falha(nome, '«' + nome.v + '» é uma função'); return linha(alvo + ' = ' + v + ';', t); }
+      const m = /^ipe\.item\(([\s\S]*)\)$/.exec(alvo); if (!m) falha(nome, 'não dá para guardar um valor aqui');
+      return linha('ipe.poe(' + m[1] + ', ' + v + ');', t);
+    }
+    falha(t, t.t === 'fim' ? 'este «fim» está sobrando' : 'um comando não pode começar com «' + t.v + '»');
+  }
+
+  bloco(['eof']);
+  // uma mensagem por linha: a segunda quase sempre é consequência da primeira
+  if (erros.length) return { js: '', diagnostics: erros.sort((a, b) => a.line - b.line || a.col - b.col).filter((e, k, t) => !k || t[k - 1].line !== e.line) };
+
+  // ---- mapa de origem v3
+  const B = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+  const vlq = n => { let v = n < 0 ? -n * 2 + 1 : n * 2, r = ''; do { let d = v & 31; v >>= 5; if (v) d |= 32; r += B[d]; } while (v); return r; };
+  let ul = 0, uc = 0;
+  const mappings = ';' + mapas.map(t => { const s = vlq(0) + vlq(0) + vlq(t.l - 1 - ul) + vlq(t.c - 1 - uc); ul = t.l - 1; uc = t.c - 1; return s; }).join(';');
+  return { js: '(function () { "use strict";\n' + saida.join('\n') + '\n})();\n//# sourceMappingURL=programa.js.map\n', map: { version: 3, sources: ['fonte/' + path], sourcesContent: [source], names: [], mappings }, diagnostics: [] };
+}
+</script>
+
+<!-- A BIBLIOTECA. Vai junto de cada app criado; o programa compilado chama ipe.* -->
+<script type="quil+code" id="biblioteca">
+var ipe = (function () {
+  var inicio = Date.now(), voltas = 0, lugares = {};
+  function texto(v) { return v == null ? 'nada' : v === true ? 'verdadeiro' : v === false ? 'falso' : Array.isArray(v) ? '[' + v.map(texto).join(', ') + ']' : typeof v === 'object' ? JSON.stringify(v) : String(v); }
+  function tela() { return document.getElementById('app') || document.body; }
+  function onde(l, i) {
+    if (l == null) throw new Error('não há nada aqui para procurar «' + i + '»');
+    if (typeof i !== 'number') return i;
+    if (i < 1 || i > l.length || i % 1) throw new Error('a lista tem ' + l.length + (l.length === 1 ? ' item' : ' itens') + ' e o programa pediu o ' + i);
+    return i - 1; // em Ipê a contagem começa em 1
+  }
+  return {
+    texto: texto,
+    evento: function (f) { return function () { inicio = Date.now(); voltas = 0; return f.apply(null, arguments); }; },
+    volta: function () { if (++voltas % 10000 === 0 && Date.now() - inicio > 3000) throw new Error('este laço não termina'); },
+    item: function (l, i) { return l[onde(l, i)]; },
+    poe: function (l, i, v) { l[onde(l, i)] = v; },
+    conta: function* (a, b, p) { if (!p) throw new Error('o passo não pode ser zero'); for (var i = a; p > 0 ? i <= b : i >= b; i += p) yield i; },
+    mostra: function (partes, lugar) {
+      var t = partes.map(texto).join(' ');
+      if (!lugar) return print(t);
+      if (!lugares[lugar] || !lugares[lugar].isConnected) { lugares[lugar] = document.createElement('output'); lugares[lugar].style.cssText = 'display:block;padding:12px 16px;font-size:1.6em'; lugares[lugar].dataset.lugar = lugar; tela().append(lugares[lugar]); }
+      lugares[lugar].textContent = t;
+    },
+    botao: function (rotulo, f) { var b = document.createElement('button'); b.textContent = texto(rotulo); b.style.cssText = 'margin:8px 0 8px 16px;min-height:48px;padding:0 20px;font:inherit;border-radius:12px'; b.onclick = ipe.evento(f); tela().append(b); },
+    tamanho: function (l) { return l.length; }, acrescenta: function (l, v) { l.push(v); return l; }, junta: function (l, s) { return l.map(texto).join(s); },
+    sorteia: function (a, b) { return a + Math.floor(Math.random() * (b - a + 1)); }, arredonda: Math.round, raiz: Math.sqrt,
+    numero: function (t) { var n = Number(String(t).replace(',', '.')); if (isNaN(n)) throw new Error('«' + t + '» não é um número'); return n; }
+  };
+})();
+</script>
+
+<script type="quil+code" id="exemplo">
+# Placar: toque nos botões
+guarda pontos = 0
+
+função soma(quanto)
+  pontos = pontos + quanto
+  mostra "Pontos:", pontos em placar
+  se pontos >= 10 então
+    mostra "Você chegou a", pontos
+  fim
+fim
+
+soma(0)
+botão "Mais um"
+  soma(1)
+fim
+botão "Mais cinco"
+  soma(5)
+fim
+</script>
+<style>
+  :root { color-scheme: light dark; --papel: light-dark(#f7f8f4, #14181a); --tinta: light-dark(#1b2a2f, #e8eee9); --folha: light-dark(#fff, #1d2326); --linha: light-dark(#cfd8d2, #334045); --flor: light-dark(#8a5a00, #ffc93c); --erro: light-dark(#a3261c, #ff9d92); }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100dvh; display: grid; grid-template-rows: auto minmax(200px, 1.2fr) auto minmax(140px, 1fr); gap: 10px; padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)); background: var(--papel); color: var(--tinta); font: 16px/1.5 system-ui, sans-serif; }
+  header { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; } h1 { margin: 0 auto 0 0; font-size: 1.5rem; color: var(--flor); }
+  button { min-height: 48px; padding: 0 16px; font: inherit; border: 1px solid var(--linha); border-radius: 12px; background: var(--folha); color: inherit; }
+  button.principal { background: var(--flor); color: light-dark(#fff, #221800); border-color: transparent; font-weight: 600; }
+  #barra { display: flex; flex-wrap: wrap; gap: 8px; }
+  textarea { width: 100%; height: 100%; resize: none; padding: 12px; border: 1px solid var(--linha); border-radius: 12px; background: var(--folha); color: inherit; font: 15px/1.6 ui-monospace, monospace; tab-size: 2; }
+  #resultado { overflow: auto; border: 1px solid var(--linha); border-radius: 12px; background: var(--folha); padding: 12px; }
+  #saida { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font: 14px/1.55 ui-monospace, monospace; } .erro { color: var(--erro); } a.erro { display: block; min-height: 32px; }
+  @media (min-aspect-ratio: 1) { body { grid-template: auto minmax(0, 1fr) auto / minmax(0, 1.2fr) minmax(0, 1fr); height: 100dvh; } header { grid-column: 1 / -1; } #resultado { grid-area: 2 / 2 / 4 / 3; } }
+</style>
+</head>
+<body>
+<header><h1>Ipê</h1><button id="testes" type="button">Testar a linguagem</button><button id="feedback-app" type="button">Enviar feedback</button></header>
+<textarea id="codigo" spellcheck="false" autocapitalize="off" aria-label="Programa em Ipê"></textarea>
+<div id="barra"><button id="executar" class="principal" type="button">Executar</button><button id="abrir" type="button">Abrir .ipe</button><button id="salvar" type="button">Salvar .ipe</button></div>
+<main id="resultado"><div id="app"></div><pre id="saida" aria-live="polite">Toque em Executar. Um arquivo .ipe salvo vira um app pelo botão Importar do Quil.</pre></main>
+<script>
+const $ = id => document.getElementById(id), bloco = id => $(id).textContent.trim() + '\n';
+const codigo = $('codigo'), saida = $('saida');
+function print(t) { saida.append(t + '\n'); }
+function erro(linha, msg) {
+  const a = document.createElement(linha ? 'a' : 'span'); a.className = 'erro'; a.textContent = (linha ? 'Linha ' + linha + ': ' : '') + msg;
+  if (linha) { a.href = '#'; a.onclick = e => { e.preventDefault(); const ls = codigo.value.split('\n'), p = ls.slice(0, linha - 1).join('\n').length + (linha > 1 ? 1 : 0); codigo.focus(); codigo.setSelectionRange(p, p + ls[linha - 1].length); }; }
+  saida.append(a, '\n');
+}
+/** Linha do programa a partir da linha do JavaScript: um mapa por linha basta, porque cada comando gera uma. */
+function origem(map, linhaJs) {
+  const L = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/'; let ol = 0, r = 0;
+  map.mappings.split(';').slice(0, linhaJs).forEach(s => { if (!s) return; const v = []; let n = 0, k = 0; for (const c of s) { const d = L.indexOf(c); n |= (d & 31) << k; if (d & 32) k += 5; else { v.push(n & 1 ? -(n >> 1) : n >> 1); n = k = 0; } } ol += v[2]; r = ol + 1; });
+  return r;
+}
+const compilar = fonte => Quil.forge.compile({ compiler: '#compilador', source: fonte, path: 'programa.ipe', timeout: 5000 });
+let mapa = null;
+function naLinha(e) { const m = /programa\.js:(\d+)/.exec(e && e.stack || ''); erro(m && mapa ? origem(mapa, +m[1] - 2) : 0, e && e.message || String(e)); }
+addEventListener('error', ev => { ev.preventDefault(); naLinha(ev.error || ev.message); });
+if (!window.Quil) saida.textContent = 'Este arquivo é um app do Quil Production: importe-o no Quil para usar.';
+(0, eval)(bloco('biblioteca')); // a mesma biblioteca que vai nos apps criados
+
+async function executar() {
+  saida.textContent = ''; $('app').textContent = '';
+  const r = await compilar(codigo.value);
+  if (!r.ok) return r.diagnostics.forEach(d => erro(d.line, d.message));
+  mapa = r.map;
+  try { ipe.evento(new Function(r.js + '\n//# sourceURL=programa.js'))(); } catch (e) { naLinha(e); }
+}
+const TESTES = [
+  ['contas', 'mostra 2 + 3 * 4, (2 + 3) * 4, 2 ^ 3 ^ 2, -2 ^ 2, 7 % 4', '14 20 512 -4 3'],
+  ['funções antes de existir', 'mostra dobro(21)\nfunção dobro(x)\n devolve x * 2\nfim', '42'],
+  ['recursão', 'função f(n)\n se n < 2 então\n devolve 1\n fim\n devolve n * f(n - 1)\nfim\nmostra f(10)', '3628800'],
+  ['laços e listas', 'guarda l = []\nrepete i de 10 até 1 passo -3\n acrescenta(l, i)\nfim\nmostra l, l[1], tamanho(l)', '[10, 7, 4, 1] 10 4'],
+  ['campos', 'guarda p = {nome: "Ana", idade: 9}\np.idade = p.idade + 1\nmostra p.nome, p.idade', 'Ana 10'],
+  ['condições', 'guarda a = 5\nse a > 9 então\n mostra "x"\nsenão se a > 3 e não falso então\n mostra "meio"\nsenão\n mostra "y"\nfim', 'meio'],
+  ['nome errado', 'guarda total = 1\nmostra totl', 'linha 2: «totl» não existe aqui. Você quis dizer «total»?'],
+  ['falta fim', 'se verdadeiro então\n mostra 1', 'linha 1: falta um «fim» para fechar este «se»'],
+  ['quantidade de valores', 'função f(a, b)\nfim\nf(1)', 'linha 3: «f» recebe 2 valores, e aqui foram 1']
+];
+async function testar() {
+  saida.textContent = ''; $('app').textContent = ''; let ok = 0; const tela = print;
+  for (const [nome, fonte, espera] of TESTES) {
+    const r = await compilar(fonte); let veio = '';
+    if (r.ok) { const linhas = []; print = t => linhas.push(t); try { ipe.evento(new Function(r.js))(); } catch (e) { linhas.push(e.message); } finally { print = tela; } veio = linhas.join('\n'); }
+    else veio = 'linha ' + r.diagnostics[0].line + ': ' + r.diagnostics[0].message;
+    if (veio === espera) ok++; else erro(0, nome + ': esperava ' + espera + ' e veio ' + veio);
+  }
+  print(ok + ' de ' + TESTES.length + ' testes passaram.'); return { ok, total: TESTES.length };
+}
+const avisa = p => p.catch(e => { if (e.code !== 'cancelled') { saida.textContent = ''; erro(0, e.message); } });
+$('executar').onclick = () => avisa(executar());
+$('testes').onclick = () => avisa(testar());
+$('salvar').onclick = () => avisa(Quil.files.save({ name: 'programa.ipe', data: codigo.value, mime: 'text/plain' }).then(r => { if (r) print('Salvo. Para virar app, use Importar no Quil e escolha o arquivo.'); }));
+$('abrir').onclick = () => avisa(Quil.files.pick({}).then(async fs => { const f = Array.isArray(fs) ? fs[0] : fs; if (f) { codigo.value = await (await Quil.files.read(f)).text(); saida.textContent = ''; } }));
+$('feedback-app').onclick = () => Quil.feedback.open();
+codigo.oninput = () => localStorage.setItem('codigo', codigo.value);
+codigo.value = localStorage.getItem('codigo') || bloco('exemplo');
+</script>
+</body>
+</html>

@@ -1,0 +1,10 @@
+// Quil V5 (frente 4.13.0, 22/12/2026): N: encheu, então os dados de build vão para C:\QuilBuild (nada muda no projeto).
+// Uso: tools\gradle.ps1 --init-script tools\gradle-em-c.gradle --no-build-cache :app:assembleRelease
+// O .cxx vai junto: com ele em outra pasta o hash mudaria e o llama.cpp seria recompilado dentro do projeto.
+gradle.allprojects { p ->
+    def nome = (p.path == ':') ? 'root' : p.path.substring(1).replace(':', '_')
+    p.layout.buildDirectory.set(new File('C:/QuilBuild/' + nome))
+    p.plugins.withId('com.android.application') {
+        p.android.externalNativeBuild.cmake.buildStagingDirectory = new File('C:/QuilBuild/_cxx')
+    }
+}

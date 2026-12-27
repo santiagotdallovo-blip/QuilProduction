@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Estante</title>
+<script type="quil+json">
+{ "id": "com.exemplo.estante", "name": "Estante", "version": "1.0.0", "minQuil": "4.13.0", "display": "immersive",
+  "description": "Organiza os seus jogos e programas: capa, plataforma, situação, favoritos e busca. Tudo fica no aparelho.", "permissions": ["storage.files"] }
+</script>
+<script type="application/quil-dev+json">
+{ "appVersion": "1.0.0", "changes": ["primeira versão"], "pending": [], "limitations": ["não lê a conta da Steam: um app não tem acesso a ela, só a tela Jogos do Quil"], "testsDone": ["emulador Android 17"], "testsNotDone": ["aparelho físico"], "fixedIssues": [] }
+</script>
+<style>
+  :root { color-scheme: dark; --fundo: #14100f; --mais: #221b19; --linha: #3a2e2a; --texto: #f6ece6; --fraco: #b9a59b; --cor: #ff8f5c; }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; min-height: 100dvh; background: var(--fundo); color: var(--texto); font: 1rem/1.45 system-ui, sans-serif;
+    padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); }
+  main { max-width: 80rem; margin: 0 auto; }
+  h1 { font-size: 1.4rem; margin: 0; flex: 1; } h2 { font-size: 1.1rem; margin: 0 0 12px; }
+  header, .filtros, .acoes { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-bottom: 16px; }
+  input, select, button { font: inherit; min-height: 48px; border-radius: 12px; border: 1px solid var(--linha); background: var(--mais); color: inherit; padding: 0 14px; }
+  #busca { flex: 1 1 12rem; min-width: 0; } button { font-weight: 600; } .principal { background: var(--cor); border-color: var(--cor); color: #2a1005; }
+  #lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(min(9.5rem, 44vw), 1fr)); }
+  .item { width: 100%; height: 100%; padding: 0; border: 0; background: none; text-align: left; display: flex; flex-direction: column; gap: 8px; border-radius: 12px; }
+  .capa { width: 100%; aspect-ratio: 3 / 4; border-radius: 12px; object-fit: cover; background: var(--mais); display: grid; place-items: center; font-size: 2rem; font-weight: 800; color: var(--cor); overflow: hidden; }
+  .item b, .item small { display: block; overflow-wrap: anywhere; } .item small { color: var(--fraco); font-weight: 400; }
+  dialog { width: min(30rem, 100vw - 32px); border: 1px solid var(--linha); border-radius: 20px; background: var(--fundo); color: inherit; padding: 20px; } dialog::backdrop { background: #000a; }
+  form label { display: grid; gap: 4px; margin-bottom: 12px; color: var(--fraco); } form label > * { color: var(--texto); } .marca { display: flex; align-items: center; min-height: 48px; } .marca input { min-height: 24px; width: 24px; }
+  :focus-visible { outline: 3px solid var(--cor); outline-offset: 2px; } #aviso { color: var(--fraco); }
+</style>
+</head>
+<body>
+<main>
+  <header><h1>Estante</h1><button id="feedback-app">Opinião</button><button class="principal" id="novo">Adicionar</button></header>
+  <div class="filtros"><input id="busca" type="search" placeholder="Procurar" aria-label="Procurar na estante">
+    <select id="filtro" aria-label="Mostrar"><option value="">Tudo</option><option value="fav">Favoritos</option><option>Quero jogar</option><option>Jogando</option><option>Terminado</option></select></div>
+  <ul id="lista"></ul><p id="aviso" role="status"></p>
+</main>
+<dialog id="ficha" aria-labelledby="titulo"><form method="dialog" id="form">
+  <h2 id="titulo">Novo item</h2>
+  <label>Nome <input name="nome" required maxlength="120" autocomplete="off"></label>
+  <label>Plataforma <input name="plataforma" list="plats" maxlength="40" autocomplete="off"></label><datalist id="plats"><option>Windows</option><option>MS-DOS</option><option>Android</option><option>Navegador</option></datalist>
+  <label>Situação <select name="situacao"><option>Quero jogar</option><option>Jogando</option><option>Terminado</option></select></label>
+  <label class="marca"><input type="checkbox" name="fav"> Favorito</label>
+  <div class="acoes"><button type="button" id="capa">Escolher capa</button><button type="button" id="apagar">Apagar</button></div>
+  <div class="acoes"><button type="button" id="cancelar">Cancelar</button><button class="principal" id="guardar">Guardar</button></div>
+</form></dialog>
+<script>
+(async () => {
+  'use strict';
+  const $ = (id) => document.getElementById(id), dizer = (t) => { $('aviso').textContent = t; };
+  if (!window.Quil) return dizer('Abra este arquivo no Quil Production.');
+  const ARQ = 'estante.json', falhou = (e, code) => { if (e.code === 'cancelled') return; dizer(e.code === 'permission_denied' ? 'Permissão negada. Mude em Detalhes do app, no Quil.' : 'Não deu certo: ' + e.message); Quil.errors?.report(e, { code }).catch(() => {}); };
+  let itens = [], atual = null, capaNova = null;
+  const guardar = () => Quil.fs.writeJSON(ARQ, { versao: 1, itens }), limpo = (s) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+  function pintar() {
+    const q = limpo($('busca').value.trim()), f = $('filtro').value;
+    const ver = itens.filter((i) => (!q || limpo(i.nome + ' ' + i.plataforma).includes(q)) && (!f || (f === 'fav' ? i.fav : i.situacao === f))).sort((a, b) => (b.fav - a.fav) || a.nome.localeCompare(b.nome, 'pt-BR'));
+    $('lista').replaceChildren(...ver.map((i) => {
+      const li = document.createElement('li'), b = document.createElement('button'), n = document.createElement('b'), s = document.createElement('small'); let c;
+      if (i.capa) { c = new Image(); c.src = Quil.fs.url(i.capa); c.alt = ''; c.loading = 'lazy'; } else { c = document.createElement('span'); c.textContent = i.nome.slice(0, 2).toUpperCase(); c.setAttribute('aria-hidden', 'true'); }
+      c.className = 'capa'; n.textContent = i.nome; s.textContent = [i.plataforma, i.situacao, i.fav ? 'favorito' : ''].filter(Boolean).join(' · '); b.className = 'item'; b.append(c, n, s); b.onclick = () => abrir(i); li.append(b); return li;
+    }));
+    dizer(!itens.length ? 'A estante está vazia. Adicione o primeiro item.' : !ver.length ? 'Nada com este filtro.' : ver.length + (ver.length === 1 ? ' item' : ' itens'));
+  }
+  function abrir(i) {
+    atual = i; capaNova = null; const f = $('form'); $('titulo').textContent = i ? 'Editar' : 'Novo item'; f.nome.value = i?.nome || ''; f.plataforma.value = i?.plataforma || ''; f.situacao.value = i?.situacao || 'Quero jogar'; f.fav.checked = !!i?.fav;
+    $('apagar').hidden = !i; $('capa').textContent = i?.capa ? 'Trocar capa' : 'Escolher capa'; $('ficha').showModal();
+  }
+  $('novo').onclick = () => abrir(null); $('cancelar').onclick = () => $('ficha').close(); $('busca').oninput = $('filtro').onchange = pintar;
+  $('feedback-app').onclick = () => Quil.feedback.open({ screen: 'estante' }).catch((e) => falhou(e, 'opiniao'));
+  $('capa').onclick = async () => { try { const [f] = await Quil.files.pick({ accept: ['image/*'] }); if (f) { capaNova = await Quil.files.read(f); $('capa').textContent = 'Capa escolhida'; } } catch (e) { falhou(e, 'capa'); } };
+  $('apagar').onclick = async () => { const i = atual; if (!i || !confirm('Apagar «' + i.nome + '» da estante?')) return; try { itens = itens.filter((x) => x !== i); await guardar(); if (i.capa) await Quil.fs.remove(i.capa).catch(() => {}); $('ficha').close(); pintar(); } catch (e) { falhou(e, 'apagar'); } };
+  $('form').onsubmit = async (ev) => {
+    ev.preventDefault(); const f = $('form'), i = atual || { id: crypto.randomUUID() }; Object.assign(i, { nome: f.nome.value.trim(), plataforma: f.plataforma.value.trim(), situacao: f.situacao.value, fav: f.fav.checked });
+    if (!i.nome) return f.nome.focus();
+    try { if (capaNova) { i.capa = 'capas/' + i.id + '-' + Date.now(); await Quil.fs.writeFile(i.capa, capaNova); } if (!atual) itens.push(i); await guardar(); $('ficha').close(); pintar(); } catch (e) { falhou(e, 'guardar'); }
+  };
+  try { if (await Quil.fs.exists(ARQ)) itens = (await Quil.fs.readJSON(ARQ)).itens || []; } catch (e) { falhou(e, 'carregar'); }
+  pintar();
+})();
+</script>
+</body>
+</html>

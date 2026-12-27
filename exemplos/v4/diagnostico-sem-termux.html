@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sem Termux</title>
+<script type="quil+json">
+{
+  "id": "com.quil.diagnostico-sem-termux",
+  "name": "Sem Termux",
+  "version": "4.1.0",
+  "minQuil": "4.1.0",
+  "description": "Servidor web e SSH no Linux interno, visíveis na rede local e funcionando com o app fechado.",
+  "permissions": ["linux", "network.internet", "network.server", "background"]
+}
+</script>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 14px; background: #10131b; color: #e6e8ef; font: 16px/1.5 system-ui, sans-serif; }
+  h1 { font-size: 20px; }
+  label { display: block; margin: 10px 0 4px; }
+  textarea { width: 100%; min-height: 80px; border-radius: 10px; border: 1px solid #3a4052; background: #0b0e14; color: inherit; padding: 8px; font: 13px monospace; }
+  button { font: inherit; min-height: 48px; width: 100%; margin-top: 10px; border-radius: 12px; border: 1px solid #3a4052; background: #1a1e29; color: inherit; }
+  button:disabled { opacity: .5; }
+  #out div { padding: 4px 0; border-bottom: 1px solid #222838; word-break: break-all; }
+  .dica { color: #9aa3c0; font-size: 13px; }
+</style>
+</head>
+<body>
+<h1>Sem Termux: servidor na rede</h1>
+<p class="dica">Abre uma página web e (se você colar sua chave pública) um servidor SSH dentro do Linux do Quil, para
+outros aparelhos da mesma rede, e continua rodando depois de fechar o app. Quem tiver a chave controla o Linux deste
+app. Gasta bateria: use "Parar" quando terminar.</p>
+<label for="chave">Sua chave pública SSH (opcional; começa com ssh-ed25519 ou ssh-rsa)</label>
+<textarea id="chave" spellcheck="false" autocapitalize="off" autocorrect="off"></textarea>
+<button id="ligar">Ligar e permitir rodar fechado</button>
+<button id="parar" disabled>Parar tudo</button>
+<p class="dica" id="batida"></p>
+<div id="out" aria-live="polite"></div>
+<script>
+'use strict';
+var aberta = null, relogio = null, inicio = 0;
+function el(id) { return document.getElementById(id); }
+function diz(t) { var d = document.createElement('div'); d.textContent = t; el('out').appendChild(d); }
+if (!window.Quil) { diz('Abra este arquivo no Quil Production 4.1 ou mais novo.'); el('ligar').disabled = true; }
+
+el('ligar').onclick = async function () {
+  el('ligar').disabled = true;
+  try {
+    diz('Ligando o Linux (cerca de meio minuto)…');
+    await Quil.linux.exec('mkdir -p /root/site && echo "<h1>Servido pelo Linux do Quil</h1>" > /root/site/index.html');
+    await Quil.linux.services.start('quil-site', 'cd /root/site && exec python3 -m http.server 8000 --bind 127.0.0.1');
+    aberta = await Quil.linux.expose(8000, { port: 8080 });
+    diz('Página: ' + aberta.urls.join('  '));
+    var chave = el('chave').value.trim();
+    if (chave) {
+      diz('Preparando o SSH (a primeira vez baixa o openssh-server)…');
+      var s = await Quil.ssh.serverStart({ authorizedKeys: [chave], port: 8022 });
+      diz('SSH: ssh -p ' + s.port + ' root@IP-ACIMA   impressão digital ' + s.fingerprint);
+    }
+    await Quil.background.keepAlive(true, { afterClose: true });
+    inicio = Date.now();
+    var n = 0;
+    relogio = setInterval(function () {
+      n++;
+      var min = Math.round((Date.now() - inicio) / 60000);
+      el('batida').textContent = 'Rodando há ' + min + ' min · ' + n + ' batidas de 10 s';
+    }, 10000);
+    diz('Pronto: pode fechar o app. Reabra para ver há quanto tempo está rodando.');
+    el('parar').disabled = false;
+  } catch (e) {
+    diz('Erro ' + (e.code || '') + ': ' + e.message);
+    el('ligar').disabled = false;
+  }
+};
+
+el('parar').onclick = async function () {
+  el('parar').disabled = true;
+  try {
+    clearInterval(relogio);
+    diz('Parando (desligar o Linux pode levar um minuto)…');
+    if (el('chave').value.trim()) await Quil.ssh.serverStop();
+    if (aberta) { await aberta.close(); aberta = null; }
+    await Quil.linux.services.stop('quil-site');
+    await Quil.background.keepAlive(false);
+    await Quil.linux.stop();
+    diz('Parado.');
+  } catch (e) {
+    diz('Erro ao parar ' + (e.code || '') + ': ' + e.message);
+  }
+  el('ligar').disabled = false;
+};
+</script>
+</body>
+</html>

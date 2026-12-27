@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.App.Abertura" parent="Theme.App">
+        <item name="android:windowBackground">@drawable/janela_abertura</item>
+        <item name="android:windowSplashScreenBackground">@color/abertura</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/anel_abertura</item>
+        <item name="android:windowSplashScreenBehavior">icon_preferred</item>
+    </style>
+</resources>

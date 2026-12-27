@@ -1,0 +1,293 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bancada de recursos</title>
+<script type="quil+json">
+{
+  "id": "com.quil.bancada-recursos",
+  "name": "Bancada de recursos",
+  "version": "3.5.0",
+  "minQuil": "3.0.0",
+  "description": "Exercita os recursos nativos do Quil 3.5: segredos, WASM isolado, Python/TypeScript embutidos, OCR, modelos ONNX, câmera, widgets, gravação de tela, saúde, VPN e realidade aumentada.",
+  "permissions": ["network.internet", "network.loopback", "network.server", "schedule", "notifications", "camera", "microphone",
+    "screen.record", "health.read", "health.write", "vpn", "widgets", "storage.files", "bluetooth", "midi", "usb", "nfc"],
+  "runtimes": ["pyodide", "typescript"]
+}
+</script>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 14px; background: #10131b; color: #e6e8ef; font: 15px/1.45 system-ui, sans-serif; }
+  button { font: inherit; min-height: 48px; padding: 0 14px; border-radius: 12px; border: 1px solid #3a4052; background: #1a1e29; color: inherit; margin: 4px 4px 0 0; }
+  .row { padding: 6px 0; border-bottom: 1px solid #222838; word-break: break-all; }
+  .ok { color: #6fdc8c; } .bad { color: #ff7b7b; } .d { color: #9aa3c0; font-size: 12px; }
+</style>
+</head>
+<body>
+<h1 style="font-size:20px">Bancada de recursos</h1>
+<p class="d">Cada botão roda um teste. Os que abrem câmera, gravação, saúde, VPN ou RA pedem confirmação na tela.</p>
+<div id="buttons"></div>
+<div id="out"></div>
+<script>
+'use strict';
+var ONNX = 'CAgSBHF1aWw6nwEKFwoBWAoBVxICWFcaA211bCIGTWF0TXVsChUKAlhXCgFCEgFZGgRzb21hIgNBZGQSC3F1aWwtbWluaW1vKiMIAwgCEAFCAVdKGAAAgD8AAABAAABAQAAAgEAAAKBAAADAQCoRCAIQAUIBQkoIAAAAPwAAAL9aEwoBWBIOCgwIARIICgIIAQoCCANiEwoBWRIOCgwIARIICgIIAQoCCAJCBAoAEA0=';
+// (module (func (export "add") (param i32 i32) (result i32) local.get 0 local.get 1 i32.add))
+var ADD_WASM = new Uint8Array([0,97,115,109,1,0,0,0, 1,7,1,96,2,127,127,1,127, 3,2,1,0, 7,7,1,3,97,100,100,0,0, 10,9,1,7,0,32,0,32,1,106,11]);
+function b64(s) { return Uint8Array.from(atob(s), function (c) { return c.charCodeAt(0); }); }
+function must(c, m) { if (!c) throw new Error(typeof m === 'string' ? m : JSON.stringify(m)); }
+function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+async function code(p) { try { await p; return 'sem erro'; } catch (e) { return e.code || e.message; } }
+
+var T = {};
+
+T.segredosPorDestino = async function () {
+  await Quil.secrets.set('chave', 'valor-ultrassecreto-123', { hosts: ['127.0.0.1'] });
+  await Quil.secrets.set('outra', 'abc', { hosts: ['api.exemplo.test'] });
+  await Quil.secrets.set('livre', 'texto', {});
+  var info = await Quil.secrets.info('chave');
+  var leitura = await code(Quil.secrets.get('chave'));
+  var seen = [];
+  var server = await Quil.server.start({ port: 0, onrequest: function (req, res) { seen.push(req.headers['x-chave']); res.status(200).send('ok'); } });
+  try {
+    var base = 'http://127.0.0.1:' + server.port + '/';
+    await Quil.http.fetch(base, { headers: { 'X-Chave': 'Bearer ' + Quil.secrets.placeholder('chave') } });
+    var negado = await code(Quil.http.fetch(base, { headers: { 'X-Chave': Quil.secrets.placeholder('outra') } }));
+    var inexistente = await code(Quil.http.fetch(base, { headers: { 'X-Chave': Quil.secrets.placeholder('nao-existe') } }));
+    must(seen.length === 1 && seen[0] === 'Bearer valor-ultrassecreto-123', { seen: seen });
+    must(leitura === 'secret_not_exportable', leitura);
+    must(negado === 'secret_host_denied', negado);
+    must((await Quil.secrets.get('livre')) === 'texto', 'segredo comum');
+    return { info: info, leitura: leitura, entregueAoServidor: true, outroDestino: negado, inexistente: inexistente };
+  } finally { await server.stop(); }
+};
+
+T.segredosValidade = async function () {
+  await Quil.secrets.set('curto', 'x', { expiresAt: Date.now() + 1500 });
+  var antes = await Quil.secrets.get('curto');
+  await wait(2500);
+  var depois = await code(Quil.secrets.get('curto'));
+  must(antes === 'x' && depois === 'secret_expired', { antes: antes, depois: depois });
+  return depois;
+};
+
+T.segredosAutenticacao = async function () {
+  var gravar = await code(Quil.secrets.set('trancado', 'x', { auth: true }));
+  return { gravar: gravar, ler: gravar === 'sem erro' ? await code(Quil.secrets.get('trancado')) : null, aparelho: await Quil.auth.available() };
+};
+
+T.wasmIsolado = async function () {
+  var status = await Quil.wasm.status();
+  var r = await Quil.wasm.run(ADD_WASM, { fn: 'add', fnArgs: [2, 40] });
+  must(r.result === 42 || r.result === '42', r);
+  var s = await Quil.wasm.script('return { dobro: input.n * 2, dom: typeof document, rede: typeof fetch, quil: typeof Quil }', { n: 21 });
+  var laco = await code(Quil.wasm.script('for(;;){}', null, { timeout: 3000 }));
+  var memoria = await code(Quil.wasm.script('var a = []; for(;;) a.push(new Array(1000000).fill(1.5))', null, { timeout: 20000, memoryMb: 64 }));
+  var depois = await Quil.wasm.script('return 1 + 1', null);
+  return { status: status, soma: r.result, script: s, lacoInfinito: laco, estouroDeMemoria: memoria, depoisDasFalhas: depois };
+};
+
+T.agendarScript = async function (o) {
+  await Quil.scheduler.set('conta', { inMs: (o && o.inMs) || 5000, script: { code: 'var r = await Promise.resolve(input.data.a * 2); return { dobro: r, quando: Date.now(), anterior: input.previous && input.previous.dobro, notify: { title: "Script", body: "rodou" } }', input: { a: 21 } } });
+  return await Quil.scheduler.list();
+};
+T.agendarComRede = async function () {
+  await Quil.scheduler.set('rede', { inMs: 5000, script: { code: 'var f = input.fetched[0]; return { status: f.status || null, erro: f.error || null, titulo: /<title>([^<]*)/.test(f.body || "") ? RegExp.$1 : null }', input: {}, fetch: ['https://example.com/'] } });
+  return await Quil.scheduler.list();
+};
+T.resultadoAgendado = async function (o) { return await Quil.scheduler.result((o && o.id) || 'conta'); };
+
+T.pythonEmbutido = async function () {
+  var t0 = performance.now();
+  await Quil.pyodide.load();
+  var carga = Math.round(performance.now() - t0);
+  var r = await Quil.pyodide.run('import json, sys, hashlib\nresult = {"soma": sum(range(100)), "v": sys.version.split()[0], "sha": hashlib.sha256(INPUT["t"].encode()).hexdigest()[:16]}\njson.dumps(result)', { t: 'quil' });
+  return { cargaMs: carga, resultado: r };
+};
+
+T.typescriptEmbutido = async function () {
+  var r = await Quil.ts.transpile('interface P { n: number }\nconst p: P = { n: 21 };\n(window as any).__ts = p.n * 2;');
+  var s = document.createElement('script'); s.textContent = r.js; document.body.appendChild(s);
+  var ruim = await Quil.ts.transpile('const x: = ;');
+  must(r.js.indexOf('interface') < 0 && r.js.indexOf('as any') < 0 && ruim.diagnostics.length > 0, { js: r.js, ruim: ruim.diagnostics });
+  return { js: r.js.slice(0, 200), valor: window.__ts === undefined ? 'script em linha não executou (CSP)' : window.__ts, diagnosticos: ruim.diagnostics };
+};
+
+T.runtimesListados = async function () { return await Quil.runtimes.list(); };
+
+T.ocrNativo = async function () {
+  var c = document.createElement('canvas'); c.width = 900; c.height = 260;
+  var g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, 900, 260); g.fillStyle = '#000';
+  g.font = '52px sans-serif'; g.fillText('Relatório de produção', 40, 90); g.fillText('Total: 1234 peças', 40, 180);
+  var blob = await new Promise(function (r) { c.toBlob(r, 'image/png'); });
+  await Quil.fs.writeFile('ocr/teste.png', blob);
+  var t0 = performance.now();
+  var r = await Quil.ocr.recognize('ocr/teste.png', { lang: 'por', words: true });
+  must(/produ[cç][aã]o/i.test(r.text) && /1234/.test(r.text), r.text);
+  var eng = await Quil.ocr.run('ocr/teste.png', { lang: 'por+eng' });
+  return { texto: r.text, confianca: r.confidence, palavras: r.words.length, ms: Math.round(performance.now() - t0), porEng: eng, idiomas: await Quil.ocr.languages() };
+};
+
+T.modeloOnnx = async function () {
+  await Quil.fs.writeFile('modelos/minimo.onnx', b64(ONNX));
+  var lista = await Quil.models.list();
+  var m = await Quil.models.load('modelos/minimo.onnx');
+  try {
+    var t0 = performance.now();
+    var out = await m.run({ X: { data: new Float32Array([1, 1, 1]), dims: [1, 3] } });
+    var y = Array.from(out.Y.data);
+    must(Math.abs(y[0] - 9.5) < 1e-5 && Math.abs(y[1] - 11.5) < 1e-5, y);
+    var errado = await code(m.run({ X: { data: new Float32Array([1, 1]), dims: [1, 2] } }));
+    var arquivo = await m.run({ X: { data: new Float32Array([2, 0, 0]), dims: [1, 3] } }, { outputDir: 'modelos/saida' });
+    return { lista: lista, entradas: m.inputs, saidas: m.outputs, y: y, ms: Math.round(performance.now() - t0), formaErrada: errado, emArquivo: arquivo };
+  } finally { await m.close(); }
+};
+T.modeloCorrompido = async function () {
+  await Quil.fs.writeFile('modelos/lixo.onnx', new Uint8Array([1, 2, 3, 4, 5]));
+  var e = await code(Quil.models.load('modelos/lixo.onnx'));
+  return { erro: e, depois: (await T.modeloOnnx()).y };
+};
+
+T.lerCodigoDeImagem = async function () { return await Quil.camera.decode('qr/teste.png'); };
+T.foto = async function () { var r = await Quil.camera.capture({ mode: 'photo' }); return { r: r, info: await Quil.media.imageInfo(r.path) }; };
+T.video = async function () { var r = await Quil.camera.capture({ mode: 'video', maxSeconds: 4 }); return { r: r, info: await Quil.media.videoInfo(r.path) }; };
+T.leitorAoVivo = async function () { return await Quil.camera.scan({ title: 'Teste do leitor' }); };
+
+T.widgetAtualizar = async function () {
+  return await Quil.widgets.update({ title: 'Produção', lines: ['Linha 1: 1234 peças', 'Atualizado ' + new Date().toLocaleTimeString()], progress: 62, action: 'Somar' });
+};
+T.widgetFixar = async function () { await T.widgetAtualizar(); return await Quil.widgets.pin(); };
+T.widgetInfo = async function () { return await Quil.widgets.info(); };
+T.acaoDeAbertura = async function () { return window.__acoes || []; };
+
+T.gravarTela = async function (o) {
+  var rec = await Quil.screen.record.start(Object.assign({ maxSeconds: 6 }, o || {}));
+  window.__rec = rec;
+  var r = await rec.done;
+  return { r: r, info: r.ok ? await Quil.media.videoInfo(r.path) : null };
+};
+T.gravarEParar = async function () {
+  var rec = await Quil.screen.record.start({ maxSeconds: 60, audio: true });
+  for (var i = 0; i < 10; i++) { document.body.style.background = i % 2 ? '#10131b' : '#18213a'; await wait(300); }
+  var r = await rec.stop();
+  return { r: r, done: await rec.done, status: await Quil.screen.record.status(), info: r.ok ? await Quil.media.videoInfo(r.path) : null };
+};
+
+T.saude = async function () {
+  var status = await Quil.health.status();
+  if (!status.available) return { status: status };
+  var pedido = await Quil.health.request({ read: ['steps', 'weight', 'heartRate', 'exercise', 'distance'], write: ['steps', 'weight', 'heartRate', 'exercise', 'distance'] });
+  var agora = Date.now(), inicio = agora - 3600000;
+  var ids = await Quil.health.write([
+    { type: 'steps', start: inicio, end: inicio + 600000, count: 1000 },
+    { type: 'distance', start: inicio, end: inicio + 600000, meters: 750.5 },
+    { type: 'weight', time: inicio, kg: 70.25 },
+    { type: 'heartRate', start: inicio, end: inicio + 60000, samples: [{ time: inicio + 1000, bpm: 72 }, { time: inicio + 30000, bpm: 90 }] },
+    { type: 'exercise', start: inicio, end: inicio + 600000, exercise: 'walking', title: 'Caminhada de teste' }
+  ]);
+  var passos = await Quil.health.read('steps', { from: inicio - 1000, to: agora });
+  var peso = await Quil.health.read('weight', { from: inicio - 1000, to: agora });
+  var fc = await Quil.health.read('heartRate', { from: inicio - 1000, to: agora });
+  var ex = await Quil.health.read('exercise', { from: inicio - 1000, to: agora });
+  var total = await Quil.health.total('steps', { from: inicio - 1000, to: agora });
+  var dist = await Quil.health.total('distance', { from: inicio - 1000, to: agora });
+  var invalido = await code(Quil.health.write({ type: 'weight', time: inicio, kg: -5 }));
+  return { status: status, pedido: pedido, ids: ids.length, passos: passos, peso: peso, batimentos: fc, exercicios: ex, totalPassos: total, totalMetros: dist, pesoNegativo: invalido };
+};
+
+T.vpnChaves = async function () { return await Quil.vpn.keypair(); };
+// o: {pub, endpoint} do respondedor de tools/vpn_teste.py
+T.vpnCompleto = async function (o) {
+  var k = await Quil.vpn.keypair();
+  var config = '[Interface]\nPrivateKey = ' + k.privateKey + '\nAddress = 10.66.0.2/32\nMTU = 1280\n' +
+    '[Peer]\nPublicKey = ' + o.pub + '\nAllowedIPs = 10.66.0.0/24\nEndpoint = ' + (o.endpoint || '10.0.2.2:51821') + '\nPersistentKeepalive = 5\n';
+  var v = await Quil.vpn.start({ config: config });
+  var caiu = null; v.on('down', function (d) { caiu = d || true; });
+  var resposta, erro = null;
+  try { var r = await Quil.http.fetch('http://10.66.0.1/', { timeout: 15000 }); resposta = r.status + ' ' + await r.text(); } catch (e) { erro = e.code || e.message; }
+  var status = await Quil.vpn.status();
+  var parou = await v.stop();
+  await wait(1000);
+  return { chaveCliente: k.publicKey, resposta: resposta, erro: erro, status: status, parou: parou, depois: await Quil.vpn.status(), eventoDown: caiu };
+};
+T.vpnLigar = async function (o) {
+  var v = await Quil.vpn.start(o);
+  window.__vpn = v; window.__vpnCaiu = null; v.on('down', function (d) { window.__vpnCaiu = d || true; });
+  return { sid: v.sid, active: v.active, servers: v.servers, allApps: v.allApps };
+};
+T.vpnTrafego = async function (o) {
+  var r = await Quil.http.fetch(o.url, { timeout: 10000 });
+  return { http: r.status, corpo: (await r.text()).slice(0, 120), status: await Quil.vpn.status() };
+};
+T.vpnStatus = async function () { return { status: await Quil.vpn.status(), caiu: window.__vpnCaiu }; };
+T.vpnParar = async function () { return { parou: await Quil.vpn.stop(), status: await Quil.vpn.status(), caiu: window.__vpnCaiu }; };
+T.vpnConfigInvalida = async function () { return await code(Quil.vpn.start({ config: '[Interface]\nPrivateKey = nada\n' })); };
+
+// Precisa do periférico de tools/ble_periferico.py (ou um aparelho "QuilBLE" real com os mesmos serviços).
+T.bluetoothBle = async function () {
+  var status = await Quil.bluetooth.status();
+  var found = null;
+  var scan = await Quil.bluetooth.scan({ mode: 'le', timeout: 12000 }, function (d) { if (d.name === 'QuilBLE' && !found) { found = d; scan.stop(); } });
+  for (var i = 0; i < 120 && !found; i++) await wait(100);
+  must(found, 'QuilBLE não apareceu na busca');
+  var c = await Quil.bluetooth.connect(found.address);
+  try {
+    var S = '12345678-1234-5678-1234-56789abcdef0', W = '12345678-1234-5678-1234-56789abcdef1', N = '12345678-1234-5678-1234-56789abcdef2';
+    var mtu = await c.requestMtu(100);
+    var battery = Array.from(await c.read('180f', '2a19'));
+    var echoed = null, level = null;
+    await c.subscribe(S, N, function (data) { echoed = new TextDecoder().decode(data); });
+    await c.subscribe('180f', '2a19', function (data) { level = data[0]; });
+    await c.write(S, W, 'olá quil');
+    for (var j = 0; j < 50 && (echoed === null || level === null); j++) await wait(100);
+    await c.write(S, W, 'sem resposta', { withResponse: false });
+    for (var k = 0; k < 50 && echoed !== 'eco:sem resposta'; k++) await wait(100);
+    var rssi = await c.rssi();
+    var invalida = await code(c.read('180f', '2a00'));
+    must(battery[0] === 87 && level === 86 && echoed === 'eco:sem resposta', { battery: battery, level: level, echoed: echoed });
+    return { adaptador: status, achado: found, mtu: mtu, servicos: c.services, bateria: battery[0], notificacaoBateria: level, eco: echoed, rssi: rssi, caracteristicaInexistente: invalida };
+  } finally { await c.disconnect(); }
+};
+// Na versão de teste do Quil existe um instrumento virtual "eco"; num aparelho real, ligue um teclado MIDI.
+T.midiVirtual = async function () {
+  var list = await Quil.midi.list();
+  var echo = list.find(function (d) { return d.inputs > 0 && d.outputs > 0 && d.type === 'virtual'; }) || list.find(function (d) { return d.type === 'virtual'; });
+  if (!echo) return { aparelhos: list };
+  var m = await Quil.midi.open(echo.id);
+  var got = [];
+  m.on('message', function (b) { got.push(Array.from(b)); });
+  await m.noteOn(60, 100);
+  await m.send([0xB0, 7, 99]);
+  var foraDaFaixa = await code(m.noteOn(60, 100, 100));
+  for (var i = 0; i < 40 && got.length < 2; i++) await wait(100);
+  await m.close();
+  must(got[0] && got[0][0] === 0x90 && got[0][1] === 60 && foraDaFaixa === 'bad_args', { got: got, foraDaFaixa: foraDaFaixa });
+  return { aparelhos: list.length, recebido: got, foraDaFaixa: foraDaFaixa };
+};
+
+T.raStatus = async function () { return await Quil.ar.status(); };
+T.raMedir = async function () { return await Quil.ar.measure({ maxPoints: 5 }); };
+
+window.__acoes = [];
+Quil.app.onLaunch(function (a) { window.__acoes.push(a); document.getElementById('out').prepend(Object.assign(document.createElement('div'), { className: 'row', textContent: 'Aberto por: ' + a })); });
+
+window.run = async function (name, args) {
+  try { return { ok: true, v: await T[name](args) }; }
+  catch (e) { return { ok: false, code: e.code || null, message: String(e && e.message || e) }; }
+};
+Object.keys(T).forEach(function (name) {
+  var b = document.createElement('button'); b.textContent = name;
+  b.onclick = async function () {
+    var row = document.createElement('div'); row.className = 'row'; row.textContent = name + '…';
+    document.getElementById('out').prepend(row);
+    var r = await window.run(name);
+    row.innerHTML = ''; var s = document.createElement('span'); s.className = r.ok ? 'ok' : 'bad'; s.textContent = (r.ok ? '✔ ' : '✘ ') + name + ' ';
+    var d = document.createElement('span'); d.className = 'd'; d.textContent = JSON.stringify(r.ok ? r.v : r).slice(0, 600);
+    row.append(s, d);
+  };
+  document.getElementById('buttons').appendChild(b);
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,12 @@
+SQLite (versão 3.53.4, dentro do Python nativo do Quil, em libsqlite3_python.so)
+
+O SQLite não tem licença: os autores dedicaram o código-fonte ao domínio público. Qualquer pessoa pode copiar,
+modificar, publicar, usar, compilar, vender ou distribuir o código original do SQLite, em forma de código-fonte ou
+compilada, para qualquer finalidade, comercial ou não, e por qualquer meio. Não há texto de licença a reproduzir nem
+obrigação de atribuição.
+
+Cada contribuidor do SQLite assina uma declaração cedendo ao domínio público o que escreveu. Para quem precisa de um
+documento formal (alguns países não reconhecem o domínio público), a equipe do SQLite vende um "Warranty of Title".
+
+Declaração oficial dos autores: https://sqlite.org/copyright.html
+Biblioteca compilada pela Python Software Foundation como parte do pacote oficial do CPython 3.14.10 para Android.

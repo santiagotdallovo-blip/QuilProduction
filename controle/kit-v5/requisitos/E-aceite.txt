@@ -1,0 +1,49 @@
+QUIL V5  •  E  |  ACEITE
+
+Consulte apenas os IDs relevantes. A base histórica foi registrada no planejamento da 4.7. Para o estado da 4.9, consulte a auditoria atual e confira o código no projeto. Não reimplemente funções que já passam nos testes.
+
+[H25 · P0] Qualidade e regressões
+Base histórica — A 4.7 continha quatro ABIs e nove testes da ferramenta. A 4.9 traz 35 testes da ferramenta. A execução Android requer provas próprias.
+Implementar — Automatizar compilação, lint, contratos, instrumentação Android, UI, acessibilidade, testes de integração, falhas e benchmarks. Manter SBOM com versões, hashes, código-fonte ou ofertas exigidas, licenças de distribuição e símbolos privados. Medir tamanho sem cortar poderes apenas por peso.
+Aceite — Entregar APK unificado assinado com chave autorizada, fontes reproduzíveis, relatórios por modelo, artefatos, matriz e suíte de pelo menos 25 apps. Sem evidência de hardware, registrar pendência. Não divulgar chaves nem credenciais.
+
+07  •  Suíte integrada de referência
+
+Conservar a suíte prévia e vincular os casos seguintes aos apps originais correspondentes. Preservar qualquer lista histórica mais específica. Estes 25 cenários têm de ser executáveis individualmente, com arquivo importável, instrução curta, dados fictícios, resultado esperado, prova de execução e caso negativo. Um mesmo app pode cobrir vários motores, mas a entrega inclui no mínimo 25 apps realmente funcionais, sem criar APK por app.
+
+01. Diagnóstico do aparelho — perfil automático, modo econômico e mudança de temperatura. [01 H01 H07]
+02. Órbita Drive — migrar o app real, consentir, listar, exportar e trocar conta. [12 21 H16]
+03. Cofre offline — segredo protegido, banco cifrado e acesso negado ao segundo app. [H03 H11]
+04. Arquivos na rede — servir, autenticar, compartilhar em LAN e revogar. [09 H17]
+05. Site histórico — importar ZIP com acentos, SPA, links antigos e recursos offline. [10 17]
+06. Estúdio Linux — terminal, projeto, pacote, processo persistente permitido e restauração. [07 H04 H05]
+07. Laboratório de compiladores — C, C++, Rust, Go, Python, Node e WASI com resultado verificável. [17 H04 H06]
+08. Computador convidado — disco livre, snapshot, arquivo DOS, PE de teste e script batch compatível. [17 H06]
+09. Motor local de conversa — GGUF, histórico, streaming, privacidade, memória e cancelamento. [08 H09]
+10. Classificador de imagens — ONNX e LiteRT, CPU contra acelerador e diagnóstico de delegação. [H07 H08 H09]
+11. Estúdio gráfico — WebGL, GLES, Vulkan e OpenCL quando disponível, medição de resultado e tempo. [10 20]
+12. Régua e cena AR — medir, posicionar modelo GLB, pausar e recuperar rastreamento. [19]
+13. Navegador por controle — Xbox, TV, foco, Home, favoritos, pastas e apps recentes. [03 11 23 24]
+14. Launcher de teste — widget próprio, widget Android de terceiro, tema, papel de parede e recuperação. [13 H23]
+15. Ilha de mídia — painel flutuante, notificação, progresso, comando de reprodução e minimizar. [04 06 14]
+16. Painel de automação — tarefa definida pelo usuário em app de teste com parada e escopo visíveis. [05 H15]
+17. Estação de sensores — trilha GPS, háptica, orientação, perda de precisão e ritmo de amostragem. [H19]
+18. Bancada IoT — BLE, GATT, USB serial, NFC de teste, MIDI, impressão e MQTT. [H20]
+19. Scanner local — câmera, OCR multilíngue, PDF e ferramenta publicada sem interface. [H21 F01]
+20. Arquivo inteligente — consumir OCR de dois provedores, selecionar, cancelar e substituir. [F01 F02]
+21. Organizador pessoal — agenda, serviços nativos, autenticação, widgets, notificação e sincronização. [H16 H18 H22]
+22. Estúdio de criação — modelo local, MCP, prévia, feedback, falha reproduzível e patch. [16 H12 H13 H14 F08]
+23. Oficina de linguagens — criar interpretador e motor de desenho após a instalação do host. [20 F04 F05]
+24. Interface alternativa — aplicar visual do Quil, navegar por controle, restaurar e trocar tela. [15 18 22 F03 F06]
+25. Migração completa — app com bancos, arquivos, notas, dados web e versão anterior. Comparar pacote limpo e backup integral. [02 H10 H24 F07]
+
+08  •  Provas de liberação
+
+• Construir a matriz Android 8.0/API 26, 8.1–9, 10–11, 12–12L, 13, 14, 15, 16 e cada versão estável posterior existente na data do build. Verificar Android TV. Registrar o que foi instalado, o que abriu o host, o que executou a ponte segura e o que rodou cada app. WebView incapaz deve receber diagnóstico e recuperação segura, ou motor próprio compatível validado. Não baixar requisito de segurança para esconder falha.
+• Cobrir as quatro ABIs, emulador e hardware físico. Priorizar ao menos um ARM64 Snapdragon compatível com Hexagon, outro fabricante, aparelho de pouca RAM, Android 8 real quando disponível, dispositivo certificado AR, TV com controle e ambiente de 16 KB. Tradutor de ABI não é medição nativa. Reportar casos não executados e não usar média de emulador para afirmar desempenho físico.
+• Validar instalação limpa, upgrade assinado desde a 4.7 e versões antigas suportadas, recusa de assinatura divergente, rollback, falha de energia simulada, banco antigo, espaço baixo, ausência de Play Services, rede intermitente, bateria restrita e reinício. Sem perda de dados, concessão nova silenciosa, vazamento entre apps ou saída involuntária em modo estrito.
+• Testar bibliotecas e interfaces em janelas de 320, 360, 390, 600, 840 e 1280 dp de largura, paisagem e retrato, recorte, dobradiça, TV, mouse, controle, fonte ampliada e teclado. Medir em área útil. Capturas da tela de sucesso, vazio, carregando, recusa, falha e recuperação. Ação principal alcançável por toque e foco. Nenhum botão sem efeito real.
+• Instrumentar tempo de abertura, tempo até interação, importação, armazenamento transitório, PSS, CPU, GPU quando legível, p50/p95 de frames, latência da ponte, bateria, térmica, tempo de compilação, throughput e erro numérico. Para IA, medir também tempo até primeiro token, tokens/s, RAM de pico e precisão. Usar mesma carga e configurações, distinguir frio e quente, registrar amostra e variação. Adaptar lotes à RAM.
+• Metas iniciais de engenharia, a calibrar com o baseline, não resultados medidos — no mínimo 30 repetições por cenário curto comparável e 20 minutos de carga sustentada por perfil crítico. Investigar regressão superior a 10% na mediana ou p95 e impedir liberação sem justificativa e decisão registrada. Exigir 100% de passagem dos testes críticos aplicáveis, zero perda de dados e zero falha crítica conhecida. Tolerâncias numéricas devem ser definidas para cada carga antes do benchmark. Só classificar uma rota como mais rápida se o ganho superar a incerteza da medição.
+• Executar o Gradle Wrapper real e descobrir tasks e variantes em uso. Rodar lint, testes JVM, instrumentados, testes de UI, NDK, compilação release e regressão da .skill extraída do APK final. Conferir assinatura e certificado, zipalign, ELF, bibliotecas, manifestos, hashes de assets e versão. Android Studio no Windows deve conseguir reproduzir usando o ambiente documentado, sem caminhos pessoais fixos. Revisar a saída de logs para eliminar segredos.
+• Antes de fechar, pedir revisão técnica cruzada da linha original até a tela, contrato, execução real, comportamento quando indisponível e teste. Omitido, mock, detector sem execução, placeholder, botão decorativo, TODO e rota nunca chamada não contam. Descrever o maior cenário que funciona, com aparelho, versão, motor e evidência. Se o recurso é restrito pelo Android, documentar a fronteira sem contabilizar o pedido irrestrito como realizado.

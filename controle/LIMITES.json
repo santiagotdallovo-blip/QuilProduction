@@ -1,0 +1,1576 @@
+{
+ "atualizado": "2026-12-24",
+ "build": "4.13.0 (65)",
+ "fonte": "MASTER COMANDO V5 OMEGA §06 (L01–L53); guia skill/quil-app-builder/references/limitations.md; constantes em app/src/main",
+ "legenda": {
+  "origem": "android | produto | hardware | provedor | licenca | tecnica",
+  "verificacao": "teste (um teste ou medição reproduz) | codigo (constante ou comportamento localizado, sem teste no limite) | documental (só o guia afirma)",
+  "estado": "confirmado | divergente-corrigido | historico",
+  "impacto": "alto | medio | baixo: quantos pedidos comuns de app esbarram nele",
+  "reavaliado": "versão em que a linha foi relida contra o código; o conferidor recusa uma versão nova enquanto ela não for reavaliada"
+ },
+ "limites": [
+  {
+   "id": "L01",
+   "mestre": "H05",
+   "tema": "Compiladores e pacotes pip/npm na velocidade nativa",
+   "afirmacao": "Só com o Linux nativo (modo de código confiável); a máquina virtual é emulada e lenta.",
+   "origem": "tecnica",
+   "verificacao": "teste",
+   "estado": "confirmado",
+   "real": "No Linux do Quil (Alpine, no APK) o clang/gcc compila e roda C/C++ e apk, pip e npm instalam pacotes reais (emulador x86_64; em Android 8 x86 de 32 bits o ambiente abre e roda comandos). A VM v86 é emulada; Python e Node isolados só têm a biblioteca padrão.",
+   "testes": [
+    "LanguagesTest#cAndCppCompileAndRunWithClang",
+    "TermuxPackagesTest#pkgPipNpmGitAndClangWorkWithoutTheTermuxApp"
+   ],
+   "alternativas": [
+    "Quil.compiler",
+    "Quil.packages",
+    "Quil.linux"
+   ],
+   "constantes": [],
+   "docs": [
+    "velocidade nativa do aparelho"
+   ],
+   "ajustavel": "Não se aplica: limite do Android, do hardware ou do provedor.",
+   "lacuna": "Velocidade medida só em x86_64 no emulador; ARM64 real não medido.",
+   "impacto": "alto",
+   "reavaliado": "4.13.0 (65)"
+  },
+  {
+   "id": "L02",
+   "mestre": "H04",
+   "tema": "Python e Node nativos em aparelhos de 32 bits",
+   "afirmacao": "Não: as compilações usadas são só de 64 bits.",
+   "origem": "tecnica",
+   "verificacao": "teste",
+   "estado": "confirmado",
+   "real": "jniLibsPython e jniLibsNode só têm arm64-v8a e x86_64. O Linux do Quil (proot) tem as quatro ABIs. Medido em 23/12/2026 num Android 8.0 x86 de 32 bits: a ficha do aparelho diz que Node e Python não existem ali e que o Linux do Quil funciona (pronto em 6 s, comando em 20 ms).",
+   "testes": [
+    "DeviceCheckTest#theSheetIsMadeOfTestsThatRan"
+   ],
+   "alternativas": [
+    "Quil.pyodide",
+    "Quil.linux"
+   ],
+   "constantes": [],
+   "docs": [
+    "Python e Node nativos em aparelhos de 32 bits"
+   ],
+   "ajustavel": "Não se aplica: limite do Android, do hardware ou do provedor.",
+   "lacuna": "armeabi-v7a em aparelho de verdade não medido.",
+   "impacto": "medio",
+   "reavaliado": "4.13.0 (65)"
+  },
+  {
+   "id": "L03",
+   "mestre": "H23",
+   "tema": "Substituir a cortina ou a tela de bloqueio segura",
+   "afirmacao": "O Android não permite a nenhum app comum.",
+   "origem": "android",
+   "verificacao": "documental",
+   "estado": "confirmado",
+   "real": "O Quil oferece Quil.tiles, Quil.lockscreen.show (tela própria por cima), Quil.launcher e Quil.wallpaper; nada substitui o SystemUI.",
+   "testes": [
+    "LauncherTest"
+   ],
+   "alternativas": [
+    "Quil.tiles",
+    "Quil.lockscreen",
+    "Quil.launcher",
+    "Quil.wallpaper"
+   ],
+   "constantes": [],
+   "docs": [
+    "Substituir a central de controle"
+   ],
+   "ajustavel": "Não se aplica: limite do Android, do hardware ou do provedor.",
+   "lacuna": "A recusa do Android é regra da plataforma, não medida aqui.",
+   "impacto": "medio",
+   "reavaliado": "4.13.0 (65)"
+  },
+  {
+   "id": "L04",
+   "mestre": "14",
+   "tema": "Python/Node agendados longos",
+   "afirmacao": "Até 3 min por disparo.",
+   "origem": "android",
+   "verificacao": "teste",
+   "estado": "confirmado",
+   "real": "NativeJobs.TIMEOUT_MS = 3 min; o disparo roda com o app fechado.",
+   "testes": [
+    "ScheduledNativeTest#pythonAndNodeRunScheduledWithTheAppClosed"
+   ],
+   "alternativas": [
+    "Quil.background",
+    "Quil.scheduler"
+   ],
+   "constantes": [
+    {
+     "arquivo": "app/src/main/java/com/santiovox/quilproduction/runtime/NativeJobs.kt",
+     "nome": "TIMEOUT_MS",
+     "valor": 180000
+    }
+   ],
+   "docs": [
+    "até 3 min por disparo"
+   ],
+   "ajustavel": "Não: limite do produto sem tela de ajuste; vale o parâmetro da chamada quando existir.",
+   "lacuna": "",
+   "impacto": "medio",
+   "reavaliado": "4.13.0 (65)"
+  },
+  {
+   "id": "L05",
+   "mestre": "H06",
+   "tema": "Linux de 64 bits, SSE4/AVX, vários núcleos, CMake do Alpine",
+   "afirmacao": "O emulador é um PC de 32 bits.",
+   "origem": "tecnica",
+   "verificacao": "teste",
+   "estado": "confirmado",
+   "real": "A VM é v86 com Alpine i686 (1 núcleo, sem SSE4/AVX); a saída de cada comando é limitada a 4 MiB por fluxo (OUTPUT_LIMIT em 05-linux.js). O convidado de 64 bits (H06) não existe.",
+   "testes": [
+    "LinuxTest#eachAppHasItsOwnDiskAndRevocationStopsTheMachine",
+    "LinuxVmLanguagesTest"
+   ],
+   "alternativas": [
+    "Quil.linux"
+   ],
+   "constantes": [
+    {
+     "arquivo": "app/src/main/assets/sdk/05-linux.js",
+     "nome": "OUTPUT_LIMIT",
+     "valor": 4194304
+    }
+   ],
+   "docs": [
+    "Linux de 64 bits, SSE4/AVX",
+    "saída 4 MB por fluxo (stdout e stderr; passou disso"
+   ],
+   "ajustavel": "Não se aplica: limite do Android, do hardware ou do provedor.",
+   "lacuna": "Sistema convidado de 64 bits: não implementado (H06).",
+   "impacto": "alto",
+   "reavaliado": "4.13.0 (65)"
+  },
+  {
+   "id": "L06",
+   "mestre": "07",
+   "tema": "apt/Debian/Ubuntu na máquina virtual",
+   "afirmacao": "Alpine usa apk; separar de apt no ambiente nativo e de Debian convidado.",
+   "origem": "tecnica",
+   "verificacao": "teste",
+   "estado": "confirmado",
+   "real": "VM: Alpine/apk (LinuxVmLanguagesTest). Linux nativo: desde a 4.13.0 a base é a Alpine 3.25.1 do próprio Quil, com apk; o ambiente antigo com apt/dpkg do Termux continua guardado até a pessoa passar ou apagar. Distribuições completas com o gerenciador delas em Quil.linux.distro: Ubuntu 26.04 e Alpine instalados e usados, e a Debian trixie é a raiz do motor de programas do Windows.",
+   "testes": [
+    "LinuxVmLanguagesTest",
+    "TermuxPackagesTest#pkgPipNpmGitAndClangWorkWithoutTheTermuxApp",
+    "LinuxDistroTest"
+   ],
+   "alternativas": [
+    "Quil.packages",
+    "Quil.linux.distro"
+   ],
+   "constantes": [],
+   "docs": [
+    "apt/Debian/Ubuntu na **máquina virtual**"
+   ],
+   "ajustavel": "Não se aplica: limite do Android, do hardware ou do provedor.",
+   "lacuna": "Fedora, Arch, openSUSE, Kali e Void só têm a imagem listada, não foram instalados; ARM64 real não medido.",
+   "impacto": "medio",
+   "reavaliado": "4.13.0 (65)"
+  },
+  {
+   "id": "L07",
+   "mestre": "09",
+   "tema": "Link público com endereço fixo",
+   "afirmacao": "Provedores sem conta trocam o endereço a cada conexão.",
+   "origem": "provedor",
+   "verificacao": "documental",
+   "estado": "confirmado",
+   "real": "Quil.tunnel entrega a URL informada pelo provedor; endereço fixo exige SSH num servidor do usuário. Na rede local existe endereço fixo por nome (server.start#hostname, http://nome.local).",
+   "testes": [],
+   "alternativas": [
+    "Quil.tunnel"
+   ],
+   "constantes": [],
+   "docs": [
+    "Link público com endereço fixo"
+   ],
+   "ajustavel": "Não se aplica: limite do Android, do hardware ou do provedor.",
+   "lacuna": "localhost.run foi exercitado pela internet; pinggy, serveo, ssh próprio e cloudflared não.",
+   "impacto": "medio",
+   "reavaliado": "4.13.0 (65)"
+  },
+  {
+   "id": "L08",
+   "mestre": "09",
+   "tema": "Servidor que volta sozinho depois de reiniciar",
+   "afirmacao": "Não.",
+   "origem": "produto",
+   "verificacao": "codigo",
+   "estado": "confirmado",
+   "real": "BootReceiver (Scheduler.kt) só rearma alarmes, gatilhos e trabalhos; nenhum servidor, túnel ou serviço da VM é reiniciado.",
+   "testes": [],
+   "alternativas": [],
+   "constantes": [],
+   "docs": [
+    "Servidor que volta sozinho"
+   ],
+   "ajustavel": "Não: limite do produto sem tela de ajuste; vale o parâmetro da chamada quando existir.",
+   "lacuna": "Reinício completo do aparelho não simulado.",
+   "impacto": "medio",
+   "reavaliado": "4.13.0 (65)"
+  },
+  {
+   "id": "L09",
+   "mestre": "H04",
+   "tema": "PTY no shell isolado",
+   "afirmacao": "Exigiria código nativo.",
+   "origem": "tecnica",
+   "verificacao": "teste",
+   "estado": "confirmado",
+   "real": "O shell isolado não tem PTY; Quil.terminal usa o PTY do Linux do Quil (quil_spawn.c).",
+   "testes": [
+    "TermuxInternalNativeTest#baseProotFilterAndTerminalWithoutTheWebView"
+   ],
+   "alternativas": [
+    "Quil.terminal"
+   ],
+   "constantes": [],
+   "docs": [
+    "PTY no shell isolado"
+   ],
+   "ajustavel": "Não se aplica: limite do Android, do hardware ou do provedor.",
+   "lacuna": "",
+   "impacto": "baixo",
+   "reavaliado": "4.13.0 (65)"
+  },
+  {
+   "id": "L10",
+   "mestre": "H11",
+   "tema": "Esconder argumentos de programas externos de outros comandos isolados",
+   "afirmacao": "O Android não permite.",
+   "origem": "android",
+   "verificacao": "teste",
+   "estado": "confirmado",
+   "real": "Medido na V4.5: processos isolados leem /proc/<pid>/cmdline uns dos outros (environ, mem, fd e sinais são negados). No Linux do Quil, com a barreira do kernel (4.13.0), um app não vê os processos do outro.",
+   "testes": [],
+   "alternativas": [
+    "Quil.secrets"
+   ],
+   "constantes": [],
+   "docs": [
+    "Esconder de outros comandos isolados"
+   ],
+   "ajustavel": "Não se aplica: limite do Android, do hardware ou do provedor.",
+   "lacuna": "Medida de 2026-11-29; não repetida em outra versão do Android.",
+   "impacto": "baixo",
+   "reavaliado": "4.13.0 (65)"
+  },
+  {
+   "id": "L11",
+   "mestre": "H08",
+   "tema": "NPU, DSP/Hexagon, QNN, Vulkan, OpenCL, NNAPI",
+   "afirmacao": "Validar cada backend separadamente e distinguir execução de sonda.",
+   "origem": "hardware",
+   "verificacao": "teste",
+   "estado": "confirmado",
+   "real": "Vulkan e OpenGL ES isolados: testados. OpenCL: só o 'indisponível' foi exercitado. NNAPI: Quil.models.qualify roda o modelo da pessoa em CPU, XNNPACK e NNAPI, compara com a CPU, diz quantos operadores rodaram em cada um e separa pedido, disponível, carregado e executado; no emulador não há acelerador e a resposta é essa. QNN/ENN/NeuroPilot: não executados.",
+   "testes": [
+    "AcceleratedComputeTest#vulkanCompilesGlslOnDeviceAndComputesCorrectly",
+    "AcceleratedComputeTest#openclAndAcceleratorsAreReportedHonestly"
+   ],
+   "alternativas": [
+    "Quil.compute",
+    "Quil.hardware"
+   ],
+   "constantes": [],
+   "docs": [
+    "NPU, DSP/Hexagon, QNN"
+   ],
+   "ajustavel": "Não se aplica: limite do Android, do hardware ou do provedor.",
+   "lacuna": "NPU/QNN reais e OpenCL real: BLOQUEADOS (sem aparelho com o chip).",
+   "impacto": "alto",
+   "reavaliado": "4.13.0 (65)"
+  },
+  {
+   "id": "L12",
+   "mestre": "08",
+   "tema": "Modelos de linguagem acima de 1 GB em 32 bits",
+   "afirmacao": "Não (memória do processo); até 1 GB não foi testado.",
+   "origem": "hardware",
+   "verificacao": "codigo",
+   "estado": "confirmado",
+   "real": "LlmModule.maxModelBytes = 3/4 da RAM, limitado a 1 GB nas ABIs de 32 bits. Desde a 4.12.0 Quil.llm.check diz antes de carregar se o modelo cabe.",
+   "testes": [],
+   "alternativas": [
+    "Quil.llm",
+    "Quil.llm.check",
+    "Quil.ai"
+   ],
+   "constantes": [
+    {
+     "arquivo": "app/src/main/java/com/santiovox/quilproduction/runtime/LlmModule.kt",
+     "nome": "MAX_MODEL_32",
+     "valor": 1073741824
+    }
+   ],
+   "docs": [
+    "acima de 1 GB em aparelhos de 32 bits"
+   ],
+   "ajustavel": "Não se aplica: limite do Android, do hardware ou do provedor.",
+   "lacuna": "Nenhum modelo foi carregado em 32 bits.",
+   "impacto": "medio",
+   "reavaliado": "4.13.0 (65)"
+  },
+  {
+   "id": "L13",
+   "mestre": "H03",
+   "tema": "Bloquear o WebRTC com a internet negada",
+   "afirmacao": "O WebView não oferece como.",
+   "origem": "android",
+   "verificacao": "teste",
+   "estado": "confirmado",
+   "real": "Medido: WebRTC fura CSP, remoção de RTCPeerConnection, setBlockNetworkLoads e proxy morto no WebView comum. Em 24/12/2026: `<link rel=preconnect>` também abre uma conexão vazia (o nome do servidor pode carregar dados); os outros 19 caminhos de uma página ficam fechados, e no GeckoView nenhum sai, nem o WebRTC. O modo offline estrito (processo :selado, seccomp sem socket INET) nega tudo.",
+   "testes": [
+    "NetSealTest#sealedProcessCannotSendAnythingOut",
+    "GeckoTest#withTheInternetDeniedNoPathOfAPageLeadsOut"
+   ],
+   "alternativas": [],
+   "constantes": [],
+   "docs": [
+    "Bloquear o WebRTC com a internet negada"
+   ],
+   "ajustavel": "Sim: apps sem permissão de rede nascem estritos; o usuário muda em Ajustes.",
+   "lacuna": "Em x86 de 32 bits o modo estrito não existe (o filtro não distingue o tipo de socket): o Quil recusa a rede pelo caminho comum e diz isso. No GeckoView também não há modo estrito.",
+   "impacto": "medio",
+   "reavaliado": "4.13.0 (65)"
+  },
+  {
+   "id": "L14",
+   "mestre": "H09",
+   "tema": "Quil.models (ONNX) garantido em celular ARM",
+   "afirmacao": "Não validado: no tradutor ARM do emulador a biblioteca derruba o processo.",
+   "origem": "hardware",
+   "verificacao": "teste",
+   "estado": "confirmado",
+   "real": "O Quil recusa com 'unsupported' quando NativeBridge.translated. ONNX roda em x86_64 (IsolatedAiTest) e em x86 de 32 bits no Android 8 (ficha do aparelho: mediana de 20,0 ms no MobileNetV2, igual à referência).",
+   "testes": [
+    "IsolatedAiTest#onnxModelsRun"
+   ],
+   "alternativas": [
+    "Quil.models"
+   ],
+   "constantes": [],
+   "docs": [
+    "Quil.models` (ONNX) garantido em celular ARM"
+   ],
+   "ajustavel": "Não se aplica: limite do Android, do hardware ou do provedor.",
+   "lacuna": "ARM64 real: BLOQUEADO (sem aparelho).",
+   "impacto": "alto",
+   "reavaliado": "4.13.0 (65)"
+  },
+  {
+   "id": "L15",
+   "mestre": "H06",
+   "tema": "Docker, KVM, root",
+   "afirmacao": "Não contar com Docker, KVM ou root no Android comum.",
+   "origem": "android",
+   "verificacao": "documental",
+   "estado": "confirmado",
+   "real": "O Quil não usa root nem KVM; o Linux nativo é proot, a VM é v86 em software e os programas do Windows rodam no Boxedwine (página) ou no Wine dentro do proot.",
+   "testes": [],
+   "alternativas": [
+    "Quil.ssh"
+   ],
+   "constantes": [],
+   "docs": [
+    "Docker, KVM, root"
+   ],
+   "ajustavel": "Não se aplica: limite do Android, do hardware ou do provedor.",
+   "lacuna": "QEMU de sistema sem root não foi avaliado.",
+   "impacto": "medio",
+   "reavaliado": "4.13.0 (65)"
+  },
+  {
+   "id": "L16",
+   "mestre": "07",
+   "tema": "PRoot/distros como fronteira de segurança",
+   "afirmacao": "PRoot não isola; a separação entre apps é do kernel.",
+   "origem": "produto",
+   "verificacao": "teste",
+   "estado": "confirmado",
+   "real": "O Linux nativo roda com a identidade do Quil e só liga com o Modo de código confiável. Desde a 4.13.0 uma regra do kernel (Landlock) deixa cada app só com os próprios arquivos e processos, provada com um programa hostil que contorna o proot; abaixo do Linux 5.19 ela não existe e a tela avisa. Código não confiável usa a VM ou os motores isolados.",
+   "testes": [
+    "NativeWallTest"
+   ],
+   "alternativas": [],
+   "constantes": [],
+   "docs": [
+    "Código não confiável no Linux nativo"
+   ],
+   "ajustavel": "Sim: o Modo de código confiável é do usuário (Ajustes).",
+   "lacuna": "Medida só em x86_64 no emulador (kernel 6.x).",
+   "impacto": "medio",
+   "reavaliado": "4.13.0 (65)"
+  },
+  {
+   "id": "L17",
+   "mestre": "H21",
+   "tema": "Prévia de câmera nativa na página, AudioRecord cru",
+   "afirmacao": "Não.",
+   "origem": "produto",
+   "verificacao": "codigo",
+   "estado": "confirmado",
+   "real": "Quil.camera.capture/scan abrem tela própria (CameraX); getUserMedia e Web Audio seguem como na WebView. Exceção: na sessão de RA com ARCore (4.12.0) a câmera nativa fica atrás da página.",
+   "testes": [],
+   "alternativas": [
+    "Quil.camera.capture",
+    "Quil.camera.scan"
+   ],
+   "constantes": [],
+   "docs": [
+    "Pré-visualização de câmera nativa"
+   ],
+   "ajustavel": "Não: limite do produto sem tela de ajuste; vale o parâmetro da chamada quando existir.",
+   "lacuna": "Item H21 não implementado.",
+   "impacto": "medio",
+   "reavaliado": "4.13.0 (65)"
+  },
+  {
+   "id": "L18",
+   "mestre": "19",
+   "tema": "RA com a precisão do ARCore em aparelho sem ARCore",
+   "afirmacao": "Sem ARCore, a RA usa câmera + sensores (chão estimado) ou 3D sem câmera.",
+   "origem": "hardware",
+   "verificacao": "teste",
+   "estado": "confirmado",
+   "real": "Desde a 4.12.0 há sessão, cena three.js, vitrine e WebXR (ar.open/hit/anchor/photo); o emulador exercita sensores e 3D. ARCore num aparelho certificado não foi executado.",
+   "testes": [
+    "ArSessionTest"
+   ],
+   "alternativas": [
+    "Quil.ar"
+   ],
+   "constantes": [],
+   "docs": [
+    "RA com a precisão do ARCore em aparelho sem ARCore"
+   ],
+   "ajustavel": "Não se aplica: limite do Android, do hardware ou do provedor.",
+   "lacuna": "ARCore real BLOQUEADO (sem aparelho certificado).",
+   "impacto": "medio",
+   "reavaliado": "4.13.0 (65)"
+  },
+  {
+   "id": "L19",
+   "mestre": "H22",
+   "tema": "Conexão Saúde no Android 13 ou anterior",
+   "afirmacao": "Não.",
+   "origem": "android",
+   "verificacao": "codigo",
+   "estado": "confirmado",
+   "real": "HealthModule usa o Health Connect; antes do Android 14 ele é um app separado e pode não existir.",
+   "testes": [],
+   "alternativas": [],
+   "constantes": [],
+   "docs": [
+    "Conexão Saúde no Android 13"
+   ],
+   "ajustavel": "Não se aplica: limite do Android, do hardware ou do provedor.",
+   "lacuna": "Não exercitado em Android 13 ou anterior.",
+   "impacto": "baixo",
+   "reavaliado": "4.13.0 (65)"
+  },
+  {
+   "id": "L20",
+   "mestre": "H22",
+   "tema": "VPN que não seja WireGuard",
+   "afirmacao": "Não.",
+   "origem": "produto",
+   "verificacao": "codigo",
+   "estado": "confirmado",
+   "real": "VpnModule usa o backend WireGuard (GoBackend); nenhum outro protocolo.",
+   "testes": [],
+   "alternativas": [
+    "Quil.vpn"
+   ],
+   "constantes": [],
+   "docs": [
+    "VPN que não seja WireGuard"
+   ],
+   "ajustavel": "Não: limite do produto sem tela de ajuste; vale o parâmetro da chamada quando existir.",
+   "lacuna": "",
+   "impacto": "baixo",
+   "reavaliado": "4.13.0 (65)"
+  },
+  {
+   "id": "L21",
+   "mestre": "05",
+   "tema": "Ler a tela de outros apps e teclado (IME)",
+   "afirmacao": "O Quil não entrega a tela de outros apps ao app; não existe IME.",
+   "origem": "produto",
+   "verificacao": "teste",
+   "estado": "confirmado",
+   "real": "Há dois serviços separados: quil_accessibility.xml (só bloqueia a tela) e quil_touch.xml (canPerformGestures, para roteiros de Quil.touch que o usuário inicia no painel). O que o serviço vê serve só para achar o alvo do toque; nenhum texto volta para o app. Não existe IME.",
+   "testes": [
+    "OutsideTest"
+   ],
+   "alternativas": [
+    "Quil.touch",
+    "Quil.overlay"
+   ],
+   "constantes": [],
+   "docs": [
+    "Ler a tela de outros apps, teclado (IME)"
+   ],
+   "ajustavel": "Sim: o usuário liga e desliga cada serviço nas configurações do Android.",
+   "lacuna": "IME não implementado; toques em aparelho físico não medidos.",
+   "impacto": "alto",
+   "reavaliado": "4.13.0 (65)"
+  },
+  {
+   "id": "L22",
+   "mestre": "H22",
+   "tema": "Telefonar/enviar SMS sozinho, ler SMS/chamadas",
+   "afirmacao": "Não implementado por privacidade.",
+   "origem": "produto",
+   "verificacao": "codigo",
+   "estado": "confirmado",
+   "real": "O AndroidManifest.xml não declara SEND_SMS, READ_SMS, CALL_PHONE nem READ_CALL_LOG (busca estática).",
+   "testes": [],
+   "alternativas": [
+    "Quil.call"
+   ],
+   "constantes": [],
+   "docs": [
+    "Telefonar/enviar SMS sozinho"
+   ],
+   "ajustavel": "Não: limite do produto sem tela de ajuste; vale o parâmetro da chamada quando existir.",
+   "lacuna": "",
+   "impacto": "alto",
+   "reavaliado": "4.13.0 (65)"
+  },
+  {
+   "id": "L23",
+   "mestre": "H21",
+   "tema": "Capturar ou gravar a tela sem consentimento",
+   "afirmacao": "Não.",
+   "origem": "android",
+   "verificacao": "codigo",
+   "estado": "confirmado",
+   "real": "Quil.screen.record usa MediaProjection e pergunta a cada vez; Quil.screen.capture só vê o próprio app.",
+   "testes": [],
+   "alternativas": [
+    "Quil.screen.record",
+    "Quil.screen.capture"
+   ],
+   "constantes": [],
+   "docs": [
+    "Capturar ou gravar a tela sem o consentimento"
+   ],
+   "ajustavel": "Não se aplica: limite do Android, do hardware ou do provedor.",
+   "lacuna": "Gravação de tela real não exercitada nesta rodada.",
+   "impacto": "medio",
+   "reavaliado": "4.13.0 (65)"
+  },
+  {
+   "id": "L24",
+   "mestre": "H20",
+   "tema": "Emulação de cartão NFC (HCE)",
+   "afirmacao": "Não implementado.",
+   "origem": "produto",
+   "verificacao": "codigo",
+   "estado": "confirmado",
+   "real": "O manifesto não declara HostApduService; só leitura/gravação NDEF.",
+   "testes": [],
+   "alternativas": [
+    "Quil.nfc"
+   ],
+   "constantes": [],
+   "docs": [
+    "Emulação de cartão NFC (HCE)"
+   ],
+   "ajustavel": "Não: limite do produto sem tela de ajuste; vale o parâmetro da chamada quando existir.",
+   "lacuna": "HCE: não implementado; NFC real BLOQUEADO (sem aparelho).",
+   "impacto": "baixo",
+   "reavaliado": "4.13.0 (65)"
+  },
+  {
+   "id": "L25",
+   "mestre": "H20",
+   "tema": "Bluetooth como periférico (servidor GATT)",
+   "afirmacao": "Não implementado.",
+   "origem": "produto",
+   "verificacao": "codigo",
+   "estado": "confirmado",
+   "real": "Nenhuma referência a BluetoothGattServer ou BluetoothLeAdvertiser no código (busca estática).",
+   "testes": [],
+   "alternativas": [
+    "Quil.bluetooth"
+   ],
+   "constantes": [],
+   "docs": [
+    "Bluetooth como periférico"
+   ],
+   "ajustavel": "Não: limite do produto sem tela de ajuste; vale o parâmetro da chamada quando existir.",
+   "lacuna": "Item H20 PENDENTE; BLE real BLOQUEADO.",
+   "impacto": "baixo",
+   "reavaliado": "4.13.0 (65)"
+  },
+  {
+   "id": "L26",
+   "mestre": "H21",
+   "tema": "OCR em outros idiomas sem arquivo treinado",
+   "afirmacao": "Só português e inglês incluídos.",
+   "origem": "licenca",
+   "verificacao": "codigo",
+   "estado": "confirmado",
+   "real": "OcrModule embute por+eng; outros idiomas pedem trainedData do app ou o tesseract no Linux do Quil.",
+   "testes": [],
+   "alternativas": [
+    "Quil.ocr"
+   ],
+   "constantes": [],
+   "docs": [
+    "OCR em outros idiomas sem arquivo treinado"
+   ],
+   "ajustavel": "Sim: o app traz o .traineddata.",
+   "lacuna": "",
+   "impacto": "medio",
+   "reavaliado": "4.13.0 (65)"
+  },
+  {
+   "id": "L27",
+   "mestre": "08",
+   "tema": "Modelos generativos grandes no celular",
+   "afirmacao": "Medir modelo a modelo.",
+   "origem": "hardware",
+   "verificacao": "teste",
+   "estado": "confirmado",
+   "real": "Quil.llm roda GGUF na CPU e, em 64 bits com Android 9+, na GPU Vulkan; o mesmo modelo pequeno (SmolLM2) foi rodado nas duas. Quil.llm.check e a tela Modelos de IA dizem antes se cabe; hardware.tier dá o tamanho recomendado.",
+   "testes": [
+    "LlmGpuTest#sameModelRunsOnCpuAndOnVulkan",
+    "IsolatedAiTest#languageModelRuns",
+    "LocalAiTest"
+   ],
+   "alternativas": [
+    "Quil.llm",
+    "Quil.hardware.tier"
+   ],
+   "constantes": [],
+   "docs": [
+    "Modelos generativos grandes no celular"
+   ],
+   "ajustavel": "Não se aplica: limite do Android, do hardware ou do provedor.",
+   "lacuna": "Só um modelo pequeno em x86_64; modelos grandes, ARM64 e GPU real não foram medidos. O perfil de desempenho por app limita threads, GPU e contexto (4.13.0).",
+   "impacto": "alto",
+   "reavaliado": "4.13.0 (65)"
+  },
+  {
+   "id": "L28",
+   "mestre": "14",
+   "tema": "Código agendado rodando continuamente",
+   "afirmacao": "Só execuções curtas (60 s).",
+   "origem": "android",
+   "verificacao": "teste",
+   "estado": "confirmado",
+   "real": "ScriptJobs.TIMEOUT_MS = 60 s (JS isolado); Python/Node agendados têm 3 min (L04).",
+   "testes": [
+    "ScheduledNativeTest#pythonAndNodeRunScheduledWithTheAppClosed"
+   ],
+   "alternativas": [
+    "Quil.background"
+   ],
+   "constantes": [
+    {
+     "arquivo": "app/src/main/java/com/santiovox/quilproduction/runtime/ScriptJobs.kt",
+     "nome": "TIMEOUT_MS",
+     "valor": 60000
+    }
+   ],
+   "docs": [
+    "só execuções curtas (60 s)"
+   ],
+   "ajustavel": "Não: limite do produto sem tela de ajuste; vale o parâmetro da chamada quando existir.",
+   "lacuna": "",
+   "impacto": "medio",
+   "reavaliado": "4.13.0 (65)"
+  },
+  {
+   "id": "L29",
+   "mestre": "H24",
+   "tema": "zst, lz4, RAR com senha e criar RAR pelo Quil.archive",
+   "afirmacao": "Quil.archive não lê zst nem lz4, não abre RAR com senha e não cria RAR.",
+   "origem": "tecnica",
+   "verificacao": "teste",
+   "estado": "divergente-corrigido",
+   "real": "Desde a 4.13.0 lê zip, 7z, rar (4 e 5), tar, gz, bz2, xz, cab, lha, iso e cpio (libarchive num processo isolado para os que o Java não lê) e cria zip, 7z, tar e tar.gz. O guia dizia que lia zst, lz4 e zip dividido em .z01, o que nunca existiu, e noutro lugar que só tratava zip, tar e gz: os dois textos foram corrigidos.",
+   "testes": [
+    "ArchivesForeignTest"
+   ],
+   "alternativas": [
+    "Quil.archive"
+   ],
+   "constantes": [],
+   "docs": [
+    "zst, lz4, RAR com senha e criar RAR pelo `Quil.archive`"
+   ],
+   "ajustavel": "Não: limite do produto sem tela de ajuste; vale o parâmetro da chamada quando existir.",
+   "lacuna": "RAR grande (vários GB) não medido.",
+   "impacto": "medio",
+   "reavaliado": "4.13.0 (65)"
+  },
+  {
+   "id": "L30",
+   "mestre": "H24",
+   "tema": "DuckDB nativo",
+   "afirmacao": "Não.",
+   "origem": "tecnica",
+   "verificacao": "documental",
+   "estado": "confirmado",
+   "real": "Não há DuckDB nativo; duckdb-wasm roda na página.",
+   "testes": [],
+   "alternativas": [],
+   "constantes": [],
+   "docs": [
+    "DuckDB nativo"
+   ],
+   "ajustavel": "Não: limite do produto sem tela de ajuste; vale o parâmetro da chamada quando existir.",
+   "lacuna": "",
+   "impacto": "baixo",
+   "reavaliado": "4.13.0 (65)"
+  },
+  {
+   "id": "L31",
+   "mestre": "H06",
+   "tema": "SharedArrayBuffer e WASM com threads em qualquer aparelho",
+   "afirmacao": "Só com `threads` no manifesto e um WebView que aceite isolar a origem.",
+   "origem": "android",
+   "verificacao": "teste",
+   "estado": "confirmado",
+   "real": "WebThreads.kt pede ao WebView a lista de origens isoladas (androidx.webkit 1.18) só para o app que declara threads. Medido em 22/12/2026 no WebView 159: crossOriginIsolated verdadeiro, SharedArrayBuffer e WASM com memória compartilhada, 4 workers em paralelo (451 ms de relógio para 1.423 ms de trabalho); o app sem threads continua sem isolamento. No WebView 145 a lista não existe; COOP/COEP sozinhos não bastam (Chrome 157).",
+   "testes": [
+    "WebThreadsTest"
+   ],
+   "alternativas": [],
+   "constantes": [],
+   "docs": [
+    "`SharedArrayBuffer`, WASM com threads em qualquer aparelho"
+   ],
+   "ajustavel": "Não se aplica: limite do Android, do hardware ou do provedor.",
+   "lacuna": "Depende da versão do WebView do aparelho: abaixo da que traz a lista, o app precisa do caminho sem threads.",
+   "impacto": "alto",
+   "reavaliado": "4.13.0 (65)"
+  },
+  {
+   "id": "L32",
+   "mestre": "17",
+   "tema": "Arquivo HTML / pacote",
+   "afirmacao": "64 MB / 1 GB (e 512 MB por arquivo, 20 mil arquivos, proteção contra caminhos indevidos).",
+   "origem": "produto",
+   "verificacao": "teste",
+   "estado": "confirmado",
+   "real": "ImportStager: HTML 64 MiB, pacote 1 GiB; BundleExtractor: 20 000 entradas e 512 MiB por arquivo; zip-slip recusado.",
+   "testes": [
+    "BundleExtractorTest#zipSlipIsRefused",
+    "BundleExtractorTest#tooManyEntriesIsRefused",
+    "DataFormatsTest#limitsStopBombs"
+   ],
+   "alternativas": [],
+   "constantes": [
+    {
+     "arquivo": "app/src/main/java/com/santiovox/quilproduction/importer/ImportStager.kt",
+     "nome": "MAX_HTML_BYTES",
+     "valor": 67108864
+    },
+    {
+     "arquivo": "app/src/main/java/com/santiovox/quilproduction/importer/ImportStager.kt",
+     "nome": "MAX_BUNDLE_BYTES",
+     "valor": 1073741824
+    },
+    {
+     "arquivo": "app/src/main/java/com/santiovox/quilproduction/importer/BundleExtractor.kt",
+     "nome": "maxEntries",
+     "valor": 20000
+    },
+    {
+     "arquivo": "app/src/main/java/com/santiovox/quilproduction/importer/BundleExtractor.kt",
+     "nome": "maxFileBytes",
+     "valor": 536870912
+    }
+   ],
+   "docs": [
+    "64 MB / 1 GB"
+   ],
+   "ajustavel": "Não: limite do produto sem tela de ajuste; vale o parâmetro da chamada quando existir.",
+   "lacuna": "Acima de 64 MB de HTML e de 1 GB de pacote não foi importado arquivo real (só os limites do extrator, com valores reduzidos).",
+   "impacto": "baixo",
+   "reavaliado": "4.13.0 (65)"
+  },
+  {
+   "id": "L33",
+   "mestre": "H04",
+   "tema": "Canais abertos",
+   "afirmacao": "64 por app.",
+   "origem": "produto",
+   "verificacao": "teste",
+   "estado": "confirmado",
+   "real": "StreamHub(max = 64) por app; o que não cabe é fechado.",
+   "testes": [
+    "V3FoundationTest#streamLimitClosesWhatDoesNotFit"
+   ],
+   "alternativas": [],
+   "constantes": [
+    {
+     "arquivo": "app/src/main/java/com/santiovox/quilproduction/runtime/StreamHub.kt",
+     "regex": "class StreamHub\\(.*?max: Int = (\\d+)",
+     "valores": [
+      64
+     ]
+    }
+   ],
+   "docs": [
+    "64 por app"
+   ],
+   "ajustavel": "Não: limite do produto sem tela de ajuste; vale o parâmetro da chamada quando existir.",
+   "lacuna": "",
+   "impacto": "baixo",
+   "reavaliado": "4.13.0 (65)"
+  },
+  {
+   "id": "L34",
+   "mestre": "H17",
+   "tema": "Quil.http.fetch",
+   "afirmacao": "Resposta 16 MB, corpo ~700 KB, 4 simultâneas.",
+   "origem": "produto",
+   "verificacao": "teste",
+   "estado": "confirmado",
+   "real": "NativeHttp: MAX_RESPONSE_BYTES 16 MiB, MAX_REQUEST_BYTES 700 KiB, MAX_CONCURRENT 4.",
+   "testes": [
+    "NetworkTest#responseLargerThanLimitIsRejected"
+   ],
+   "alternativas": [
+    "Quil.http"
+   ],
+   "constantes": [
+    {
+     "arquivo": "app/src/main/java/com/santiovox/quilproduction/runtime/NativeHttp.kt",
+     "nome": "MAX_RESPONSE_BYTES",
+     "valor": 16777216
+    },
+    {
+     "arquivo": "app/src/main/java/com/santiovox/quilproduction/runtime/NativeHttp.kt",
+     "nome": "MAX_REQUEST_BYTES",
+     "valor": 716800
+    },
+    {
+     "arquivo": "app/src/main/java/com/santiovox/quilproduction/runtime/NativeHttp.kt",
+     "nome": "MAX_CONCURRENT",
+     "valor": 4
+    }
+   ],
+   "docs": [
+    "resposta 16 MB, corpo ~700 KB, 4 simultâneas"
+   ],
+   "ajustavel": "Não: limite do produto sem tela de ajuste; vale o parâmetro da chamada quando existir.",
+   "lacuna": "O corpo de 700 KB e as 4 simultâneas só têm a constante; a resposta de 16 MB tem teste.",
+   "impacto": "medio",
+   "reavaliado": "4.13.0 (65)"
+  },
+  {
+   "id": "L35",
+   "mestre": "H17",
+   "tema": "Quil.http.stream",
+   "afirmacao": "256 MB por fluxo, 4 simultâneos.",
+   "origem": "produto",
+   "verificacao": "codigo",
+   "estado": "confirmado",
+   "real": "TransferModule: MAX_STREAM_BYTES 256 MiB, MAX_STREAMS_PER_APP 4.",
+   "testes": [],
+   "alternativas": [
+    "Quil.stream"
+   ],
+   "constantes": [
+    {
+     "arquivo": "app/src/main/java/com/santiovox/quilproduction/runtime/TransferModule.kt",
+     "nome": "MAX_STREAM_BYTES",
+     "valor": 268435456
+    },
+    {
+     "arquivo": "app/src/main/java/com/santiovox/quilproduction/runtime/TransferModule.kt",
+     "nome": "MAX_STREAMS_PER_APP",
+     "valor": 4
+    }
+   ],
+   "docs": [
+    "256 MB por fluxo, 4 simultâneos"
+   ],
+   "ajustavel": "Não: limite do produto sem tela de ajuste; vale o parâmetro da chamada quando existir.",
+   "lacuna": "Sem teste no limite nem acima.",
+   "impacto": "medio",
+   "reavaliado": "4.13.0 (65)"
+  },
+  {
+   "id": "L36",
+   "mestre": "H17",
+   "tema": "Downloads",
+   "afirmacao": "16 GB, 4 simultâneos.",
+   "origem": "produto",
+   "verificacao": "codigo",
+   "estado": "confirmado",
+   "real": "TransferModule: MAX_DOWNLOAD_BYTES 16 GiB, MAX_DOWNLOADS_PER_APP 4; DownloadFetch exige margem de 64 MiB livres.",
+   "testes": [],
+   "alternativas": [
+    "Quil.download"
+   ],
+   "constantes": [
+    {
+     "arquivo": "app/src/main/java/com/santiovox/quilproduction/runtime/TransferModule.kt",
+     "nome": "MAX_DOWNLOAD_BYTES",
+     "valor": 17179869184
+    },
+    {
+     "arquivo": "app/src/main/java/com/santiovox/quilproduction/runtime/TransferModule.kt",
+     "nome": "MAX_DOWNLOADS_PER_APP",
+     "valor": 4
+    },
+    {
+     "arquivo": "app/src/main/java/com/santiovox/quilproduction/runtime/DownloadFetch.kt",
+     "nome": "FREE_SPACE_MARGIN",
+     "valor": 67108864
+    }
+   ],
+   "docs": [
+    "16 GB, 4 simultâneos"
+   ],
+   "ajustavel": "Não: limite do produto sem tela de ajuste; vale o parâmetro da chamada quando existir.",
+   "lacuna": "Sem teste no limite nem acima (16 GB não cabe no emulador).",
+   "impacto": "baixo",
+   "reavaliado": "4.13.0 (65)"
+  },
+  {
+   "id": "L37",
+   "mestre": "H17",
+   "tema": "Conexões novas",
+   "afirmacao": "60 a cada 10 s.",
+   "origem": "produto",
+   "verificacao": "teste",
+   "estado": "confirmado",
+   "real": "NetModule: RateLimiter(60, 10 000 ms) por app.",
+   "testes": [
+    "NetworkTest#rateLimiterAllowsBurstThenBlocksThenRecovers"
+   ],
+   "alternativas": [
+    "Quil.net"
+   ],
+   "constantes": [
+    {
+     "arquivo": "app/src/main/java/com/santiovox/quilproduction/runtime/NetModule.kt",
+     "regex": "RateLimiter\\((\\d+), (\\d[\\d_]*)\\)",
+     "valores": [
+      60,
+      10000
+     ]
+    }
+   ],
+   "docs": [
+    "60 a cada 10 s"
+   ],
+   "ajustavel": "Não: limite do produto sem tela de ajuste; vale o parâmetro da chamada quando existir.",
+   "lacuna": "",
+   "impacto": "medio",
+   "reavaliado": "4.13.0 (65)"
+  },
+  {
+   "id": "L38",
+   "mestre": "H24",
+   "tema": "Quil.fs privado",
+   "afirmacao": "16 GB.",
+   "origem": "produto",
+   "verificacao": "codigo",
+   "estado": "confirmado",
+   "real": "FsModule: PRIVATE_QUOTA 16 GiB, MIN_FREE 128 MiB, MAX_LIST 5000.",
+   "testes": [],
+   "alternativas": [
+    "Quil.fs"
+   ],
+   "constantes": [
+    {
+     "arquivo": "app/src/main/java/com/santiovox/quilproduction/runtime/FsModule.kt",
+     "nome": "PRIVATE_QUOTA",
+     "valor": 17179869184
+    },
+    {
+     "arquivo": "app/src/main/java/com/santiovox/quilproduction/runtime/FsModule.kt",
+     "nome": "MIN_FREE",
+     "valor": 134217728
+    },
+    {
+     "arquivo": "app/src/main/java/com/santiovox/quilproduction/runtime/FsModule.kt",
+     "nome": "MAX_LIST",
+     "valor": 5000
+    }
+   ],
+   "docs": [
+    "Quil.fs` privado"
+   ],
+   "ajustavel": "Não: limite do produto sem tela de ajuste; vale o parâmetro da chamada quando existir.",
+   "lacuna": "Cota nunca atingida em teste; a quota real depende do espaço livre (MIN_FREE).",
+   "impacto": "baixo",
+   "reavaliado": "4.13.0 (65)"
+  },
+  {
+   "id": "L39",
+   "mestre": "09",
+   "tema": "Servidor",
+   "afirmacao": "Corpo 16 MB, 96 conexões, 48 WebSockets, mensagem WS 1 MB.",
+   "origem": "produto",
+   "verificacao": "teste",
+   "estado": "divergente-corrigido",
+   "real": "MiniServer: 96 conexões, 48 WebSockets, mensagem WS 1 MiB. O corpo é 2 MiB por padrão e vai até 16 MiB com maxBody (ServerModule.coerceIn(1024, 16 MiB)): o guia dizia só 16 MB.",
+   "testes": [
+    "MiniServerTest#oversizedBodyAndHeadersAreRefused",
+    "MiniServerTest#webSocketMessagesAboveTheLimitAreRefused",
+    "MiniServerTest#perIpRateLimitAnswers429"
+   ],
+   "alternativas": [
+    "Quil.server"
+   ],
+   "constantes": [
+    {
+     "arquivo": "app/src/main/java/com/santiovox/quilproduction/runtime/MiniServer.kt",
+     "nome": "maxConnections",
+     "valor": 96
+    },
+    {
+     "arquivo": "app/src/main/java/com/santiovox/quilproduction/runtime/MiniServer.kt",
+     "nome": "maxWebSockets",
+     "valor": 48
+    },
+    {
+     "arquivo": "app/src/main/java/com/santiovox/quilproduction/runtime/MiniServer.kt",
+     "nome": "maxWsMessage",
+     "valor": 1048576
+    },
+    {
+     "arquivo": "app/src/main/java/com/santiovox/quilproduction/runtime/ServerModule.kt",
+     "regex": "optInt\\(\"maxBody\", (\\d+) \\* 1024 \\* 1024\\)\\.coerceIn\\(1024, (\\d+) \\* 1024 \\* 1024\\)",
+     "valores": [
+      2,
+      16
+     ]
+    }
+   ],
+   "docs": [
+    "corpo 2 MB por padrão (até 16 MB com `maxBody`)"
+   ],
+   "ajustavel": "Sim: maxBody (1 KB a 16 MB) em Quil.server.start.",
+   "lacuna": "Teste com 96 conexões e 48 WebSockets simultâneos reais não existe (só limites com valores reduzidos).",
+   "impacto": "medio",
+   "reavaliado": "4.13.0 (65)"
+  },
+  {
+   "id": "L40",
+   "mestre": "H04",
+   "tema": "Shell isolado",
+   "afirmacao": "Saída 4 MB, 4 processos, até 10 min (exec).",
+   "origem": "produto",
+   "verificacao": "codigo",
+   "estado": "confirmado",
+   "real": "ShellSandbox.MAX_OUTPUT 4 MiB; ShellModule: 4 por app, comando até 100 000 caracteres, stdin até 1 MiB, exec de 0,5 s a 10 min (padrão 20 s).",
+   "testes": [],
+   "alternativas": [
+    "Quil.shell"
+   ],
+   "constantes": [
+    {
+     "arquivo": "app/src/main/java/com/santiovox/quilproduction/runtime/ShellSandbox.kt",
+     "nome": "MAX_OUTPUT",
+     "valor": 4194304
+    },
+    {
+     "arquivo": "app/src/main/java/com/santiovox/quilproduction/runtime/ShellModule.kt",
+     "nome": "MAX_PER_APP",
+     "valor": 4
+    },
+    {
+     "arquivo": "app/src/main/java/com/santiovox/quilproduction/runtime/ShellModule.kt",
+     "nome": "MAX_COMMAND_CHARS",
+     "valor": 100000
+    },
+    {
+     "arquivo": "app/src/main/java/com/santiovox/quilproduction/runtime/ShellModule.kt",
+     "nome": "MAX_STDIN_BYTES",
+     "valor": 1048576
+    },
+    {
+     "arquivo": "app/src/main/java/com/santiovox/quilproduction/runtime/ShellModule.kt",
+     "regex": "optLong\\(\"timeout\", (\\d[\\d_]*)\\)\\.coerceIn\\(500, (\\d[\\d_]*)\\)",
+     "valores": [
+      20000,
+      600000
+     ]
+    }
+   ],
+   "docs": [
+    "saída 4 MB, 4 processos, comando até 100 mil caracteres, stdin 1 MB, até 10 min"
+   ],
+   "ajustavel": "Sim: timeout da chamada.",
+   "lacuna": "Sem teste no limite (o comando de 100 000 caracteres e o stdin de 1 MiB passaram a constar no guia nesta rodada).",
+   "impacto": "medio",
+   "reavaliado": "4.13.0 (65)"
+  },
+  {
+   "id": "L41",
+   "mestre": "07",
+   "tema": "Termux (cada saída ~51 mil caracteres, stdin 180 mil, argumentos 60 mil)",
+   "afirmacao": "Limites do app Termux externo (RUN_COMMAND).",
+   "origem": "tecnica",
+   "verificacao": "codigo",
+   "estado": "historico",
+   "real": "O Quil não chama mais o app Termux (V5 §06). Os 180 000 caracteres de stdin, 60 000 de argumentos e 256 argumentos ficam no protocolo de compatibilidade; o corte de ~51 mil caracteres era do RUN_COMMAND externo (medido na V4, não reproduzível). O Linux interno tem saída de 16 MiB por fluxo, stdin 32 MiB, 12 programas e 8 serviços por app, run de 1 s a 6 h (padrão 60 s) e serviços até 24 h.",
+   "testes": [
+    "TermuxProtocolTest#limitsProtectTheBinderTransaction",
+    "LanguagesTest#limitsStreamingFilesAndTheRunFolder"
+   ],
+   "alternativas": [
+    "Quil.termux",
+    "Quil.linux"
+   ],
+   "constantes": [
+    {
+     "arquivo": "app/src/main/java/com/santiovox/quilproduction/runtime/TermuxProtocol.kt",
+     "nome": "MAX_STDIN_CHARS",
+     "valor": 180000
+    },
+    {
+     "arquivo": "app/src/main/java/com/santiovox/quilproduction/runtime/TermuxProtocol.kt",
+     "nome": "MAX_ARGS_CHARS",
+     "valor": 60000
+    },
+    {
+     "arquivo": "app/src/main/java/com/santiovox/quilproduction/runtime/TermuxProtocol.kt",
+     "nome": "MAX_ARGS",
+     "valor": 256
+    },
+    {
+     "arquivo": "app/src/main/java/com/santiovox/quilproduction/runtime/TermuxInternal.kt",
+     "nome": "MAX_OUTPUT",
+     "valor": 16777216
+    },
+    {
+     "arquivo": "app/src/main/java/com/santiovox/quilproduction/runtime/TermuxInternal.kt",
+     "nome": "MAX_STDIN",
+     "valor": 33554432
+    },
+    {
+     "arquivo": "app/src/main/java/com/santiovox/quilproduction/runtime/TermuxInternal.kt",
+     "nome": "MAX_RUNNING_PER_APP",
+     "valor": 12
+    },
+    {
+     "arquivo": "app/src/main/java/com/santiovox/quilproduction/runtime/TermuxInternal.kt",
+     "nome": "MAX_SERVICES_PER_APP",
+     "valor": 8
+    }
+   ],
+   "docs": [
+    "saída 16 MB por fluxo (stdout e stderr), entrada 32 MB, 12 programas e 8 serviços por app"
+   ],
+   "ajustavel": "Sim: timeout da chamada (run até 6 h; serviços até 24 h).",
+   "lacuna": "Corte de ~51 mil caracteres do app externo: histórico, sem como reproduzir porque o Quil não o usa mais.",
+   "impacto": "baixo",
+   "reavaliado": "4.13.0 (65)"
+  },
+  {
+   "id": "L42",
+   "mestre": "H11",
+   "tema": "Segredos",
+   "afirmacao": "500 itens de 64 KB.",
+   "origem": "produto",
+   "verificacao": "codigo",
+   "estado": "confirmado",
+   "real": "SecretVault: MAX_ITEMS 500, MAX_VALUE_CHARS 65 536 (caracteres, não bytes).",
+   "testes": [
+    "V3ReliabilityTest#hostBoundSecretCannotBeReadAndOnlyGoesToItsHost"
+   ],
+   "alternativas": [
+    "Quil.secrets"
+   ],
+   "constantes": [
+    {
+     "arquivo": "app/src/main/java/com/santiovox/quilproduction/runtime/SecretVault.kt",
+     "nome": "MAX_ITEMS",
+     "valor": 500
+    },
+    {
+     "arquivo": "app/src/main/java/com/santiovox/quilproduction/runtime/SecretVault.kt",
+     "nome": "MAX_VALUE_CHARS",
+     "valor": 65536
+    }
+   ],
+   "docs": [
+    "500 itens de 64 mil caracteres"
+   ],
+   "ajustavel": "Não: limite do produto sem tela de ajuste; vale o parâmetro da chamada quando existir.",
+   "lacuna": "O limite é em caracteres (o guia dizia KB); sem teste no limite.",
+   "impacto": "baixo",
+   "reavaliado": "4.13.0 (65)"
+  },
+  {
+   "id": "L43",
+   "mestre": "H06",
+   "tema": "WASM isolado",
+   "afirmacao": "Módulo 64 MB, resultado 24 MB, saída 4 MB, até 10 min.",
+   "origem": "produto",
+   "verificacao": "codigo",
+   "estado": "divergente-corrigido",
+   "real": "IsolateRunner: módulo 64 MiB, resultado 24 MiB, tempo de 0,1 s a 10 min. WasmModule (WASI): 256 arquivos e 128 MiB de entrada. A 'saída 4 MB' do guia não existe no código (o 4 MiB de OUTPUT_LIMIT é da VM Linux, L05): removida do guia.",
+   "testes": [
+    "IsolatedSlotsTest"
+   ],
+   "alternativas": [
+    "Quil.wasm"
+   ],
+   "constantes": [
+    {
+     "arquivo": "app/src/main/java/com/santiovox/quilproduction/runtime/IsolateRunner.kt",
+     "nome": "MAX_WASM_BYTES",
+     "valor": 67108864
+    },
+    {
+     "arquivo": "app/src/main/java/com/santiovox/quilproduction/runtime/IsolateRunner.kt",
+     "nome": "MAX_RESULT_BYTES",
+     "valor": 25165824
+    },
+    {
+     "arquivo": "app/src/main/java/com/santiovox/quilproduction/runtime/WasmModule.kt",
+     "nome": "MAX_FILES",
+     "valor": 256
+    },
+    {
+     "arquivo": "app/src/main/java/com/santiovox/quilproduction/runtime/WasmModule.kt",
+     "nome": "MAX_INPUT_BYTES",
+     "valor": 134217728
+    }
+   ],
+   "docs": [
+    "WASM isolado | módulo 64 MB, resultado 24 MB, até 10 min"
+   ],
+   "ajustavel": "Sim: timeout e memoryMb (8 a 512 MB) da chamada.",
+   "lacuna": "Entrada de 128 MiB e 256 arquivos do WASI não constam no guia. Sem teste no limite.",
+   "impacto": "medio",
+   "reavaliado": "4.13.0 (65)"
+  },
+  {
+   "id": "L44",
+   "mestre": "08",
+   "tema": "Modelos ONNX",
+   "afirmacao": "512 MB por modelo, 2 por app, entradas 256 MB.",
+   "origem": "produto",
+   "verificacao": "codigo",
+   "estado": "confirmado",
+   "real": "OnnxProtocol.MAX_MODEL_BYTES 512 MiB; ModelsModule: 2 sessões por app, entrada 256 MiB, saída inline 8 MiB.",
+   "testes": [
+    "IsolatedAiTest#onnxModelsRun"
+   ],
+   "alternativas": [
+    "Quil.models"
+   ],
+   "constantes": [
+    {
+     "arquivo": "app/src/main/java/com/santiovox/quilproduction/runtime/OnnxSandbox.kt",
+     "nome": "MAX_MODEL_BYTES",
+     "valor": 536870912
+    },
+    {
+     "arquivo": "app/src/main/java/com/santiovox/quilproduction/runtime/ModelsModule.kt",
+     "nome": "MAX_SESSIONS",
+     "valor": 2
+    },
+    {
+     "arquivo": "app/src/main/java/com/santiovox/quilproduction/runtime/ModelsModule.kt",
+     "nome": "MAX_INPUT",
+     "valor": 268435456
+    },
+    {
+     "arquivo": "app/src/main/java/com/santiovox/quilproduction/runtime/ModelsModule.kt",
+     "nome": "MAX_INLINE_OUTPUT",
+     "valor": 8388608
+    }
+   ],
+   "docs": [
+    "512 MB por modelo, 2 por app, entradas 256 MB"
+   ],
+   "ajustavel": "Não: limite do produto sem tela de ajuste; vale o parâmetro da chamada quando existir.",
+   "lacuna": "Sem teste com modelo acima de 512 MB.",
+   "impacto": "medio",
+   "reavaliado": "4.13.0 (65)"
+  },
+  {
+   "id": "L45",
+   "mestre": "14",
+   "tema": "Script agendado",
+   "afirmacao": "128 KB de código, 60 s, 5 endereços de 512 KB.",
+   "origem": "produto",
+   "verificacao": "codigo",
+   "estado": "confirmado",
+   "real": "ScriptJobs: MAX_CODE_CHARS 128 K, MAX_INPUT_CHARS 128 K, MAX_FETCH 5, corpo 512 KiB, 60 s.",
+   "testes": [],
+   "alternativas": [
+    "Quil.scheduler"
+   ],
+   "constantes": [
+    {
+     "arquivo": "app/src/main/java/com/santiovox/quilproduction/runtime/ScriptJobs.kt",
+     "nome": "MAX_CODE_CHARS",
+     "valor": 131072
+    },
+    {
+     "arquivo": "app/src/main/java/com/santiovox/quilproduction/runtime/ScriptJobs.kt",
+     "nome": "MAX_FETCH",
+     "valor": 5
+    },
+    {
+     "arquivo": "app/src/main/java/com/santiovox/quilproduction/runtime/ScriptJobs.kt",
+     "nome": "MAX_FETCH_BODY",
+     "valor": 524288
+    },
+    {
+     "arquivo": "app/src/main/java/com/santiovox/quilproduction/runtime/ScriptJobs.kt",
+     "nome": "TIMEOUT_MS",
+     "valor": 60000
+    }
+   ],
+   "docs": [
+    "128 KB de código, 60 s, 5 endereços de 512 KB"
+   ],
+   "ajustavel": "Não: limite do produto sem tela de ajuste; vale o parâmetro da chamada quando existir.",
+   "lacuna": "Sem teste no limite.",
+   "impacto": "medio",
+   "reavaliado": "4.13.0 (65)"
+  },
+  {
+   "id": "L46",
+   "mestre": "H21",
+   "tema": "Gravação de tela",
+   "afirmacao": "Até 1 h por gravação.",
+   "origem": "produto",
+   "verificacao": "codigo",
+   "estado": "confirmado",
+   "real": "ScreenRecordModule: maxSeconds padrão 300, entre 1 e 3600.",
+   "testes": [],
+   "alternativas": [
+    "Quil.screen.record"
+   ],
+   "constantes": [
+    {
+     "arquivo": "app/src/main/java/com/santiovox/quilproduction/runtime/ScreenRecordModule.kt",
+     "regex": "optLong\\(\"maxSeconds\", (\\d+)\\)\\.coerceIn\\(1, (\\d+)\\)",
+     "valores": [
+      300,
+      3600
+     ]
+    }
+   ],
+   "docs": [
+    "até 1 h por gravação"
+   ],
+   "ajustavel": "Sim: maxSeconds da chamada.",
+   "lacuna": "Gravação real não exercitada nesta rodada.",
+   "impacto": "baixo",
+   "reavaliado": "4.13.0 (65)"
+  },
+  {
+   "id": "L47",
+   "mestre": "14",
+   "tema": "Agendamentos",
+   "afirmacao": "50 por app, repetição ≥ 15 min.",
+   "origem": "produto",
+   "verificacao": "codigo",
+   "estado": "confirmado",
+   "real": "Scheduler: MAX_PER_APP 50, MIN_REPEAT_MS 15 min. Os horários usam AlarmManager; os acontecimentos (when), JobScheduler.",
+   "testes": [
+    "ScheduledNativeTest#pythonAndNodeRunScheduledWithTheAppClosed"
+   ],
+   "alternativas": [
+    "Quil.scheduler"
+   ],
+   "constantes": [
+    {
+     "arquivo": "app/src/main/java/com/santiovox/quilproduction/runtime/Scheduler.kt",
+     "nome": "MAX_PER_APP",
+     "valor": 50
+    },
+    {
+     "arquivo": "app/src/main/java/com/santiovox/quilproduction/runtime/Scheduler.kt",
+     "regex": "MIN_REPEAT_MS = (\\d+) \\* (\\d[\\d_]*)L",
+     "valores": [
+      15,
+      60000
+     ]
+    }
+   ],
+   "docs": [
+    "50 por app, repetição ≥ 15 min"
+   ],
+   "ajustavel": "Não: limite do produto sem tela de ajuste; vale o parâmetro da chamada quando existir.",
+   "lacuna": "O limite de 50 não foi atingido em teste.",
+   "impacto": "medio",
+   "reavaliado": "4.13.0 (65)"
+  },
+  {
+   "id": "L48",
+   "mestre": "F02",
+   "tema": "IPC",
+   "afirmacao": "256 KB por mensagem.",
+   "origem": "produto",
+   "verificacao": "codigo",
+   "estado": "confirmado",
+   "real": "IpcModule: MAX_MESSAGE_CHARS 256 K caracteres (não bytes).",
+   "testes": [],
+   "alternativas": [
+    "Quil.ipc"
+   ],
+   "constantes": [
+    {
+     "arquivo": "app/src/main/java/com/santiovox/quilproduction/runtime/IpcModule.kt",
+     "nome": "MAX_MESSAGE_CHARS",
+     "valor": 262144
+    }
+   ],
+   "docs": [
+    "256 mil caracteres por mensagem"
+   ],
+   "ajustavel": "Não: limite do produto sem tela de ajuste; vale o parâmetro da chamada quando existir.",
+   "lacuna": "Sem teste no limite (o guia dizia KB; o limite é em caracteres).",
+   "impacto": "baixo",
+   "reavaliado": "4.13.0 (65)"
+  },
+  {
+   "id": "L49",
+   "mestre": "H11",
+   "tema": "Cripto por chamada",
+   "afirmacao": "700 KB.",
+   "origem": "produto",
+   "verificacao": "codigo",
+   "estado": "confirmado",
+   "real": "CryptoModule.MAX_DATA 700 KiB por chamada.",
+   "testes": [],
+   "alternativas": [
+    "Quil.crypto"
+   ],
+   "constantes": [
+    {
+     "arquivo": "app/src/main/java/com/santiovox/quilproduction/runtime/CryptoModule.kt",
+     "nome": "MAX_DATA",
+     "valor": 716800
+    }
+   ],
+   "docs": [
+    "Cripto por chamada | 700 KB"
+   ],
+   "ajustavel": "Não: limite do produto sem tela de ajuste; vale o parâmetro da chamada quando existir.",
+   "lacuna": "Sem teste no limite; dados maiores devem ser divididos em partes (não há API em streaming).",
+   "impacto": "baixo",
+   "reavaliado": "4.13.0 (65)"
+  },
+  {
+   "id": "L50",
+   "mestre": "14",
+   "tema": "Condição: segundo plano pode ser encerrado",
+   "afirmacao": "Memória, economia de bateria e fechar nos recentes encerram o app.",
+   "origem": "android",
+   "verificacao": "teste",
+   "estado": "confirmado",
+   "real": "keepAlive e afterClose só estendem a vida do processo; sem afterClose, fechar encerra o app.",
+   "testes": [
+    "IndependenceTest#withoutAfterCloseClosingStillEndsTheApp",
+    "IndependenceTest#theMachineKeepsServingAfterTheAppIsClosedUntilStopped"
+   ],
+   "alternativas": [
+    "Quil.background"
+   ],
+   "constantes": [],
+   "docs": [
+    "Segundo plano pode ser encerrado"
+   ],
+   "ajustavel": "Não se aplica: limite do Android, do hardware ou do provedor.",
+   "lacuna": "Encerramento por falta de memória e por economia de bateria do fabricante não foi simulado.",
+   "impacto": "alto",
+   "reavaliado": "4.13.0 (65)"
+  },
+  {
+   "id": "L51",
+   "mestre": "14",
+   "tema": "Condição: horário exato de agendamentos depende do usuário",
+   "afirmacao": "Repetição mínima de 15 min; exato só com o acesso \"Alarmes e lembretes exatos\".",
+   "origem": "android",
+   "verificacao": "teste",
+   "estado": "confirmado",
+   "real": "Scheduler usa AlarmManager: setExactAndAllowWhileIdle com o acesso especial; sem ele, alarme inexato (medido ~2 min depois). Medido em Doze simulado: 18 ms de atraso e a internet abre por alguns segundos. A parada forçada apaga os alarmes; Scheduler.heal os rearma quando o Quil abre.",
+   "testes": [
+    "ScheduledNativeTest#theAlarmRingsInDeepSleepWithTheInternetOpenForAMoment",
+    "ScheduledNativeTest#alarmsErasedByAndroidComeBackAtTheNextStart",
+    "ScheduledNativeTest#pythonAndNodeRunScheduledWithTheAppClosed"
+   ],
+   "alternativas": [
+    "Quil.scheduler"
+   ],
+   "constantes": [],
+   "docs": [
+    "Agendamentos só têm horário exato se o usuário ligar"
+   ],
+   "ajustavel": "Não se aplica: limite do Android, do hardware ou do provedor.",
+   "lacuna": "Economia de bateria própria de fabricantes não medida (sem aparelho físico).",
+   "impacto": "alto",
+   "reavaliado": "4.13.0 (65)"
+  },
+  {
+   "id": "L52",
+   "mestre": "06",
+   "tema": "Condição: janela flutuante não abre seletores, câmera, diálogos, NFC nem impressão",
+   "afirmacao": "Regra do Android para janelas sobrepostas.",
+   "origem": "android",
+   "verificacao": "codigo",
+   "estado": "confirmado",
+   "real": "FloatingHost responde que não há seletor, câmera, diálogo, NFC nem impressão. As janelas web de Quil.overlay (4.12.0) seguem a mesma regra e só existem no WebView.",
+   "testes": [],
+   "alternativas": [],
+   "constantes": [],
+   "docs": [
+    "Janela flutuante não abre seletores"
+   ],
+   "ajustavel": "Não se aplica: limite do Android, do hardware ou do provedor.",
+   "lacuna": "Sem teste que chame cada uma dessas funções na janela flutuante.",
+   "impacto": "medio",
+   "reavaliado": "4.13.0 (65)"
+  },
+  {
+   "id": "L53",
+   "mestre": "01",
+   "tema": "Condição: hardware e sensores variam por aparelho",
+   "afirmacao": "O perfil mostra o que o aparelho entrega.",
+   "origem": "hardware",
+   "verificacao": "teste",
+   "estado": "confirmado",
+   "real": "hardware.profile e compute.accelerators reportam o que existe. Desde a 4.13.0 a ficha do aparelho executa cada prova e separa funciona, não existe, falhou e não executado.",
+   "testes": [
+    "AcceleratedComputeTest#openclAndAcceleratorsAreReportedHonestly",
+    "DeviceCheckTest#theSheetIsMadeOfTestsThatRan"
+   ],
+   "alternativas": [
+    "Quil.hardware",
+    "Quil.compute"
+   ],
+   "constantes": [],
+   "docs": [
+    "Hardware e sensores variam por aparelho"
+   ],
+   "ajustavel": "Não se aplica: limite do Android, do hardware ou do provedor.",
+   "lacuna": "Medida em emuladores (API 26 x86 e API 37 x86_64); nenhum aparelho físico.",
+   "impacto": "medio",
+   "reavaliado": "4.13.0 (65)"
+  }
+ ]
+}

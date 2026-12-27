@@ -1,0 +1,12 @@
+{
+  "id": "com.quil.referencia.site-historico",
+  "name": "Site histórico",
+  "version": "1.0.0",
+  "minQuil": "4.4.0",
+  "display": "immersive",
+  "description": "Site antigo virou app: nomes acentuados, SPA por hash, mapa de links antigos, ZIP com acentos conferido e tudo offline.",
+  "permissions": [
+    "storage.files"
+  ],
+  "entry": "index.html"
+}

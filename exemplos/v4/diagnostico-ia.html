@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Diagnóstico IA e computação</title>
+<script type="quil+json">
+{
+  "id": "com.quil.diagnostico-ia",
+  "name": "Diagnóstico IA",
+  "version": "4.0.0",
+  "minQuil": "4.0.0",
+  "description": "Testa o perfil do aparelho, a GPU, a multiplicação de matrizes e um modelo de linguagem GGUF no aparelho.",
+  "permissions": ["storage.files"]
+}
+</script>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 14px; background: #10131b; color: #e6e8ef; font: 15px/1.45 system-ui, sans-serif; }
+  button { font: inherit; min-height: 48px; padding: 0 16px; border-radius: 12px; border: 1px solid #3a4052; background: #1a1e29; color: inherit; margin: 0 8px 8px 0; }
+  .row { display: flex; gap: 8px; padding: 6px 0; border-bottom: 1px solid #222838; }
+  .ok { color: #6fdc8c; } .bad { color: #ff7b7b; }
+  .n { flex: 1; } .d { color: #9aa3c0; font-size: 12px; word-break: break-all; flex: 2; }
+  #resposta { white-space: pre-wrap; background: #1a1e29; border-radius: 10px; padding: 10px; min-height: 48px; }
+</style>
+</head>
+<body>
+<h1 style="font-size:20px">Diagnóstico IA e computação</h1>
+<p class="d">O modelo é um arquivo .gguf na pasta deste app (botão "Escolher modelo" ou download pelo app).</p>
+<button id="hw">Aparelho e GPU</button><button id="ia">Modelo de linguagem</button><button id="pick">Escolher modelo</button>
+<div id="resposta" aria-live="polite"></div>
+<div id="out"></div>
+<script>
+'use strict';
+var out = document.getElementById('out');
+function line(name, ok, detail) {
+  var r = document.createElement('div'); r.className = 'row';
+  var s = document.createElement('span'); s.className = ok ? 'ok' : 'bad'; s.textContent = ok ? '✔' : '✘';
+  var n = document.createElement('span'); n.className = 'n'; n.textContent = name;
+  var d = document.createElement('span'); d.className = 'd'; d.textContent = detail || '';
+  r.append(s, n, d); out.appendChild(r);
+}
+function must(c, m) { if (!c) throw new Error(typeof m === 'string' ? m : JSON.stringify(m).slice(0, 900)); }
+var tests = {}, groups = { hw: [], ia: [] };
+if (!window.Quil) document.getElementById('resposta').textContent = 'Abra este arquivo no Quil.';
+function add(group, name, fn) { tests[name] = fn; groups[group].push(name); }
+var model = null;
+
+add('hw', 'perfil do aparelho', async function () {
+  var p = await Quil.hardware.profile(); must(p.format === 'quil-device-profile/1' && p.cpu.cores > 0 && p.memory.totalBytes > 0, p);
+  return p.soc.model + ' · ' + p.cpu.cores + ' núcleos (' + p.cpu.performanceCores + ' rápidos) · ' + p.cpu.features.join(' ') + ' · vulkan ' + p.vulkan.apiVersion + ' · temperatura ' + p.thermal.status;
+});
+add('hw', 'GPU isolada', async function () {
+  var g = await Quil.compute.gpu.info(); must(g.isolated && g.renderer, g); return g.renderer + ' · ' + g.version + ' · ' + g.maxInvocations + ' invocações';
+});
+add('hw', 'compute shader do app', async function () {
+  var data = new Uint32Array(100000); for (var i = 0; i < data.length; i++) data[i] = i;
+  var r = await Quil.compute.gpu.run({
+    shader: '#version 310 es\nlayout(local_size_x=64) in;\nlayout(std430,binding=0) buffer B{uint v[];};\nvoid main(){uint i=gl_GlobalInvocationID.x; if(i<uint(v.length())) v[i]=v[i]*3u+7u;}',
+    dispatch: [Math.ceil(data.length / 64), 1, 1], buffers: [{ binding: 0, data: data, read: true }]
+  });
+  var o = new Uint32Array(r.outputs[0].buffer, r.outputs[0].byteOffset, data.length);
+  for (var j = 0; j < data.length; j += 911) must(o[j] === j * 3 + 7, 'valor errado em ' + j + ': ' + o[j]);
+  must(o[data.length - 1] === (data.length - 1) * 3 + 7, 'ultimo'); return 'compute ' + r.computeMs.toFixed(1) + ' ms em ' + r.renderer;
+});
+add('hw', 'shader com erro e GPU continua', async function () {
+  var code = ''; try { await Quil.compute.gpu.run({ shader: '#version 310 es\nvoid main(){ x = 1; }', dispatch: [1], buffers: [{ binding: 0, size: 4 }] }); } catch (e) { code = e.code + ': ' + e.message.slice(0, 80); }
+  must(/^gpu_error/.test(code), code); var again = await Quil.compute.gpu.info(); must(again.renderer, again); return code;
+});
+add('hw', 'matmul: cpu x gpu', async function () {
+  var b = await Quil.compute.benchmark({ size: 384 }); must(b.results.length === 2 && b.results.every(function (r) { return r.correct || r.error; }), b);
+  return b.results.map(function (r) { return r.backend + ' ' + (r.error || r.ms + ' ms' + (r.computeMs ? ' (gpu ' + r.computeMs.toFixed(0) + ' ms)' : '')); }).join(' · ') + ' → melhor: ' + b.best;
+});
+
+add('ia', 'modelos disponiveis', async function () {
+  var i = await Quil.llm.info(); must(i.supported && i.models.length, i); return i.engine + ' · ' + i.recommendedThreads + ' threads · ' + i.models.map(function (m) { return m.path; }).join(', ');
+});
+add('ia', 'carregar modelo isolado', async function () {
+  var i = await Quil.llm.info(); model = await Quil.llm.load(i.models[0].path, { contextSize: 1024 });
+  must(model.info.backend === 'cpu' && model.info.embeddingSize > 0, model.info);
+  return model.info.description + ' · ' + model.info.threads + ' threads · carregado em ' + model.info.loadMs + ' ms · ' + model.info.cpu.slice(0, 120);
+});
+add('ia', 'tokenizar', async function () { var t = await model.tokenize('Olá, mundo!'); must(t.length >= 3, t); return t.join(' '); });
+add('ia', 'conversa em fluxo', async function () {
+  var box = document.getElementById('resposta'); box.textContent = ''; var pieces = 0;
+  var r = await model.chat([{ role: 'user', content: 'What is the capital of France? Answer in one short sentence.' }], { maxTokens: 48, temperature: 0, onToken: function (t) { pieces++; box.textContent += t; } });
+  must(/paris/i.test(r.text) && pieces > 1 && r.tokens > 1, r); return r.tokens + ' tokens · ' + r.tokensPerSecond + ' tokens/s · primeiro em ' + r.firstTokenMs + ' ms · "' + r.text.trim().slice(0, 100) + '"';
+});
+add('ia', 'cancelar geracao', async function () {
+  var ac = new AbortController(); var n = 0;
+  var r = await model.generate({ prompt: 'Count: 1, 2, 3,', maxTokens: 400, temperature: 0, signal: ac.signal, onToken: function () { if (++n === 8) ac.abort(); } });
+  must(r.finishReason === 'cancelled' && r.tokens < 100, r); return 'cancelado após ' + r.tokens + ' tokens';
+});
+add('ia', 'texto de parada', async function () {
+  var r = await model.generate({ prompt: 'Numbers: one, two, three, four, five,', maxTokens: 40, temperature: 0, stop: [','] });
+  must(r.text.indexOf(',') < 0, r); return JSON.stringify(r.text) + ' · ' + r.finishReason;
+});
+add('ia', 'fechar e carregar para embeddings', async function () {
+  await model.close(); model = null; var i = await Quil.llm.info();
+  var e = await Quil.llm.load(i.models[0].path, { embeddings: true, contextSize: 512 });
+  var a = await e.embed('The cat sits on the mat'), b = await e.embed('A cat is sitting on a rug'), c = await e.embed('Interest rates rose in the quarter');
+  function dot(x, y) { var s = 0; for (var k = 0; k < x.length; k++) s += x[k] * y[k]; return s; }
+  await e.close(); must(a.length > 100 && Math.abs(dot(a, a) - 1) < 1e-3, a.length); return a.length + ' dimensões · semelhantes ' + dot(a, b).toFixed(3) + ' · diferentes ' + dot(a, c).toFixed(3);
+});
+
+window.run = async function (name) {
+  if (groups[name]) { var all = []; for (var i = 0; i < groups[name].length; i++) all.push(await window.run(groups[name][i])); return all; }
+  var t = performance.now(), result;
+  try { result = { name: name, ok: true, detail: String(await tests[name]()) }; }
+  catch (e) { result = { name: name, ok: false, detail: (e.code ? e.code + ': ' : '') + e.message }; }
+  result.ms = Math.round(performance.now() - t); line(name, result.ok, result.detail + ' · ' + result.ms + ' ms'); return result;
+};
+document.getElementById('hw').onclick = function () { window.run('hw'); };
+document.getElementById('ia').onclick = function () { window.run('ia'); };
+document.getElementById('pick').onclick = async function () {
+  try {
+    var f = (await Quil.files.pick({}))[0]; if (!f) return;
+    var file = await Quil.files.read(f); await Quil.fs.writeFile(f.name, file); line('modelo importado', true, f.name);
+  } catch (e) { line('importar modelo', false, e.message); }
+};
+</script>
+</body>
+</html>

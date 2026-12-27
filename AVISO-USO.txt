@@ -1,0 +1,6 @@
+AVISO DE USO — QUIL PRODUCTION
+
+Os trechos próprios do Quil Production são disponibilizados para uso e teste.
+Fora das permissões previstas nos Termos do GitHub e na lei, a redistribuição ou reutilização desses trechos para replicar o projeto exige autorização do titular.
+
+Este aviso se aplica apenas aos trechos pertencentes ao titular. Componentes de terceiros permanecem sujeitos às suas próprias licenças e aos direitos concedidos por elas. Isso inclui direitos aplicáveis a modificações desses componentes.

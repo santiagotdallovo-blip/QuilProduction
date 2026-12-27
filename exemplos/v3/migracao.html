@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Migração</title>
+<script type="quil+json">
+{ "id": "com.quil.migracao", "name": "Migração", "version": "1.0.0", "description": "Confere que dados sobrevivem à atualização do Quil.", "permissions": [] }
+</script>
+<style>:root { color-scheme: dark; } body { margin: 0; padding: 16px; background: #10131b; color: #e6e8ef; font: 18px/1.7 system-ui, sans-serif; }</style>
+</head>
+<body>
+<h1>Migração</h1>
+<div id="out">verificando…</div>
+<script>
+(async function () {
+  var out = document.getElementById('out');
+  if (!window.Quil) { out.textContent = 'Abra no Quil.'; return; }
+  try {
+    var info = await Quil.app.info();
+    var ls = localStorage.getItem('marca');
+    var arquivo = (await Quil.fs.stat('marca.txt')).exists ? await Quil.fs.readText('marca.txt') : null;
+    var db = await Quil.sql.open('marca');
+    await db.exec('CREATE TABLE IF NOT EXISTS m(v TEXT)');
+    var linha = await db.get('SELECT v FROM m');
+    var primeira = !ls && !arquivo && !linha;
+    if (primeira) {
+      localStorage.setItem('marca', 'criada no SDK ' + info.sdk);
+      await Quil.fs.writeText('marca.txt', 'criada no SDK ' + info.sdk);
+      await db.exec('INSERT INTO m VALUES (?)', ['criada no SDK ' + info.sdk]);
+      linha = await db.get('SELECT v FROM m'); ls = localStorage.getItem('marca'); arquivo = await Quil.fs.readText('marca.txt');
+    }
+    await db.close();
+    out.innerHTML = '';
+    [['SDK atual', info.sdk], ['Estado', primeira ? 'dados criados agora' : 'dados encontrados'], ['localStorage', ls], ['arquivo', arquivo], ['banco', linha && linha.v]]
+      .forEach(function (p) { var d = document.createElement('div'); d.textContent = p[0] + ': ' + p[1]; out.appendChild(d); });
+  } catch (e) { out.textContent = 'ERRO ' + (e.code || '') + ' ' + e.message; }
+})();
+</script>
+</body>
+</html>

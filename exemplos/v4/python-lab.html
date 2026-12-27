@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quil Python Lab</title>
+<script type="quil+json">
+{
+  "id": "com.quil.python-lab",
+  "name": "Quil Python Lab",
+  "version": "1.0.0",
+  "minQuil": "4.3.0",
+  "description": "Escreva e rode Python no processador do aparelho, num processo isolado; arquivos e internet pelo módulo quil.",
+  "permissions": ["network.internet"]
+}
+</script>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 14px; background: #10131b; color: #e6e8ef; font: 16px/1.45 system-ui, sans-serif; }
+  h1 { font-size: 20px; margin: 0 0 6px; }
+  .d { color: #9aa3c0; font-size: 13px; }
+  textarea { width: 100%; min-height: 220px; font: 14px/1.4 ui-monospace, monospace; background: #0b0d13; color: #e6e8ef;
+             border: 1px solid #3a4052; border-radius: 10px; padding: 10px; }
+  button, select { font: inherit; min-height: 48px; padding: 0 14px; border-radius: 12px; border: 1px solid #3a4052;
+                   background: #1a1e29; color: inherit; margin: 6px 6px 0 0; }
+  pre { white-space: pre-wrap; word-break: break-word; background: #0b0d13; border-radius: 10px; padding: 10px; min-height: 48px; }
+  .err { color: #ff9a9a; }
+</style>
+</head>
+<body>
+<h1>Quil Python Lab</h1>
+<p class="d" id="motor">verificando o Python…</p>
+<select id="exemplo" aria-label="Exemplo">
+  <option value="calculo">Cálculo e SQLite</option>
+  <option value="arquivos">Arquivos do app</option>
+  <option value="internet">Internet (pede permissão)</option>
+  <option value="entrada">Entrada interativa</option>
+</select>
+<textarea id="codigo" spellcheck="false" aria-label="Código Python"></textarea>
+<button id="rodar">Rodar</button><button id="parar" disabled>Parar</button><button id="enviar" disabled>Enviar linha</button>
+<pre id="saida" aria-live="polite"></pre>
+<script>
+'use strict';
+var EXEMPLOS = {
+  calculo: 'import sqlite3, statistics, time\ninicio = time.perf_counter()\nsoma = sum(i * i for i in range(2_000_000))\n' +
+    'db = sqlite3.connect(":memory:")\ndb.execute("create table v(x real)")\ndb.executemany("insert into v values (?)", [(i ** 0.5,) for i in range(50_000)])\n' +
+    'media = db.execute("select avg(x) from v").fetchone()[0]\nprint(f"soma dos quadrados: {soma}")\nprint(f"média no SQLite: {media:.4f}")\n' +
+    'print(f"desvio: {statistics.pstdev(range(1000)):.2f}")\nprint(f"tempo: {(time.perf_counter() - inicio) * 1000:.0f} ms")',
+  arquivos: 'import quil, json, datetime\nquil.append_text("diario.txt", f"{datetime.datetime.now():%H:%M:%S} rodou\\n")\n' +
+    'quil.write_text("dados/resumo.json", json.dumps({"linhas": len(quil.read_text("diario.txt").splitlines())}))\n' +
+    'for e in quil.listdir(""):\n    print(("pasta " if e["isDir"] else "arquivo ") + e["name"], e["size"])\nprint(quil.read_text("dados/resumo.json"))',
+  internet: 'import quil\ntry:\n    r = quil.fetch("https://www.python.org/")\n    print(r.status, len(r.content), "bytes")\n' +
+    'except quil.QuilError as e:\n    print("o Quil recusou:", e.code)',
+  entrada: 'import sys\nprint("Digite linhas e toque em Enviar linha; uma linha vazia encerra.", flush=True)\n' +
+    'for linha in sys.stdin:\n    if not linha.strip():\n        break\n    print("eco:", linha.strip()[::-1], flush=True)\nprint("fim")'
+};
+var $ = function (id) { return document.getElementById(id); };
+var proc = null;
+function mostrar(texto, erro) { var s = document.createElement('span'); if (erro) s.className = 'err'; s.textContent = texto; $('saida').appendChild(s); }
+function estado(rodando) { $('rodar').disabled = rodando; $('parar').disabled = !rodando; $('enviar').disabled = !rodando; }
+$('exemplo').onchange = function () { $('codigo').value = EXEMPLOS[$('exemplo').value]; };
+$('codigo').value = EXEMPLOS.calculo;
+
+(async function () {
+  if (!window.Quil) { $('motor').textContent = 'Abra este arquivo no Quil.'; $('rodar').disabled = true; return; }
+  try {
+    var e = await Quil.python.engines();
+    $('motor').textContent = e.available ? 'Python ' + e.version + ' nativo (' + e.abi + '), isolado do resto do aparelho.' : 'Sem Python nativo: ' + e.reason;
+    if (!e.available) $('rodar').disabled = true;
+  } catch (err) { $('motor').textContent = 'Erro: ' + err.message; }
+})();
+
+$('rodar').onclick = async function () {
+  $('saida').textContent = '';
+  estado(true);
+  try {
+    proc = await Quil.python.spawn($('codigo').value, { engine: 'native', timeout: 600000 });
+    proc.on('stdout', function (t) { mostrar(t); });
+    proc.on('stderr', function (t) { mostrar(t, true); });
+    var fim = await proc.done;
+    mostrar('\n[código de saída ' + fim.exitCode + (fim.timedOut ? ', tempo esgotado' : '') + (fim.killed ? ', parado' : '') + ']\n', fim.exitCode !== 0);
+  } catch (err) {
+    mostrar((err.code ? err.code + ': ' : '') + err.message + '\n', true);
+  } finally { proc = null; estado(false); }
+};
+$('parar').onclick = function () { if (proc) proc.kill().catch(function () {}); };
+$('enviar').onclick = async function () {
+  if (!proc) return;
+  var linha = prompt('Linha para o programa') ;
+  if (linha === null) return;
+  try { await proc.write(linha + '\n'); } catch (err) { mostrar(err.message + '\n', true); }
+};
+</script>
+</body>
+</html>

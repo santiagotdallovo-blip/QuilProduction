@@ -1,0 +1,481 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Classificador de imagens</title>
+<script type="quil+json">
+{
+  "id": "com.quil.referencia.classificador-imagens",
+  "name": "Classificador de imagens",
+  "version": "1.0.0",
+  "minQuil": "4.10.0",
+  "display": "immersive",
+  "description": "Classifica imagens com um modelo ONNX, compara CPU, XNNPACK, NNAPI e auto e mostra onde cada parte rodou (delegação).",
+  "permissions": [
+    "storage.files",
+    "accelerator"
+  ]
+}
+</script>
+<!-- Notas desta versão para a central Feedback e Erros (e para a próxima IA que mexer no app). -->
+<script type="application/quil-dev+json">
+{
+  "appVersion": "1.0.0",
+  "changes": [
+    "primeira versão da app de referência V5"
+  ],
+  "pending": [],
+  "limitations": [
+    "LiteRT / TensorFlow Lite: Não existe função para LiteRT/TFLite no SDK 4.11.0 (só Quil.models com ONNX Runtime); arquivos .tflite são recusados pelo app.",
+    "Diagnóstico por nó: model.report() só mede no NNAPI (processo sem isolamento); em CPU/XNNPACK devolve measured:false."
+  ],
+  "testsDone": [
+    "validador da skill (scripts/validate.mjs): 0 erros e 0 avisos"
+  ],
+  "testsNotDone": [
+    "aparelho Android físico",
+    "emulador Android",
+    "modelo ONNX real (nenhum é embutido)",
+    "NNAPI em NPU real",
+    "permissão accelerator concedida"
+  ],
+  "fixedIssues": []
+}
+</script>
+<!-- Limitações conhecidas (o Quil mostra em Detalhes do app). -->
+<script type="application/quil-limitations+json">
+{
+  "schemaVersion": 1,
+  "items": [
+    {
+      "id": "litert.ausente",
+      "feature": "LiteRT / TensorFlow Lite",
+      "summary": "Não existe função para LiteRT/TFLite no SDK 4.11.0 (só Quil.models com ONNX Runtime); arquivos .tflite são recusados pelo app.",
+      "impact": "high",
+      "evidence": "API do Quil 4.11.0 (scripts/api.json)",
+      "kind": "sdk_gap",
+      "confidence": "reported"
+    },
+    {
+      "id": "report.isolado",
+      "feature": "Diagnóstico por nó",
+      "summary": "model.report() só mede no NNAPI (processo sem isolamento); em CPU/XNNPACK devolve measured:false.",
+      "impact": "low",
+      "evidence": "API do Quil 4.11.0 (scripts/api.json)",
+      "kind": "runtime",
+      "confidence": "reported"
+    }
+  ]
+}
+</script>
+<style>
+  :root { color-scheme: dark; --fundo: #10131b; --cartao: #171b26; --borda: #343b4f; --texto: #e6e8ef; --suave: #a3abc6; --foco: #7aa2ff;
+    --ok: #4cc38a; --falha: #ff6b6b; --recusa: #f0b84a; --info: #7aa2ff; }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  /* Tela cheia sem esconder nada: as áreas seguras entram UMA vez, aqui na raiz. */
+  body { margin: 0; min-height: 100vh; min-height: 100dvh; background: var(--fundo); color: var(--texto); font: 1rem/1.5 system-ui, sans-serif;
+    padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); }
+  main { max-width: 46rem; margin: 0 auto; }
+  h1 { font-size: 1.45rem; margin: 0; }
+  h2 { font-size: 1.1rem; margin: 0 0 8px; }
+  h3 { font-size: 1rem; margin: 12px 0 6px; }
+  .topo { display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; margin-bottom: 8px; }
+  .intro { color: var(--suave); margin: 4px 0 12px; }
+  .card { background: var(--cartao); border: 1px solid var(--borda); border-radius: 16px; padding: 14px; margin: 12px 0; }
+  .linha { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 8px 0; }
+  :focus-visible { outline: 3px solid var(--foco); outline-offset: 2px; }
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
+  button, input, select, textarea { font: inherit; min-height: 48px; border-radius: 12px; border: 1px solid var(--borda); background: #1f2433; color: inherit; padding: 0 14px; }
+  textarea { padding: 10px 14px; width: 100%; min-height: 96px; resize: vertical; }
+  input, select { max-width: 100%; }
+  input[type="checkbox"], input[type="radio"] { min-height: 24px; width: 24px; height: 24px; }
+  label.opcao { display: inline-flex; align-items: center; gap: 8px; min-height: 48px; }
+  button { cursor: pointer; min-width: 48px; }
+  button.principal { background: #2b4fb3; border-color: #3f66d6; }
+  button.perigo { border-color: var(--falha); }
+  button:disabled { opacity: .55; cursor: default; }
+  button[aria-busy="true"]::after { content: " …"; }
+  .estado { margin: 8px 0; padding: 8px 12px; border-radius: 10px; border-left: 4px solid var(--borda); color: var(--suave); white-space: pre-wrap; overflow-wrap: anywhere; }
+  .estado:empty { display: none; }
+  .estado[data-tipo="carregando"] { border-color: var(--info); color: var(--texto); }
+  .estado[data-tipo="ok"] { border-color: var(--ok); color: var(--texto); }
+  .estado[data-tipo="vazio"] { border-color: var(--borda); }
+  .estado[data-tipo="recusa"] { border-color: var(--recusa); color: var(--texto); }
+  .estado[data-tipo="falha"] { border-color: var(--falha); color: var(--texto); }
+  .estado[data-tipo="info"] { border-color: var(--info); }
+  .aviso { background: #3a2c12; border: 1px solid var(--recusa); border-radius: 12px; padding: 10px 12px; }
+  ul.itens { list-style: none; padding: 0; margin: 8px 0; }
+  ul.itens li { padding: 8px 10px; border-bottom: 1px solid var(--borda); overflow-wrap: anywhere; }
+  ul.itens li.vazio { color: var(--suave); font-style: italic; }
+  ul.itens li button { margin: 4px 4px 0 0; }
+  pre { background: #0b0e14; border: 1px solid var(--borda); border-radius: 10px; padding: 10px; overflow: auto; max-height: 18rem; white-space: pre-wrap; overflow-wrap: anywhere; font: .85rem/1.4 ui-monospace, monospace; }
+  pre:empty { display: none; }
+  .neg { border-color: var(--recusa); }
+  .lacunas li { color: var(--suave); }
+  code { font: .9em ui-monospace, monospace; }
+  canvas { max-width: 100%; border-radius: 10px; background: #0b0e14; }
+  .medidor { height: 12px; background: #0b0e14; border-radius: 6px; overflow: hidden; border: 1px solid var(--borda); }
+  .medidor > span { display: block; height: 100%; background: var(--info); width: 0; }
+</style>
+</head>
+<body>
+<main>
+<header class="topo"><h1>Classificador de imagens</h1><button id="feedback" type="button">Enviar feedback</button></header>
+<p id="aviso-quil" class="aviso" role="alert" hidden></p>
+<p class="intro">Importe um classificador <code>.onnx</code> (ex.: MobileNet, entrada 1×3×224×224) e uma imagem, rode em cada acelerador e compare tempo e resultado. O diagnóstico mostra os aceleradores provados pelo Quil e em qual provedor cada nó rodou. LiteRT não existe no SDK.</p>
+<section class="card" aria-labelledby="m-t">
+  <h2 id="m-t">1. Modelo e rótulos</h2>
+  <div class="linha">
+    <button id="m-importar" class="principal" type="button">Importar modelo (.onnx ou .tflite)</button>
+    <button id="m-rotulos" type="button">Importar rótulos (.txt)</button>
+  </div>
+  <div class="linha"><label for="m-sel">Modelo</label><select id="m-sel"></select></div>
+  <p id="m-estado" class="estado" role="status"></p>
+</section>
+<section class="card" aria-labelledby="i-t">
+  <h2 id="i-t">2. Imagem</h2>
+  <div class="linha">
+    <button id="i-abrir" type="button">Abrir imagem do aparelho</button>
+    <button id="i-sintetica" type="button" data-livre>Usar imagem sintética</button>
+    <label class="opcao"><input id="i-imagenet" type="checkbox" checked> Normalização ImageNet</label>
+  </div>
+  <canvas id="tela" width="224" height="224" aria-label="Imagem que será classificada"></canvas>
+  <p id="i-estado" class="estado" role="status"></p>
+</section>
+<section class="card" aria-labelledby="c-t">
+  <h2 id="c-t">3. CPU vs acelerador</h2>
+  <div class="linha">
+    <label for="acel">Acelerador</label>
+    <select id="acel"><option value="cpu">CPU (isolado)</option><option value="xnnpack">XNNPACK (isolado)</option><option value="auto">Automático</option><option value="nnapi">NNAPI (sem isolamento)</option></select>
+    <button id="c-rodar" class="principal" type="button">Classificar</button>
+    <button id="c-comparar" type="button">Comparar todos (5 rodadas)</button>
+  </div>
+  <p id="c-estado" class="estado" role="status"></p>
+  <ul id="c-lista" class="itens"></ul>
+</section>
+<section class="card" aria-labelledby="d-t">
+  <h2 id="d-t">4. Diagnóstico de delegação</h2>
+  <div class="linha">
+    <button id="d-acel" type="button">Aceleradores provados</button>
+    <button id="d-report" type="button">Onde cada nó rodou</button>
+  </div>
+  <p id="d-estado" class="estado" role="status"></p>
+  <pre id="d-saida" tabindex="0"></pre>
+</section>
+<section class="card neg" aria-labelledby="neg-t">
+  <h2 id="neg-t">Caso negativo</h2>
+  <p>Carregar um modelo que não existe (<code>modelos/nao-existe.onnx</code>).</p>
+  <p><strong>Resultado esperado:</strong> recusa com <code>not_found</code> ou <code>model_error</code>; nenhuma sessão fica aberta.</p>
+  <button id="neg-rodar" type="button">Executar caso negativo</button>
+  <p id="neg-saida" class="estado" role="status"></p>
+</section>
+<section class="card lacunas" aria-labelledby="lac-t"><h2 id="lac-t">Limitações declaradas</h2><ul class="itens"><li><strong>LiteRT / TensorFlow Lite</strong> — Não existe função para LiteRT/TFLite no SDK 4.11.0 (só Quil.models com ONNX Runtime); arquivos .tflite são recusados pelo app.</li><li><strong>Diagnóstico por nó</strong> — model.report() só mede no NNAPI (processo sem isolamento); em CPU/XNNPACK devolve measured:false.</li></ul></section>
+</main>
+<script>
+// Base comum das apps de referência V5 (igual em todas): estados visíveis, erros com e.code e e.message,
+// aviso fora do Quil, botão de feedback, caso negativo executável e navegação por teclado/controle (setas).
+window.UI = (function () {
+  'use strict';
+  const $ = (id) => document.getElementById(id);
+  const temQuil = typeof window.Quil === 'object' && window.Quil !== null;
+
+  /** Mostra um estado visível: carregando | vazio | recusa | falha | ok | info. */
+  function status(id, tipo, texto) {
+    const el = $(id);
+    if (!el) return;
+    el.dataset.tipo = tipo;
+    el.textContent = texto;
+  }
+  /** Sempre "código: mensagem", para quem lê o erro saber o que aconteceu. */
+  function erroTexto(e) {
+    if (!e) return 'erro: desconhecido';
+    return (e.code || e.name || 'erro') + ': ' + (e.message || String(e));
+  }
+  const RECUSAS = ['permission_denied', 'android_permission_denied', 'android_special_permission_needed', 'not_allowed', 'auth_failed', 'trusted_mode_off'];
+  const ENTRADA = ['not_found', 'bad_args', 'bad_path', 'bad_type'];
+  function tipoDoErro(e) {
+    if (e && e.code === 'cancelled') return 'info';
+    // entrada que não existe ou não serve (arquivo, modelo, argumento): o usuário corrige; não é defeito do app
+    if (e && ENTRADA.includes(e.code)) return 'entrada';
+    return e && RECUSAS.includes(e.code) ? 'recusa' : 'falha';
+  }
+  /** Falha tratada: estado na tela + registro na central Feedback e Erros (menos cancelamento e recusa). */
+  function falha(id, e, onde) {
+    const tipo = tipoDoErro(e);
+    const dica = tipo === 'recusa' ? ' — permita em Detalhes do app, no Quil, e toque de novo.'
+      : tipo === 'info' ? ' — nada foi alterado.' : tipo === 'entrada' ? ' — confira o que foi informado; nada foi alterado.' : ' — toque de novo para tentar outra vez.';
+    status(id, tipo === 'entrada' ? 'recusa' : tipo, (tipo === 'recusa' ? 'Recusado: ' : tipo === 'info' ? 'Cancelado: ' : tipo === 'entrada' ? 'Não deu: ' : 'Falhou: ') + erroTexto(e) + dica);
+    if (temQuil && Quil.errors && tipo === 'falha') Quil.errors.report(e, { code: onde || 'app' }).catch(() => {});
+    return tipo;
+  }
+  /** Liga um botão a uma ação assíncrona; desativa enquanto roda (evita toque duplo). */
+  function liga(id, fn) {
+    const b = $(id);
+    if (!b) return;
+    b.addEventListener('click', async () => {
+      if (b.disabled) return;
+      b.disabled = true;
+      b.setAttribute('aria-busy', 'true');
+      try { await fn(); } catch (e) { console.error(e); } finally { b.disabled = false; b.removeAttribute('aria-busy'); }
+    });
+  }
+  /** Preenche uma lista; sem itens mostra o estado vazio. fmt(item, li) pode devolver texto ou montar o li. */
+  function lista(id, itens, vazio, fmt) {
+    const ul = $(id);
+    if (!ul) return;
+    ul.textContent = '';
+    if (!itens || !itens.length) {
+      const li = document.createElement('li');
+      li.className = 'vazio';
+      li.textContent = vazio;
+      ul.appendChild(li);
+      return;
+    }
+    for (const it of itens) {
+      const li = document.createElement('li');
+      const r = fmt ? fmt(it, li) : String(it);
+      if (typeof r === 'string') li.textContent = r;
+      ul.appendChild(li);
+    }
+  }
+  /** Botão auxiliar dentro de listas. */
+  function botao(texto, fn, classe) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = texto;
+    if (classe) b.className = classe;
+    b.addEventListener('click', async () => { b.disabled = true; try { await fn(); } finally { b.disabled = false; } });
+    return b;
+  }
+  /**
+   * Caso negativo: fn deve REJEITAR com um dos códigos esperados (ou devolver {passou, obtido}).
+   * O resultado obtido aparece ao lado do esperado.
+   */
+  function negativo(codigos, fn) {
+    liga('neg-rodar', async () => {
+      status('neg-saida', 'carregando', 'Executando o caso negativo…');
+      try {
+        const r = await fn();
+        if (r && typeof r.passou === 'boolean') status('neg-saida', r.passou ? 'ok' : 'falha', (r.passou ? 'CONFERE — ' : 'DIVERGENTE — ') + 'obtido: ' + r.obtido);
+        else status('neg-saida', 'falha', 'DIVERGENTE — a chamada deveria falhar, mas resolveu: ' + JSON.stringify(r));
+      } catch (e) {
+        const confere = !codigos.length || codigos.includes(e.code);
+        status('neg-saida', confere ? 'ok' : 'falha', (confere ? 'CONFERE — recusou como esperado. ' : 'DIVERGENTE — recusou com outro código. ') + 'Obtido: ' + erroTexto(e));
+      }
+    });
+  }
+  /** Lê o manifesto embutido (para comparar minQuil com a versão do Quil). */
+  function manifesto() {
+    try { return JSON.parse(document.querySelector('script[type="quil+json"]').textContent); } catch (e) { return {}; }
+  }
+  function versaoMenor(a, b) {
+    const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number);
+    for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) < (y[i] || 0); }
+    return false;
+  }
+  // Setas (teclado, controle remoto de TV e D-pad de controle) movem o foco entre os controles da página.
+  function focaveis() {
+    return [...document.querySelectorAll('button, input, select, textarea, a[href], [tabindex="0"]')]
+      .filter((el) => !el.disabled && !el.hidden && el.offsetParent !== null);
+  }
+  document.addEventListener('keydown', (ev) => {
+    if (!['ArrowDown', 'ArrowUp'].includes(ev.key)) return;
+    const alvo = document.activeElement;
+    if (alvo && (alvo.tagName === 'TEXTAREA' || alvo.tagName === 'SELECT' || (alvo.tagName === 'INPUT' && alvo.type !== 'checkbox' && alvo.type !== 'radio'))) return;
+    const lista2 = focaveis();
+    if (!lista2.length) return;
+    const i = lista2.indexOf(alvo);
+    const prox = ev.key === 'ArrowDown' ? lista2[Math.min(lista2.length - 1, i + 1)] : lista2[Math.max(0, i - 1)];
+    if (prox) { prox.focus(); ev.preventDefault(); }
+  });
+  function iniciar() {
+    const aviso = $('aviso-quil');
+    const fb = $('feedback');
+    if (!temQuil) {
+      // Fora do Quil (navegador comum): explica e desativa o que depende do Quil; os botões data-livre continuam.
+      aviso.hidden = false;
+      aviso.textContent = 'Este app foi feito para o Quil Production. Fora dele (navegador comum) as funções do Quil não existem: '
+        + 'importe o arquivo no Quil para usar. Os botões que dependem do Quil ficam desativados.';
+      document.querySelectorAll('button:not([data-livre])').forEach((b) => { b.disabled = true; });
+      if (fb) fb.hidden = true;
+      return false;
+    }
+    const m = manifesto();
+    if (m.minQuil && Quil.version && versaoMenor(Quil.version, m.minQuil)) {
+      aviso.hidden = false;
+      aviso.textContent = 'Este app pede o Quil ' + m.minQuil + ' ou mais novo; este é o ' + Quil.version + '. Atualize o Quil: algumas funções vão falhar.';
+    }
+    if (fb) {
+      if (!Quil.feedback) fb.hidden = true;
+      else fb.addEventListener('click', () => Quil.feedback.open({ screen: document.title }).catch((e) => { aviso.hidden = false; falha('aviso-quil', e, 'feedback'); }));
+    }
+    return true;
+  }
+  return { $, temQuil, status, erroTexto, falha, liga, lista, botao, negativo, iniciar };
+})();
+</script>
+<script>
+(function () {
+  'use strict';
+  const { $, status, falha, liga, lista, negativo } = UI;
+  const ctx = $('tela').getContext('2d');
+
+  // imagem sintética (fictícia): funciona até fora do Quil
+  function sintetica() {
+    const g = ctx.createLinearGradient(0, 0, 224, 224);
+    g.addColorStop(0, '#f4a62a'); g.addColorStop(1, '#2a6af4');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, 224, 224);
+    ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(112, 112, 50, 0, Math.PI * 2); ctx.fill();
+    status('i-estado', 'ok', 'Imagem sintética desenhada (gradiente com um círculo).');
+  }
+  liga('i-sintetica', async () => sintetica());
+  sintetica();
+  if (!UI.iniciar()) return;
+
+  let rotulos = [];
+  let sessao = null; // {model, caminho, acel}
+
+  async function listarModelos(selecionar) {
+    const ms = await Quil.models.list();
+    const sel = $('m-sel');
+    sel.textContent = '';
+    for (const m of ms) { const o = document.createElement('option'); o.value = m.path; o.textContent = m.path + ' (' + (m.size / 1048576).toFixed(1) + ' MB)'; sel.appendChild(o); }
+    if (selecionar) sel.value = selecionar;
+    status('m-estado', ms.length ? 'ok' : 'vazio', ms.length ? ms.length + ' modelo(s) ONNX na pasta do app.' : 'Nenhum modelo .onnx: importe um.');
+  }
+  liga('m-importar', async () => {
+    try {
+      const [arq] = await Quil.files.pick({ accept: ['application/octet-stream'] });
+      if (!arq) { status('m-estado', 'info', 'Nada escolhido.'); return; }
+      if (/\.tflite$/i.test(arq.name)) { await Quil.files.close(arq); status('m-estado', 'recusa', 'LiteRT/TFLite não existe no SDK do Quil 4.11.0: converta o modelo para ONNX (ex.: tf2onnx) e importe o .onnx.'); return; }
+      if (!/\.onnx$/i.test(arq.name)) { await Quil.files.close(arq); status('m-estado', 'falha', 'Escolha um arquivo .onnx.'); return; }
+      const nome = 'modelos/' + arq.name.replace(/[^\w.-]/g, '_');
+      await Quil.fs.writeFile(nome, await Quil.files.read(arq));
+      await listarModelos(nome);
+    } catch (e) { falha('m-estado', e, 'importar'); }
+  });
+  liga('m-rotulos', async () => {
+    try {
+      const [arq] = await Quil.files.pick({ accept: ['text/plain'] });
+      if (!arq) { status('m-estado', 'info', 'Nada escolhido.'); return; }
+      rotulos = (await Quil.files.readText(arq)).split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
+      await Quil.fs.writeJSON('rotulos.json', rotulos);
+      status('m-estado', 'ok', rotulos.length + ' rótulos carregados.');
+    } catch (e) { falha('m-estado', e, 'rotulos'); }
+  });
+  liga('i-abrir', async () => {
+    try {
+      const [arq] = await Quil.files.pick({ accept: ['image/*'] });
+      if (!arq) { status('i-estado', 'info', 'Nada escolhido.'); return; }
+      const bmp = await createImageBitmap(await Quil.files.read(arq));
+      ctx.drawImage(bmp, 0, 0, 224, 224);
+      status('i-estado', 'ok', arq.name + ' redimensionada para 224×224.');
+    } catch (e) { falha('i-estado', e, 'imagem'); }
+  });
+
+  // uma chamada por acelerador, com o valor escrito (o validador confere "nnapi" x permissão accelerator)
+  const CARREGAR = {
+    cpu: (p) => Quil.models.load(p, { accelerator: 'cpu', timeout: 60000 }),
+    xnnpack: (p) => Quil.models.load(p, { accelerator: 'xnnpack', timeout: 60000 }),
+    auto: (p) => Quil.models.load(p, { accelerator: 'auto', timeout: 60000 }),
+    nnapi: (p) => Quil.models.load(p, { accelerator: 'nnapi', timeout: 60000 }),
+  };
+  async function abrir(acel) {
+    const caminho = $('m-sel').value;
+    if (!caminho) throw Object.assign(new Error('nenhum modelo escolhido'), { code: 'not_found' });
+    if (sessao && sessao.caminho === caminho && sessao.acel === acel) return sessao.model;
+    if (sessao) { await sessao.model.close().catch(() => {}); sessao = null; }
+    const model = await CARREGAR[acel](caminho);
+    sessao = { model, caminho, acel };
+    return model;
+  }
+  // tensor a partir do canvas, no formato que o modelo pede (NCHW ou NHWC)
+  function tensor(model) {
+    const ent = model.inputs[0];
+    const s = ent.shape.map((d) => (d > 0 ? d : 1));
+    const nhwc = s.length === 4 && s[3] === 3;
+    const H = nhwc ? s[1] : s[2] || 224, W = nhwc ? s[2] : s[3] || 224;
+    const tmp = document.createElement('canvas'); tmp.width = W; tmp.height = H;
+    tmp.getContext('2d').drawImage($('tela'), 0, 0, W, H);
+    const px = tmp.getContext('2d').getImageData(0, 0, W, H).data;
+    const media = [0.485, 0.456, 0.406], desvio = [0.229, 0.224, 0.225];
+    const norm = $('i-imagenet').checked;
+    const out = new Float32Array(3 * H * W);
+    for (let i = 0; i < H * W; i++) {
+      for (let c = 0; c < 3; c++) {
+        let v = px[i * 4 + c] / 255;
+        if (norm) v = (v - media[c]) / desvio[c];
+        out[nhwc ? i * 3 + c : c * H * W + i] = v;
+      }
+    }
+    return { [ent.name]: { data: out, dims: nhwc ? [1, H, W, 3] : [1, 3, H, W], type: 'float32' } };
+  }
+  function top5(saida) {
+    const t = saida[Object.keys(saida)[0]];
+    const v = Array.from(t.data || []);
+    const max = Math.max(...v);
+    const exp = v.map((x) => Math.exp(x - max));
+    const soma = exp.reduce((a, b) => a + b, 0);
+    return { probs: exp.map((x) => x / soma), top: v.map((x, i) => i).sort((a, b) => v[b] - v[a]).slice(0, 5) };
+  }
+  async function classificar(acel) {
+    const model = await abrir(acel);
+    const saida = await model.run(tensor(model));
+    return { model, saida, tempo: Quil.models.timing(saida), ...top5(saida) };
+  }
+  liga('c-rodar', async () => {
+    const acel = $('acel').value;
+    status('c-estado', 'carregando', 'Classificando com ' + acel + '…');
+    try {
+      const r = await classificar(acel);
+      lista('c-lista', r.top, 'Sem resultado.', (i) => (rotulos[i] || 'classe ' + i) + ' — ' + (r.probs[i] * 100).toFixed(1) + '%');
+      const a = r.model.accelerator;
+      status('c-estado', 'ok', 'Pedido: ' + a.requested + ' · efetivo: ' + a.effective + (a.isolated ? ' (isolado)' : ' (SEM isolamento)') + (a.fallbacks.length ? ' · recuos: ' + a.fallbacks.map((f) => f.tried + ' (' + f.reason + ')').join('; ') : '') + ' · inferência ' + (r.tempo ? r.tempo.runMs.toFixed(1) + ' ms (total ' + r.tempo.ms.toFixed(1) + ' ms)' : '?'));
+    } catch (e) { falha('c-estado', e, 'classificar'); }
+  });
+  liga('c-comparar', async () => {
+    const res = [];
+    let referencia = null;
+    for (const acel of ['cpu', 'xnnpack', 'auto', 'nnapi']) {
+      status('c-estado', 'carregando', 'Medindo ' + acel + '…');
+      try {
+        const tempos = [];
+        let r;
+        for (let k = 0; k < 5; k++) { r = await classificar(acel); if (r.tempo) tempos.push(r.tempo.runMs); }
+        tempos.sort((a, b) => a - b);
+        if (acel === 'cpu') referencia = r.probs;
+        const dif = referencia ? Math.max(...r.probs.map((p, i) => Math.abs(p - referencia[i]))) : 0;
+        res.push(acel + ' → efetivo ' + r.model.accelerator.effective + ' · mediana ' + (tempos[2] || 0).toFixed(1) + ' ms · top-1 ' + (rotulos[r.top[0]] || 'classe ' + r.top[0]) + ' · diferença máx. p/ CPU ' + dif.toExponential(2));
+      } catch (e) { res.push(acel + ' → ' + UI.erroTexto(e)); }
+      lista('c-lista', res, 'Sem resultado.');
+    }
+    status('c-estado', 'ok', 'Comparação concluída. Diferença pequena (< 1e-3) = mesmo resultado que a CPU.');
+  });
+
+  liga('d-acel', async () => {
+    status('d-estado', 'carregando', 'Consultando os aceleradores provados…');
+    try {
+      const a = await Quil.compute.accelerators();
+      $('d-saida').textContent = a.summary + '\n\n' + a.devices.map((d) => d.name + ' [' + d.type + '] ' + d.status + (d.executed ? ' · executou' + (d.correct ? ' e conferiu' : ' com resultado ERRADO') : ' · não executou')).join('\n') + '\n\nNPU declarada: ' + a.npuDeclared + ' · NPU executou: ' + a.npuExecuted + '\nONNX Runtime: ' + (a.ort.available ? (a.ort.providers || []).join(', ') : a.ort.reason) + '\nQNN utilizável: ' + a.qnn.usableByQuil + ' (' + a.qnn.reason + ')';
+      status('d-estado', 'ok', 'Só se afirma NPU quando npuExecuted = true.');
+    } catch (e) { falha('d-estado', e, 'aceleradores'); }
+  });
+  liga('d-report', async () => {
+    if (!sessao) { status('d-estado', 'vazio', 'Classifique uma vez antes (o perfil precisa de uma execução).'); return; }
+    try {
+      const rep = await sessao.model.report();
+      $('d-saida').textContent = JSON.stringify(rep, null, 2);
+      status('d-estado', rep.measured ? 'ok' : 'info', rep.measured ? (rep.verdict || 'Perfil medido.') + ' Nós fora da CPU: ' + rep.nodesOutsideCpuProvider + ' de ' + rep.nodesTotal : 'Sem medição por nó: ' + (rep.reason || 'processo isolado') + ' (use NNAPI para medir).');
+    } catch (e) { falha('d-estado', e, 'report'); }
+  });
+
+  negativo(['not_found', 'model_error'], () => Quil.models.load('modelos/nao-existe.onnx', { accelerator: 'cpu' }));
+
+  Quil.fs.exists('rotulos.json').then((s) => (s ? Quil.fs.readJSON('rotulos.json') : [])).then((r) => { rotulos = r; }).catch(() => {});
+  listarModelos().catch((e) => falha('m-estado', e, 'modelos'));
+})();
+</script>
+</body>
+</html>

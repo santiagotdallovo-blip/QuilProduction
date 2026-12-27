@@ -1,0 +1,120 @@
+QUIL PRODUCTION V5 OMEGA  |  ORDEM DE EXECUÇÃO E ACEITE
+Escopo integrado V5 + V5.1     •     Referência 4.11.0 (62)     •     Android Studio
+
+PROJETO OU PASTA DE FONTES = usar o caminho informado no chat ou a raiz já aberta
+PASTA DOS APKs = usar a pasta indicada ou localizar os artefatos no projeto
+SAÍDA = nova subpasta de entrega, preservando originais e versões anteriores
+
+01  MISSÃO DO RESPONSÁVEL TÉCNICO
+
+Assuma a implementação de ponta a ponta. Você tem autorização para inspecionar, editar, integrar, compilar e testar o projeto no ambiente de desenvolvimento fornecido. Abra o projeto real no Android Studio agora. Entregue uma única versão de produção com o escopo acumulado da V5 e V5.1. Todos os 57 IDs e os cinco achados N1–N5 são obrigatórios. P0 e P1 orientam a ordem. Nenhuma prioridade autoriza cortar escopo.
+
+A primeira resposta deve acompanhar trabalho executado. Localize o código, confirme a revisão e inicie a correção ou integração verificável. Não termine a sessão ao concluir uma auditoria, um plano, uma correção, uma frente, um build intermediário ou uma rodada de testes. Não devolva a escolha da próxima tarefa ao proprietário. Avance automaticamente enquanto houver trabalho autorizado e executável. O plano já foi aprovado.
+
+O Quil Production é um único hospedeiro Android. Uma pessoa descreve uma ideia, uma IA consulta a .skill embutida e entrega um arquivo que o usuário importa com um toque. Dentro do Quil, cada programa tem identidade, versão, permissões, interface, dados e ciclo de vida próprios. Preserve HTML independente, ZIP, .quil, aplicativos antigos e o SDK window.Quil. O usuário pode criar programas, launchers, ferramentas, linguagens, engines, serviços e ambientes experimentais. Preserve liberdade de UI e de arquitetura sem gerar um APK por app. Toda capacidade deve alcançar quem desenvolve com IA e quem executa o app.
+
+O APK pode ser grande. Não imponha teto arbitrário, não remova ABIs, modelos essenciais, bibliotecas ou funções para reduzir o tamanho e não inclua enchimento. Embuta os motores e dependências redistribuíveis necessários aos fluxos essenciais offline. Recursos externos opcionais precisam de motivo técnico ou de licença, verificação de integridade, retomada, espaço previsto e estado visível. Não transfira a instalação dos motores centrais ao usuário. Meça o custo real de instalar, atualizar e executar em aparelhos modestos.
+
+02  ARRANQUE E CONDUÇÃO
+
+• Use o Android Studio, o Gradle Wrapper do projeto, SDK Manager, NDK, CMake, Device Manager, ADB e Profiler conforme aplicável. Confira settings.gradle(.kts), módulos, variante, JDK, AGP, versões, geradores da .skill, build nativo e configuração de execução. Descubra tarefas com gradlew.bat tasks --all no Windows ou ./gradlew tasks --all em Unix. Se a interface da IDE estiver inacessível, use as ferramentas do mesmo projeto pelo terminal, registre a limitação e continue. Não simule cliques ou dispositivos.
+• Confira o estado do Git, revisões e alterações locais. Preserve trabalho existente, chaves, bancos, instalação pessoal e diretórios de entrega. Trabalhe sobre os fontes mais completos e recentes confirmados. Não reverta para a referência se já houver avanços. Se houver apenas um ZIP de fontes, extraia uma cópia. Se faltar a árvore inteira, procure nos caminhos autorizados e peça só a localização indispensável. Não reconstrua uma falsa versão final editando o APK compilado.
+• Comprove a correspondência entre fontes e binário. Referência com.santiovox.quilproduction, versionCode 62, versionName 4.11.0, 412.252.378 bytes, SHA-256 4b2c38507f923cd4673f5c9044cae470272ee77f0e6f0427b2e12f6fcba63c35. O baseline tinha 445 funções, 339 métodos de ponte, 45 permissões internas, 96 namespaces e quatro ABIs. Use esses números para procurar regressões. A existência de nomes não prova comportamento.
+• Inicie a compilação de referência e os testes locais enquanto identifica os caminhos de implementação. Vá da tela ou script de um app ao serviço, motor, persistência e retorno. Corrija na fonte geradora. Se algo já satisfaz o aceite, guarde a prova, preserve e passe adiante. Compare o APK exportado com o instalado antes de diagnosticar divergência.
+• Use a Web quando necessário para resolver versão, API, licença, driver, falha, política de distribuição e comportamento recente. Priorize fontes oficiais, código e documentação da versão realmente integrada. Registre URL, versão, decisão e teste. Não envie fontes privadas, dumps, tokens ou credenciais. Se a rede estiver indisponível, use o cache e as fontes locais e prossiga nas demais frentes.
+• Se o ambiente permitir agentes simultâneos, distribua imediatamente A, B, C e D com propriedade exclusiva de arquivos e testes. Um integrador assume configuração, banco, contratos compartilhados, registro da ponte, manifesto, conflitos e integração final. Uma revisão independente confere os casos críticos. Se estiver sozinho, alterne as frentes durante compilações e testes longos. Não paralelize escritas no mesmo arquivo nem compilações incompatíveis.
+• Trabalhe em mudanças reversíveis testadas e integre em grandes fluxos de produto. Use builds incrementais e cache. Evite clean repetido. Rode a compilação limpa reproduzível no fechamento. Não crie uma release, uma versão ou uma longa documentação por microcorreção. Se uma abordagem falhar, identifique a causa e tente outra via compatível. Não repita a mesma tentativa sem nova evidência.
+
+03  PRIMEIRO RESULTADO OBRIGATÓRIO E TRABALHO EM PARALELO
+
+Reproduza os cinco achados e implemente os consertos junto da primeira integração. Inicie desde já as frentes longas de Linux, aceleração e migração de dados. Corrigir apenas o Nexus e os exemplos é insuficiente para encerrar.
+
+No kit anexo, em ambiente isolado com Python 3.11+ e Node compatível, rode sobre o build 62 de referência:
+python verificacao/regressao.py "CAMINHO_DO_APK_62"
+
+Para um build próprio revisado, execute:
+python verificacao/regressao.py "CAMINHO_DO_APK_CANDIDATO" --confiavel
+
+Só execute scripts do APK se sua origem for confiável. O teste extrai o SDK e a skill do binário. A referência passa nos 17 controles históricos e falha nos cinco grupos novos. Preserve o teste original, os controles positivos e negativos. Se a estrutura de empacotamento mudar, adapte o leitor com paridade demonstrada e mantenha a reprodução do original. Se recebeu apenas este texto, crie os testes equivalentes abaixo sem aguardar anexos.
+
+N1  Cancelamento durante a preparação de arquivos
+No fluxo de Quil.nexus.invoke, atrase fs.openRead, cancele via AbortController e só então libere a resposta. A sequência observada no 62 foi fs.openRead → nexus.cancel → nexus.invoke → files.close. Corrija para devolver cancelled, fechar exatamente os handles próprios já abertos e enviar zero pedidos de execução após cancelamento anterior ao despacho. Verifique entre aberturas e antes do envio. Remova listeners e trate erros parciais. Teste também cancelamento anterior, execução normal, múltiplos arquivos, atraso da resposta nativa e revogação em andamento. Em Android, um provedor contador deve registrar zero efeitos no caso cancelado antes do despacho. Depois do despacho, informe honestamente efeitos já irreversíveis.
+
+N2  Permissão do Nexus
+Faça o validador diagnosticar a falta da permissão nexus em chamadas diretas Quil.nexus.list() e Quil.nexus.invoke(). Cubra as demais APIs protegidas, HTML, pasta, pacote e permissões corretas. Preserve a exceção de Quil.nexus.exports(). Teste a fiscalização real na ponte com recusa e revogação. A validação prévia não substitui a autorização nativa.
+
+N3  Diagnóstico de versão
+Em minQuil 4.8.0, um objeto comum local.report() em arquivo que também usa Quil.models.load não pode disparar exigência indevida de 4.9.0. A chamada report() da sessão real deve continuar detectada. Cubra alias, escopo, comentários e strings. Em caso de inferência incerta, dê um diagnóstico útil e não bloqueie código válido.
+
+N4  Testes portáteis
+A suíte extraída procurava NexusContract.kt e NexusSchema.kt fora do pacote. Mantenha comparação com Kotlin no build e gere dados verificáveis de contrato para os testes distribuídos. A referência tinha limites JS/Kotlin de 262144 bytes, 64 ferramentas, 32768 caracteres de esquema, profundidade 16 e 1000000 bytes de implementação. Evite duas listas manuais. Execute fora do repositório todos os 46 testes anteriores e os novos. Proíba skip, teste removido ou sucesso por arquivo ausente. Prove que uma divergência preparada em cópia de teste é detectada.
+
+N5  Exemplos oficiais
+Corrija os nove HTMLs, incluindo os dois exemplos Nexus e Órbita Drive. Resolva os 21 avisos da referência sobre feedback, notas e presença do host. Valide os exemplos extraídos, importe e abra no Quil. Exija resultado limpo sem silenciar avisos, remover exemplos ou enfraquecer o validador. Confirme a presença de feedback funcional e notas válidas.
+
+Mantenha as 17 verificações anteriores. Preserve as saídas ONNX _meta e Y com Quil.models.timing separado, NNAPI explícito com permissão e versão, exemplos imersivos, rejeição de ferramentas ausentes, created/display/zoom, JSON e módulos inválidos, relatórios vazios válidos, paridade dos catálogos e histórico exato por API e opção. Confira packages.confirm desde 4.8.0. Repita os controles no APK final. A aprovação local libera a próxima verificação e nunca encerra a missão.
+
+04  INTEGRAÇÕES QUE PRECISAM FUNCIONAR JUNTAS
+
+I. Crie um app pelo Agent Studio a partir da .skill efetivamente exportada. Importe-o, reproduza uma falha, colete Feedback e Erros, gere Atualizar app, aplique um .quilpatch pequeno, compare os arquivos preservados, teste conflito e reverta. Comprove que um HTML anterior continua utilizável. Grave e recupere separadamente as limitações apontadas pela IA.
+
+II. Instale dois provedores reais de OCR e um consumidor. O agente consulta o catálogo, recomenda com justificativa baseada em medições e respeita a escolha do usuário. Execute apenas a ferramenta com a tela do provedor fechada. Teste remoção, troca, ciclo, revogação, redes permitidas e negadas, cancelamento e atualização de contrato. Integre catálogo vivo, exportação opcional com revisão, MCP autorizado e restauração segura de histórico e preferências. Complete os caminhos WASM e shell no Nexus com isolamento e limites verificáveis. Não prometa Node/Python nativos de 32 bits sem motor testado.
+
+III. Em instalação limpa sem app, bootstrap, serviços ou repositórios Termux, execute terminal, compilação, instalação de pacote da cadeia própria, processo, servidor local e restauração. Prove independência em ambiente sem acesso à infraestrutura do Termux e com inventário de dependências transitivas. Preserve compatibilidade de nomes por adaptador. Prepare o substituto e migre com retorno seguro antes de retirar a base anterior. Não entregue remoção que quebre apps.
+
+IV. Execute um modelo real no aparelho, compare CPU e aceleradores compatíveis, identifique delegação parcial, recuo e resultado. Demonstre aplicação criada após a instalação que usa uma engine nova. Detecção de biblioteca não basta. Para QNN/Hexagon, exija operador, provedor, resultado comparável, aparelho, duração e perfil de execução. Em aparelho incompatível valide a rota alternativa e mantenha a prova especializada pendente.
+
+V. Faça uma instalação de teste com apps, dados, bancos, credenciais de laboratório, widgets, configurações, versões e vínculos Nexus. Exporte um app limpo e compare com backup integral criptografado. Restaure em ambiente limpo e em outro perfil de aparelho. Confira dados por hash e por consulta funcional. Reautorize credenciais e acessos não portáveis. Simule pacote truncado e falha no meio. O estado anterior deve permanecer utilizável.
+
+VI. Migre o Órbita Drive real, configure autorização válida de teste e demonstre listar, enviar, retomar, baixar, trocar conta e revogar. Integre URLs reais verificadas, rede local e publicação autorizada. Demonstre TV, controle, launchers, widgets, sobreposição, notificações e AR em fluxos utilizáveis. Quando o sistema reservar um recurso, implemente a melhor alternativa pública, mostre exatamente a diferença e mantenha a lacuna original registrada.
+
+Esses seis fluxos percorrem o produto. Complete também cada ID dos cadernos. Nenhuma demonstração isolada substitui os critérios individuais.
+
+05  CONTROLE DE ESCOPO E RETOMADA
+
+Use os controles vigentes do repositório. Se faltarem, inicialize uma vez a matriz com os 57 IDs e um único RETOMADA.md curto. Guarde o estado no projeto, fora dos assets. Para cada ID, mantenha estado, revisão, arquivos alterados, comando de teste, ambiente, resultado esperado e observado, evidência, lacuna e próxima ação. Agrupe provas comuns por referência. Separe os estados PENDENTE, EM EXECUÇÃO, IMPLEMENTADO SEM VALIDAÇÃO, VALIDADO NO ESCOPO, BLOQUEADO e REGRESSÃO. Um ID só fecha quando todos os seus critérios forem cobertos.
+
+Em cada integração ou antes de interrupção, registre revisão, diff pendente, última execução, IDs fechados, falhas e próximo comando concreto. Após compactação leia esse registro, confira git status, diff e o teste relevante. Continue da primeira ação incompleta. Não recomece a auditoria, não peça novamente o histórico e não reescreva o plano. A compactação não altera objetivos. Se já houver uma matriz, concilie IDs sem sobrescrever o trabalho dos agentes.
+
+Atualizações ao proprietário devem ser curtas e factuais. Informe o fluxo que passou a funcionar, a prova obtida, a falha ainda aberta e o trabalho em curso. Não contabilize como entrega mudança de nome, mais linhas, aumento do APK, tela sem ação, enumeração de hardware, registro sem implementação, mock, código inacessível, API inventada, atualização isolada da skill ou promessa no changelog.
+
+Quando um bloqueio depender de hardware, chave, login, licença ou decisão externa, registre a evidência e a condição para resolver. Continue todos os itens independentes, inclusive a implementação testável, instrumentação e preparo do ensaio pendente. Agrupe pedidos realmente indispensáveis. Não solicite o modelo do aparelho para desenvolver a adaptação automática. Não use root, não burle o Android, não publique nem apague dados pessoais. Use contas, dados e dispositivos de laboratório autorizados.
+
+06  REGRA DE LIBERAÇÃO
+
+O candidato é um APK universal do host, com assinatura autorizada, compatível desde API 26 até a versão estável atual dentro dos limites de cada plataforma. Preserve identidade, migração dos builds 60 e 62, quatro ABIs, experiência offline e compatibilidade com apps anteriores. Valide instalação limpa e atualização sem desinstalar a cópia de teste. Se faltar a chave correta, preserve o candidato identificado como tal. Nunca substitua a instalação do usuário por outra assinatura.
+
+Para cada motor, liste dependência e versão, ABI, licença e origem, artefato no APK ou componente do sistema, hash quando aplicável, ponto de chamada, entrada, saída, erro tratado, teste e custo. Compare com o 62. Mostre o que foi acrescentado e o que foi reaproveitado. Uma função pode reutilizar bibliotecas existentes se a execução estiver comprovada.
+
+Para cada prova indique revisão, SHA-256 do candidato, aparelho ou emulador, Android, ABI, configuração, comando ou roteiro, entrada, resultado esperado, resultado observado e caminho do log. Diferencie teste unitário, simulação, Android emulado, hardware físico e serviço real. O candidato final precisa de evidências compatíveis com a mesma revisão. Execute novamente o que foi afetado por cada correção. Não vincule medições de outro build como se fossem deste.
+
+Entregue em pasta nova o APK, fontes reproduzíveis sem segredos, instruções Android Studio, .skill extraída do APK, 25 apps de referência importáveis, matriz dos 57 IDs, resultado N1–N5, inventário de bibliotecas, relatório de desempenho contra a base, testes, evidências e instruções de atualização, recuperação e rollback. Mantenha o pacote de qualidade fora do APK.
+
+Só declare V5 CONCLUÍDA com 57/57 aceitos, N1–N5 resolvidos, controles preservados, suíte integrada executada, evidências exigidas disponíveis, assinatura correta e zero falha crítica conhecida. Se houver critério aberto, identifique o candidato como NÃO LIBERADO, mostre os IDs exatos e continue onde possível. Uma impossibilidade comprovada da plataforma precisa de decisão explícita do proprietário para alterar o aceite. Não reduza metas unilateralmente.
+
+Na resposta final informe primeiro o que o usuário consegue fazer agora, caminhos reais, versão, hash e como reproduzir. Depois liste contagens por estado, testes, limitações e riscos. Não invente dados nem declare perfeição. Não encerre perguntando se deve continuar.
+
+07  ESCOPO OBRIGATÓRIO POR FRENTE
+
+QUIL V5  •  A  |  APPS
+01 Perfil automático   02 Exportar app limpo   11 Criação e atualização   15 Tela cheia nativa   16 Limitações percebidas pelas IAs   18 Padrão da geração por IA   21 Migração consciente de SDK   22 Zoom seletivo   23 Boas-vindas e novidades   H01 APK universal   H02 Catálogo único e .skill viva   H03 Isolamento e acessos especiais   H10 Backup e restauração integral   H11 Cofre e criptografia   H12 Feedback e Erros   H13 Atualizar app e .quilpatch   F01 Nexus e catálogo de ferramentas   F02 Execução sob demanda entre apps   F08 Evolução assistida contínua
+
+QUIL V5  •  B  |  MOTORES
+07 Linux independente   08 Laboratório de IA local   10 Sites antigos e renderização   17 Importação universal e compiladores   20 Engines próprias e hardware   H04 Execução unificada   H05 Dependências e ambientes   H06 Sistemas convidados e WASM   H07 Computação adaptativa   H08 NPU, DSP e Hexagon   H09 Bibliotecas de IA e multimídia   H18 Processos e Execução   H24 Arquivos e bancos   F04 Language Forge   F05 Forge e extensões de engine
+
+QUIL V5  •  C  |  ANDROID
+03 Central pelo controle Xbox   04 Notificações com identidade   05 Interação fora do Quil   06 Sobreposição e central funcional   13 Central de widgets   14 Ícones e trabalho de fundo   19 AR e Google Play Services para RA   24 Pastas e visualizações   H19 Sensores, GPS e háptica   H20 Bluetooth, USB e IoT   H21 Câmera, som e tela   H22 Serviços Android   H23 Launchers, temas e personalização   F03 Morph e interface do próprio Quil
+
+QUIL V5  •  D  |  CONEXOES
+09 Endereços locais e fixos   12 Login nativo sem servidor próprio   H14 Agent Studio e chat   H15 MCP e automações   H16 APIs e conectores   H17 Rede e publicação   F06 Horizon e continuidade   F07 Interoperabilidade sem engessar a criação
+
+QUIL V5  •  E  |  ACEITE
+H25 Qualidade e regressões
+
+KIT DE EXECUÇÃO
+
+Leia esta ordem e comece. Distribua os cadernos em requisitos/ por frente. Cada responsável lê o seu caderno antes de editar. Use E-aceite.txt desde o primeiro build, inclusive para preparar os 25 apps. Os cadernos A–E e os cinco achados fazem parte desta ordem. As referências históricas em limites.txt são itens para revalidar. Confira fontes.txt quando houver dúvida. A ordem atual prevalece sobre orientações históricas.
+
+controle/matriz.json tem os 57 critérios, N1–N5 e os 25 cenários. Use como modelo caso não haja controle mais recente. provas/ contém apenas a linha de base, inclusive uma auditoria com rotinas específicas para os binários históricos. Não rode os scripts do ZIP histórico em um candidato. Para o próximo APK use verificacao/regressao.py e os testes reais do projeto. Saída 1 no build 62 é esperada. Analise os casos em vez de alterar o placar. Um erro do ambiente ou mudança estrutural no SDK exige conferir o teste antes de concluir que o produto falhou.
+
+COMECE AGORA. Abra o projeto no Android Studio. Faça a primeira alteração testável, integre as frentes pendentes e prossiga até esgotar o trabalho executável. Não responda com uma nova proposta de planejamento.

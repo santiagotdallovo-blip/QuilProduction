@@ -1,0 +1,569 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Migração completa</title>
+<script type="quil+json">
+{
+  "id": "com.quil.referencia.migracao-completa",
+  "name": "Migração completa",
+  "version": "1.0.0",
+  "minQuil": "4.4.0",
+  "display": "immersive",
+  "description": "Migra bancos, arquivos, notas, dados web e segredos: pacote limpo portátil x backup do app, simulação de aparelho novo, conferência por SHA-256 e dados de versão anterior.",
+  "permissions": [
+    "storage.files",
+    "ipc"
+  ]
+}
+</script>
+<!-- Notas desta versão para a central Feedback e Erros (e para a próxima IA que mexer no app). -->
+<script type="application/quil-dev+json">
+{
+  "appVersion": "1.0.0",
+  "changes": [
+    "primeira versão da app de referência V5"
+  ],
+  "pending": [],
+  "limitations": [
+    "Backup integral (.quilbackup): Não há função para o app pedir o .quilbackup integral: só o usuário o exporta em Ajustes > Backup e restauração. Quil.backup.export cobre um app, sem segredos nem localStorage/IndexedDB.",
+    "Versão anterior do app: Não existe função para listar ou instalar versões anteriores do app; o usuário faz isso em Detalhes > Versões anteriores. O app só migra e desfaz o formato dos dados.",
+    "Banco cifrado em outro aparelho: O banco com {encrypted:true} usa chave do Android Keystore deste aparelho: no backup do app ele só abre no mesmo aparelho; em outro, só pelo .quilbackup integral com senha."
+  ],
+  "testsDone": [
+    "validador da skill (scripts/validate.mjs): 0 erros e 0 avisos"
+  ],
+  "testsNotDone": [
+    "aparelho Android físico",
+    "emulador Android",
+    "restauração em OUTRO aparelho",
+    ".quilbackup integral exportado em Ajustes",
+    "resposta do Cofre offline (app 03) aberto ao mesmo tempo"
+  ],
+  "fixedIssues": []
+}
+</script>
+<!-- Limitações conhecidas (o Quil mostra em Detalhes do app). -->
+<script type="application/quil-limitations+json">
+{
+  "schemaVersion": 1,
+  "items": [
+    {
+      "id": "backup.integral-manual",
+      "feature": "Backup integral (.quilbackup)",
+      "summary": "Não há função para o app pedir o .quilbackup integral: só o usuário o exporta em Ajustes > Backup e restauração. Quil.backup.export cobre um app, sem segredos nem localStorage/IndexedDB.",
+      "impact": "medium",
+      "evidence": "API do Quil 4.11.0 (scripts/api.json)",
+      "kind": "sdk_gap",
+      "confidence": "reported"
+    },
+    {
+      "id": "versao-anterior.sem-api",
+      "feature": "Versão anterior do app",
+      "summary": "Não existe função para listar ou instalar versões anteriores do app; o usuário faz isso em Detalhes > Versões anteriores. O app só migra e desfaz o formato dos dados.",
+      "impact": "low",
+      "evidence": "API do Quil 4.11.0 (scripts/api.json)",
+      "kind": "sdk_gap",
+      "confidence": "reported"
+    },
+    {
+      "id": "banco-cifrado.chave-local",
+      "feature": "Banco cifrado em outro aparelho",
+      "summary": "O banco com {encrypted:true} usa chave do Android Keystore deste aparelho: no backup do app ele só abre no mesmo aparelho; em outro, só pelo .quilbackup integral com senha.",
+      "impact": "medium",
+      "evidence": "API do Quil 4.11.0 (scripts/api.json)",
+      "kind": "android",
+      "confidence": "reported"
+    }
+  ]
+}
+</script>
+<style>
+  :root { color-scheme: dark; --fundo: #10131b; --cartao: #171b26; --borda: #343b4f; --texto: #e6e8ef; --suave: #a3abc6; --foco: #7aa2ff;
+    --ok: #4cc38a; --falha: #ff6b6b; --recusa: #f0b84a; --info: #7aa2ff; }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  /* Tela cheia sem esconder nada: as áreas seguras entram UMA vez, aqui na raiz. */
+  body { margin: 0; min-height: 100vh; min-height: 100dvh; background: var(--fundo); color: var(--texto); font: 1rem/1.5 system-ui, sans-serif;
+    padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); }
+  main { max-width: 46rem; margin: 0 auto; }
+  h1 { font-size: 1.45rem; margin: 0; }
+  h2 { font-size: 1.1rem; margin: 0 0 8px; }
+  h3 { font-size: 1rem; margin: 12px 0 6px; }
+  .topo { display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; margin-bottom: 8px; }
+  .intro { color: var(--suave); margin: 4px 0 12px; }
+  .card { background: var(--cartao); border: 1px solid var(--borda); border-radius: 16px; padding: 14px; margin: 12px 0; }
+  .linha { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 8px 0; }
+  :focus-visible { outline: 3px solid var(--foco); outline-offset: 2px; }
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
+  button, input, select, textarea { font: inherit; min-height: 48px; border-radius: 12px; border: 1px solid var(--borda); background: #1f2433; color: inherit; padding: 0 14px; }
+  textarea { padding: 10px 14px; width: 100%; min-height: 96px; resize: vertical; }
+  input, select { max-width: 100%; }
+  input[type="checkbox"], input[type="radio"] { min-height: 24px; width: 24px; height: 24px; }
+  label.opcao { display: inline-flex; align-items: center; gap: 8px; min-height: 48px; }
+  button { cursor: pointer; min-width: 48px; }
+  button.principal { background: #2b4fb3; border-color: #3f66d6; }
+  button.perigo { border-color: var(--falha); }
+  button:disabled { opacity: .55; cursor: default; }
+  button[aria-busy="true"]::after { content: " …"; }
+  .estado { margin: 8px 0; padding: 8px 12px; border-radius: 10px; border-left: 4px solid var(--borda); color: var(--suave); white-space: pre-wrap; overflow-wrap: anywhere; }
+  .estado:empty { display: none; }
+  .estado[data-tipo="carregando"] { border-color: var(--info); color: var(--texto); }
+  .estado[data-tipo="ok"] { border-color: var(--ok); color: var(--texto); }
+  .estado[data-tipo="vazio"] { border-color: var(--borda); }
+  .estado[data-tipo="recusa"] { border-color: var(--recusa); color: var(--texto); }
+  .estado[data-tipo="falha"] { border-color: var(--falha); color: var(--texto); }
+  .estado[data-tipo="info"] { border-color: var(--info); }
+  .aviso { background: #3a2c12; border: 1px solid var(--recusa); border-radius: 12px; padding: 10px 12px; }
+  ul.itens { list-style: none; padding: 0; margin: 8px 0; }
+  ul.itens li { padding: 8px 10px; border-bottom: 1px solid var(--borda); overflow-wrap: anywhere; }
+  ul.itens li.vazio { color: var(--suave); font-style: italic; }
+  ul.itens li button { margin: 4px 4px 0 0; }
+  pre { background: #0b0e14; border: 1px solid var(--borda); border-radius: 10px; padding: 10px; overflow: auto; max-height: 18rem; white-space: pre-wrap; overflow-wrap: anywhere; font: .85rem/1.4 ui-monospace, monospace; }
+  pre:empty { display: none; }
+  .neg { border-color: var(--recusa); }
+  .lacunas li { color: var(--suave); }
+  code { font: .9em ui-monospace, monospace; }
+  canvas { max-width: 100%; border-radius: 10px; background: #0b0e14; }
+  .medidor { height: 12px; background: #0b0e14; border-radius: 6px; overflow: hidden; border: 1px solid var(--borda); }
+  .medidor > span { display: block; height: 100%; background: var(--info); width: 0; }
+  table { width: 100%; border-collapse: collapse; font-size: .9rem; }
+  th, td { border-bottom: 1px solid var(--borda); padding: 6px 4px; text-align: left; vertical-align: top; }
+  td.ok { color: var(--ok); } td.falta { color: var(--falha); }
+  .tabela-rolagem { overflow-x: auto; }
+</style>
+</head>
+<body>
+<main>
+<header class="topo"><h1>Migração completa</h1><button id="feedback" type="button">Enviar feedback</button></header>
+<p id="aviso-quil" class="aviso" role="alert" hidden></p>
+<p class="intro">Cria dados fictícios em todos os lugares onde um app guarda coisas (2 bancos, um deles cifrado; arquivos com acento; notas; localStorage e IndexedDB; um segredo), tira uma "foto" com SHA-256, exporta de dois jeitos, apaga tudo como num aparelho novo, restaura e confere item a item. Mostra o que cada caminho leva e o que não leva.</p>
+<section class="card" aria-labelledby="dad-t">
+  <h2 id="dad-t">1. Dados fictícios</h2>
+  <div class="linha">
+    <button id="semear" class="principal" type="button">Criar dados de exemplo</button>
+    <button id="inventario" type="button">Inventário (SHA-256)</button>
+  </div>
+  <p id="dad-estado" class="estado" role="status" data-tipo="vazio">Nenhum inventário ainda.</p>
+  <div class="tabela-rolagem"><table id="tabela" aria-label="Inventário e conferência"><thead><tr><th scope="col">Fonte</th><th scope="col">Antes (foto)</th><th scope="col">Agora</th><th scope="col">Confere</th></tr></thead><tbody></tbody></table></div>
+</section>
+<section class="card" aria-labelledby="exp-t">
+  <h2 id="exp-t">2. Exportar</h2>
+  <p><strong>Pacote limpo</strong>: zip portátil com JSON legível (bancos, arquivos, notas, localStorage, IndexedDB), sem segredos e sem chaves do aparelho. <strong>Backup do app</strong>: <code>.qbk</code> do Quil (arquivos e bancos, cifrado com senha), sem segredos nem dados web. O <strong>backup integral</strong> (tudo, inclusive segredos) só o usuário faz em Ajustes &gt; Backup e restauração.</p>
+  <div class="linha">
+    <label for="senha">Senha do backup (mín. 8)</label><input id="senha" type="password" autocomplete="new-password">
+    <button id="gerar-senha" type="button">Gerar senha</button>
+  </div>
+  <div class="linha">
+    <button id="exp-pacote" class="principal" type="button">Exportar pacote limpo</button>
+    <button id="exp-backup" type="button">Exportar backup do app</button>
+    <button id="exp-salvar" type="button">Salvar cópias no aparelho</button>
+  </div>
+  <p id="exp-estado" class="estado" role="status"></p>
+</section>
+<section class="card" aria-labelledby="res-t">
+  <h2 id="res-t">3. Aparelho novo e restauração</h2>
+  <div class="linha">
+    <button id="apagar" class="perigo" type="button">Simular aparelho novo (apagar dados)</button>
+    <button id="res-backup" type="button">Restaurar backup do app</button>
+    <button id="res-pacote" type="button">Restaurar pacote limpo</button>
+    <button id="conferir" class="principal" type="button">Conferir com a foto</button>
+  </div>
+  <p id="res-estado" class="estado" role="status"></p>
+</section>
+<section class="card" aria-labelledby="ver-t">
+  <h2 id="ver-t">4. Dados de versão anterior</h2>
+  <div class="linha">
+    <button id="v09" type="button">Criar notas no formato da versão 0.9</button>
+    <button id="migrar" class="principal" type="button">Migrar para o formato atual</button>
+    <button id="desfazer" type="button">Desfazer migração</button>
+  </div>
+  <p id="ver-estado" class="estado" role="status"></p>
+</section>
+<section class="card" aria-labelledby="ipc-t">
+  <h2 id="ipc-t">5. Segredo de outro app</h2>
+  <p>Pede ao "Cofre offline" (app 03, aberto e com o porteiro ligado) o segredo <code>token-servidor</code>. O esperado é a <strong>recusa</strong>: segredos não migram entre apps.</p>
+  <div class="linha"><button id="ipc-pedir" type="button">Pedir segredo ao Cofre</button></div>
+  <p id="ipc-estado" class="estado" role="status"></p>
+</section>
+<section class="card neg" aria-labelledby="neg-t">
+  <h2 id="neg-t">Caso negativo</h2>
+  <p>Restaurar um backup corrompido (bytes aleatórios gravados como <code>.qbk</code>).</p>
+  <p><strong>Resultado esperado:</strong> recusa com <code>bad_backup</code> (ou <code>bad_archive</code>/<code>password_required</code>) e os dados atuais continuam iguais.</p>
+  <button id="neg-rodar" type="button">Executar caso negativo</button>
+  <p id="neg-saida" class="estado" role="status"></p>
+</section>
+<section class="card lacunas" aria-labelledby="lac-t"><h2 id="lac-t">Limitações declaradas</h2><ul class="itens"><li><strong>Backup integral (.quilbackup)</strong> — Não há função para o app pedir o .quilbackup integral: só o usuário o exporta em Ajustes &gt; Backup e restauração. Quil.backup.export cobre um app, sem segredos nem localStorage/IndexedDB.</li><li><strong>Versão anterior do app</strong> — Não existe função para listar ou instalar versões anteriores do app; o usuário faz isso em Detalhes &gt; Versões anteriores. O app só migra e desfaz o formato dos dados.</li><li><strong>Banco cifrado em outro aparelho</strong> — O banco com {encrypted:true} usa chave do Android Keystore deste aparelho: no backup do app ele só abre no mesmo aparelho; em outro, só pelo .quilbackup integral com senha.</li></ul></section>
+</main>
+<script>
+// Base comum das apps de referência V5 (igual em todas): estados visíveis, erros com e.code e e.message,
+// aviso fora do Quil, botão de feedback, caso negativo executável e navegação por teclado/controle (setas).
+window.UI = (function () {
+  'use strict';
+  const $ = (id) => document.getElementById(id);
+  const temQuil = typeof window.Quil === 'object' && window.Quil !== null;
+
+  /** Mostra um estado visível: carregando | vazio | recusa | falha | ok | info. */
+  function status(id, tipo, texto) {
+    const el = $(id);
+    if (!el) return;
+    el.dataset.tipo = tipo;
+    el.textContent = texto;
+  }
+  /** Sempre "código: mensagem", para quem lê o erro saber o que aconteceu. */
+  function erroTexto(e) {
+    if (!e) return 'erro: desconhecido';
+    return (e.code || e.name || 'erro') + ': ' + (e.message || String(e));
+  }
+  const RECUSAS = ['permission_denied', 'android_permission_denied', 'android_special_permission_needed', 'not_allowed', 'auth_failed', 'trusted_mode_off'];
+  const ENTRADA = ['not_found', 'bad_args', 'bad_path', 'bad_type'];
+  function tipoDoErro(e) {
+    if (e && e.code === 'cancelled') return 'info';
+    // entrada que não existe ou não serve (arquivo, modelo, argumento): o usuário corrige; não é defeito do app
+    if (e && ENTRADA.includes(e.code)) return 'entrada';
+    return e && RECUSAS.includes(e.code) ? 'recusa' : 'falha';
+  }
+  /** Falha tratada: estado na tela + registro na central Feedback e Erros (menos cancelamento e recusa). */
+  function falha(id, e, onde) {
+    const tipo = tipoDoErro(e);
+    const dica = tipo === 'recusa' ? ' — permita em Detalhes do app, no Quil, e toque de novo.'
+      : tipo === 'info' ? ' — nada foi alterado.' : tipo === 'entrada' ? ' — confira o que foi informado; nada foi alterado.' : ' — toque de novo para tentar outra vez.';
+    status(id, tipo === 'entrada' ? 'recusa' : tipo, (tipo === 'recusa' ? 'Recusado: ' : tipo === 'info' ? 'Cancelado: ' : tipo === 'entrada' ? 'Não deu: ' : 'Falhou: ') + erroTexto(e) + dica);
+    if (temQuil && Quil.errors && tipo === 'falha') Quil.errors.report(e, { code: onde || 'app' }).catch(() => {});
+    return tipo;
+  }
+  /** Liga um botão a uma ação assíncrona; desativa enquanto roda (evita toque duplo). */
+  function liga(id, fn) {
+    const b = $(id);
+    if (!b) return;
+    b.addEventListener('click', async () => {
+      if (b.disabled) return;
+      b.disabled = true;
+      b.setAttribute('aria-busy', 'true');
+      try { await fn(); } catch (e) { console.error(e); } finally { b.disabled = false; b.removeAttribute('aria-busy'); }
+    });
+  }
+  /** Preenche uma lista; sem itens mostra o estado vazio. fmt(item, li) pode devolver texto ou montar o li. */
+  function lista(id, itens, vazio, fmt) {
+    const ul = $(id);
+    if (!ul) return;
+    ul.textContent = '';
+    if (!itens || !itens.length) {
+      const li = document.createElement('li');
+      li.className = 'vazio';
+      li.textContent = vazio;
+      ul.appendChild(li);
+      return;
+    }
+    for (const it of itens) {
+      const li = document.createElement('li');
+      const r = fmt ? fmt(it, li) : String(it);
+      if (typeof r === 'string') li.textContent = r;
+      ul.appendChild(li);
+    }
+  }
+  /** Botão auxiliar dentro de listas. */
+  function botao(texto, fn, classe) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = texto;
+    if (classe) b.className = classe;
+    b.addEventListener('click', async () => { b.disabled = true; try { await fn(); } finally { b.disabled = false; } });
+    return b;
+  }
+  /**
+   * Caso negativo: fn deve REJEITAR com um dos códigos esperados (ou devolver {passou, obtido}).
+   * O resultado obtido aparece ao lado do esperado.
+   */
+  function negativo(codigos, fn) {
+    liga('neg-rodar', async () => {
+      status('neg-saida', 'carregando', 'Executando o caso negativo…');
+      try {
+        const r = await fn();
+        if (r && typeof r.passou === 'boolean') status('neg-saida', r.passou ? 'ok' : 'falha', (r.passou ? 'CONFERE — ' : 'DIVERGENTE — ') + 'obtido: ' + r.obtido);
+        else status('neg-saida', 'falha', 'DIVERGENTE — a chamada deveria falhar, mas resolveu: ' + JSON.stringify(r));
+      } catch (e) {
+        const confere = !codigos.length || codigos.includes(e.code);
+        status('neg-saida', confere ? 'ok' : 'falha', (confere ? 'CONFERE — recusou como esperado. ' : 'DIVERGENTE — recusou com outro código. ') + 'Obtido: ' + erroTexto(e));
+      }
+    });
+  }
+  /** Lê o manifesto embutido (para comparar minQuil com a versão do Quil). */
+  function manifesto() {
+    try { return JSON.parse(document.querySelector('script[type="quil+json"]').textContent); } catch (e) { return {}; }
+  }
+  function versaoMenor(a, b) {
+    const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number);
+    for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) < (y[i] || 0); }
+    return false;
+  }
+  // Setas (teclado, controle remoto de TV e D-pad de controle) movem o foco entre os controles da página.
+  function focaveis() {
+    return [...document.querySelectorAll('button, input, select, textarea, a[href], [tabindex="0"]')]
+      .filter((el) => !el.disabled && !el.hidden && el.offsetParent !== null);
+  }
+  document.addEventListener('keydown', (ev) => {
+    if (!['ArrowDown', 'ArrowUp'].includes(ev.key)) return;
+    const alvo = document.activeElement;
+    if (alvo && (alvo.tagName === 'TEXTAREA' || alvo.tagName === 'SELECT' || (alvo.tagName === 'INPUT' && alvo.type !== 'checkbox' && alvo.type !== 'radio'))) return;
+    const lista2 = focaveis();
+    if (!lista2.length) return;
+    const i = lista2.indexOf(alvo);
+    const prox = ev.key === 'ArrowDown' ? lista2[Math.min(lista2.length - 1, i + 1)] : lista2[Math.max(0, i - 1)];
+    if (prox) { prox.focus(); ev.preventDefault(); }
+  });
+  function iniciar() {
+    const aviso = $('aviso-quil');
+    const fb = $('feedback');
+    if (!temQuil) {
+      // Fora do Quil (navegador comum): explica e desativa o que depende do Quil; os botões data-livre continuam.
+      aviso.hidden = false;
+      aviso.textContent = 'Este app foi feito para o Quil Production. Fora dele (navegador comum) as funções do Quil não existem: '
+        + 'importe o arquivo no Quil para usar. Os botões que dependem do Quil ficam desativados.';
+      document.querySelectorAll('button:not([data-livre])').forEach((b) => { b.disabled = true; });
+      if (fb) fb.hidden = true;
+      return false;
+    }
+    const m = manifesto();
+    if (m.minQuil && Quil.version && versaoMenor(Quil.version, m.minQuil)) {
+      aviso.hidden = false;
+      aviso.textContent = 'Este app pede o Quil ' + m.minQuil + ' ou mais novo; este é o ' + Quil.version + '. Atualize o Quil: algumas funções vão falhar.';
+    }
+    if (fb) {
+      if (!Quil.feedback) fb.hidden = true;
+      else fb.addEventListener('click', () => Quil.feedback.open({ screen: document.title }).catch((e) => { aviso.hidden = false; falha('aviso-quil', e, 'feedback'); }));
+    }
+    return true;
+  }
+  return { $, temQuil, status, erroTexto, falha, liga, lista, botao, negativo, iniciar };
+})();
+</script>
+<script>
+(function () {
+  'use strict';
+  const { $, status, falha, liga, negativo } = UI;
+  if (!UI.iniciar()) return;
+
+  const COFRE = 'com.quil.referencia.cofre-offline';
+  const enc = new TextEncoder();
+  const b64 = (u8) => { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s); };
+  const deB64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+  const sha = (x) => Quil.crypto.hash(typeof x === 'string' ? x : JSON.stringify(x), 'SHA-256');
+  let foto = null;
+
+  // ------------------------------------------------------------------ IndexedDB (dados web: não vão no backup do app)
+  function idb() { return new Promise((ok, nao) => { const r = indexedDB.open('migracao-idb', 1); r.onupgradeneeded = () => r.result.createObjectStore('rascunhos', { keyPath: 'id' }); r.onsuccess = () => ok(r.result); r.onerror = () => nao(r.error); }); }
+  async function idbTodos() { const d = await idb(); return new Promise((ok, nao) => { const q = d.transaction('rascunhos').objectStore('rascunhos').getAll(); q.onsuccess = () => { d.close(); ok(q.result); }; q.onerror = () => nao(q.error); }); }
+  async function idbGravar(itens) { const d = await idb(); return new Promise((ok, nao) => { const t = d.transaction('rascunhos', 'readwrite'); const s = t.objectStore('rascunhos'); s.clear(); itens.forEach((i) => s.put(i)); t.oncomplete = () => { d.close(); ok(); }; t.onerror = () => nao(t.error); }); }
+  const idbApagar = () => new Promise((ok) => { const r = indexedDB.deleteDatabase('migracao-idb'); r.onsuccess = r.onerror = r.onblocked = () => ok(); });
+
+  // ------------------------------------------------------------------ fontes de dados
+  async function abrir(nome) { return nome === 'diario' ? Quil.sql.open('diario', { encrypted: true }) : Quil.sql.open('loja'); }
+  async function linhas(nome) {
+    const existe = (await Quil.sql.list()).some((b) => b.name === nome || b.name === nome + '.db');
+    if (!existe) return null;
+    const d = await abrir(nome);
+    try { return await d.query(nome === 'loja' ? 'SELECT * FROM produtos ORDER BY id' : 'SELECT * FROM entradas ORDER BY id'); }
+    catch (e) { return null; } finally { await d.close(); }
+  }
+  async function arquivos() {
+    if (!(await Quil.fs.exists('docs'))) return [];
+    return (await Quil.fs.list('docs')).entries.filter((e) => !e.isDir).sort((a, b) => a.name.localeCompare(b.name));
+  }
+  liga('semear', async () => {
+    status('dad-estado', 'carregando', 'Criando dados fictícios…');
+    try {
+      let d = await abrir('loja');
+      await d.batch(['DROP TABLE IF EXISTS produtos', 'CREATE TABLE produtos (id INTEGER PRIMARY KEY, nome TEXT, preco REAL, estoque INTEGER)',
+        { sql: 'INSERT INTO produtos (nome, preco, estoque) VALUES (?,?,?), (?,?,?), (?,?,?), (?,?,?)', params: ['Caderno pautado', 12.5, 40, 'Caneta azul', 2.9, 300, 'Mochila escolar', 89.9, 7, 'Régua 30 cm', 4.5, 55] }]);
+      await d.close();
+      d = await abrir('diario');
+      await d.batch(['DROP TABLE IF EXISTS entradas', 'CREATE TABLE entradas (id INTEGER PRIMARY KEY, dia TEXT, texto TEXT)',
+        { sql: 'INSERT INTO entradas (dia, texto) VALUES (?,?), (?,?), (?,?)', params: ['2026-03-01', 'Plantei manjericão (fictício).', '2026-03-02', 'Choveu à tarde.', '2026-03-03', 'Manjericão brotou!'] }]);
+      await d.close();
+      await Quil.fs.mkdir('docs').catch(() => {});
+      await Quil.fs.writeText('docs/leia-me.txt', 'Arquivo de exemplo da migração.\n');
+      await Quil.fs.writeText('docs/relatório de ação.txt', 'Nome com acentos e espaços: ação, coração, pão.\n');
+      await Quil.fs.writeFile('docs/binario.bin', Uint8Array.from({ length: 256 }, (_, i) => i));
+      await Quil.fs.writeJSON('notas.json', { formato: 2, notas: [{ titulo: 'Mercado', texto: 'arroz, feijão', em: '2026-03-01' }, { titulo: 'Ideia', texto: 'app de receitas', em: '2026-03-02' }] });
+      localStorage.setItem('migracao.prefs', JSON.stringify({ tema: 'escuro', fonte: 1.1 }));
+      await idbGravar([{ id: 1, texto: 'rascunho de carta (fictício)' }, { id: 2, texto: 'lista de presentes' }]);
+      await Quil.secrets.set('token-demo', b64(Quil.crypto.randomBytes(24)), { exportable: false });
+      status('dad-estado', 'ok', 'Dados criados. Toque em "Inventário" para tirar a foto.');
+    } catch (e) { falha('dad-estado', e, 'semear'); }
+  });
+
+  /** Inventário: o que existe e a impressão digital (SHA-256) de cada fonte. */
+  async function inventario() {
+    const inv = {};
+    for (const n of ['loja', 'diario']) { const l = await linhas(n); inv['banco ' + n + (n === 'diario' ? ' (cifrado)' : '')] = l ? l.length + ' linhas · ' + (await sha(l)).slice(0, 12) : 'ausente'; }
+    for (const a of await arquivos()) inv['arquivo ' + a.name] = a.size + ' B · ' + (await Quil.crypto.hashFile('docs/' + a.name)).hex.slice(0, 12);
+    inv['notas'] = (await Quil.fs.exists('notas.json')) ? (await sha(await Quil.fs.readJSON('notas.json'))).slice(0, 12) : 'ausente';
+    const ls = localStorage.getItem('migracao.prefs'); inv['localStorage'] = ls ? (await sha(ls)).slice(0, 12) : 'ausente';
+    const r = await idbTodos().catch(() => []); inv['IndexedDB'] = r.length ? r.length + ' registros · ' + (await sha(r)).slice(0, 12) : 'ausente';
+    inv['segredo token-demo'] = (await Quil.secrets.info('token-demo')) ? 'presente (valor não mostrado)' : 'ausente';
+    return inv;
+  }
+  function tabela(antes, agora) {
+    const corpo = $('tabela').tBodies[0]; corpo.textContent = '';
+    const chaves = [...new Set(Object.keys(antes || {}).concat(Object.keys(agora || {})))];
+    let ok = 0;
+    for (const k of chaves) {
+      const tr = corpo.insertRow(); const a = antes ? antes[k] || 'ausente' : '—', b = agora ? agora[k] || 'ausente' : '—';
+      const igual = antes && agora && a === b;
+      if (igual) ok++;
+      [k, a, b, antes && agora ? (igual ? 'sim' : 'NÃO') : '—'].forEach((t, i) => { const td = tr.insertCell(); td.textContent = t; if (i === 3 && antes && agora) td.className = igual ? 'ok' : 'falta'; });
+    }
+    return { ok, total: chaves.length };
+  }
+  liga('inventario', async () => {
+    try { foto = await inventario(); await Quil.fs.mkdir('exportacoes').catch(() => {}); await Quil.fs.writeJSON('exportacoes/foto.json', foto); tabela(foto, null); status('dad-estado', 'ok', 'Foto tirada: ' + Object.keys(foto).length + ' itens. Ela fica guardada para conferir depois.'); }
+    catch (e) { falha('dad-estado', e, 'inventario'); }
+  });
+
+  // ------------------------------------------------------------------ exportar
+  liga('gerar-senha', async () => { $('senha').type = 'text'; $('senha').value = b64(Quil.crypto.randomBytes(12)).replace(/[+/=]/g, '').slice(0, 14); status('exp-estado', 'info', 'Senha gerada e visível: anote-a; sem ela o backup não abre.'); });
+  liga('exp-pacote', async () => {
+    status('exp-estado', 'carregando', 'Montando o pacote limpo…');
+    try {
+      const pacote = { formato: 'migracao-pacote/1', criadoEm: new Date().toISOString(), aviso: 'Sem segredos e sem chaves do aparelho.', bancos: { loja: await linhas('loja'), diario: await linhas('diario') }, arquivos: {}, notas: (await Quil.fs.exists('notas.json')) ? await Quil.fs.readJSON('notas.json') : null, web: { localStorage: { 'migracao.prefs': localStorage.getItem('migracao.prefs') }, indexedDB: { rascunhos: await idbTodos().catch(() => []) } } };
+      for (const a of await arquivos()) pacote.arquivos[a.name] = b64(await Quil.fs.readBytes('docs/' + a.name));
+      await Quil.fs.mkdir('exportacoes/pacote').catch(() => {});
+      await Quil.fs.writeText('exportacoes/pacote/dados.json', JSON.stringify(pacote, null, 1));
+      await Quil.fs.remove('exportacoes/pacote-limpo.zip').catch(() => {});
+      const r = await Quil.archive.create('exportacoes/pacote', 'exportacoes/pacote-limpo.zip', { format: 'zip' });
+      status('exp-estado', 'ok', 'Pacote limpo: ' + r.files + ' arquivo(s), ' + Math.round(r.size / 1024) + ' KB (exportacoes/pacote-limpo.zip).');
+    } catch (e) { falha('exp-estado', e, 'pacote'); }
+  });
+  liga('exp-backup', async () => {
+    const senha = $('senha').value;
+    if (senha.length < 8) { status('exp-estado', 'recusa', 'A senha precisa de pelo menos 8 caracteres.'); return; }
+    status('exp-estado', 'carregando', 'Exportando o backup do app (bancos fechados)…');
+    try {
+      await Quil.fs.remove('exportacoes/backup-app.qbk').catch(() => {});
+      const r = await Quil.backup.export({ path: 'exportacoes/backup-app.qbk', password: senha });
+      status('exp-estado', 'ok', 'Backup do app: ' + Math.round(r.bytes / 1024) + ' KB, cifrado: ' + (r.encrypted ? 'sim' : 'não') + '. Não leva o segredo nem localStorage/IndexedDB.');
+    } catch (e) { falha('exp-estado', e, 'backup'); }
+  });
+  liga('exp-salvar', async () => {
+    try {
+      const salvos = [];
+      for (const [p, nome, mime] of [['exportacoes/pacote-limpo.zip', 'migracao-pacote-limpo.zip', 'application/zip'], ['exportacoes/backup-app.qbk', 'migracao-backup-app.qbk', 'application/octet-stream']]) {
+        if (await Quil.fs.exists(p)) { const r = await Quil.files.save(await Quil.fs.readBytes(p), { name: nome, mime }); salvos.push(nome + (r.path ? ' → ' + r.path : '')); }
+      }
+      status('exp-estado', salvos.length ? 'ok' : 'vazio', salvos.length ? 'Salvos: ' + salvos.join('; ') : 'Exporte primeiro.');
+    } catch (e) { falha('exp-estado', e, 'salvar'); }
+  });
+
+  // ------------------------------------------------------------------ aparelho novo e restauração
+  liga('apagar', async () => {
+    if (!(await Quil.fs.exists('exportacoes/foto.json'))) { status('res-estado', 'recusa', 'Tire a foto (Inventário) antes de apagar, para poder conferir depois.'); return; }
+    status('res-estado', 'carregando', 'Apagando os dados (as exportações ficam)…');
+    try {
+      for (const n of ['loja', 'diario']) await Quil.sql.delete(n).catch(() => {});
+      await Quil.fs.remove('docs').catch(() => {}); await Quil.fs.remove('notas.json').catch(() => {});
+      localStorage.removeItem('migracao.prefs'); await idbApagar(); await Quil.secrets.delete('token-demo');
+      tabela(foto || (await Quil.fs.readJSON('exportacoes/foto.json')), await inventario());
+      status('res-estado', 'ok', 'Como num aparelho novo: dados apagados. Restaure e confira.');
+    } catch (e) { falha('res-estado', e, 'apagar'); }
+  });
+  liga('res-backup', async () => {
+    try {
+      if (!(await Quil.fs.exists('exportacoes/backup-app.qbk'))) { status('res-estado', 'vazio', 'Não há backup do app exportado.'); return; }
+      const r = await Quil.backup.import('exportacoes/backup-app.qbk', { password: $('senha').value, replace: false });
+      status('res-estado', 'ok', 'Backup restaurado: ' + r.files + ' arquivo(s). Confira: segredo e dados web devem faltar.');
+    } catch (e) { if (e.code === 'password_required' || e.code === 'wrong_password') status('res-estado', 'recusa', UI.erroTexto(e) + ' — digite a senha usada na exportação.'); else falha('res-estado', e, 'restaurar-backup'); }
+  });
+  liga('res-pacote', async () => {
+    try {
+      if (!(await Quil.fs.exists('exportacoes/pacote-limpo.zip'))) { status('res-estado', 'vazio', 'Não há pacote limpo exportado.'); return; }
+      await Quil.fs.remove('exportacoes/restaurar').catch(() => {});
+      await Quil.archive.extract('exportacoes/pacote-limpo.zip', 'exportacoes/restaurar');
+      const lista = (await Quil.archive.list('exportacoes/pacote-limpo.zip')).entries.find((e) => /dados\.json$/.test(e.name));
+      const p = JSON.parse(await Quil.fs.readText('exportacoes/restaurar/' + lista.name));
+      if (p.formato !== 'migracao-pacote/1') throw Object.assign(new Error('formato de pacote desconhecido'), { code: 'bad_args' });
+      if (p.bancos.loja) { const d = await abrir('loja'); await d.batch(['DROP TABLE IF EXISTS produtos', 'CREATE TABLE produtos (id INTEGER PRIMARY KEY, nome TEXT, preco REAL, estoque INTEGER)'].concat(p.bancos.loja.map((x) => ({ sql: 'INSERT INTO produtos (id, nome, preco, estoque) VALUES (?,?,?,?)', params: [x.id, x.nome, x.preco, x.estoque] })))); await d.close(); }
+      if (p.bancos.diario) { const d = await abrir('diario'); await d.batch(['DROP TABLE IF EXISTS entradas', 'CREATE TABLE entradas (id INTEGER PRIMARY KEY, dia TEXT, texto TEXT)'].concat(p.bancos.diario.map((x) => ({ sql: 'INSERT INTO entradas (id, dia, texto) VALUES (?,?,?)', params: [x.id, x.dia, x.texto] })))); await d.close(); }
+      await Quil.fs.mkdir('docs').catch(() => {});
+      for (const [nome, dado] of Object.entries(p.arquivos)) await Quil.fs.writeFile('docs/' + nome, deB64(dado));
+      if (p.notas) await Quil.fs.writeJSON('notas.json', p.notas);
+      if (p.web.localStorage['migracao.prefs'] != null) localStorage.setItem('migracao.prefs', p.web.localStorage['migracao.prefs']);
+      await idbGravar(p.web.indexedDB.rascunhos || []);
+      status('res-estado', 'ok', 'Pacote limpo restaurado. O segredo não vem (por desenho): recrie-o no app.');
+    } catch (e) { falha('res-estado', e, 'restaurar-pacote'); }
+  });
+  liga('conferir', async () => {
+    try {
+      foto = foto || ((await Quil.fs.exists('exportacoes/foto.json')) ? await Quil.fs.readJSON('exportacoes/foto.json') : null);
+      if (!foto) { status('res-estado', 'vazio', 'Tire a foto (Inventário) primeiro.'); return; }
+      const r = tabela(foto, await inventario());
+      status('res-estado', r.ok === r.total ? 'ok' : 'falha', r.ok + ' de ' + r.total + ' itens conferem.' + (r.ok === r.total ? '' : ' Veja na tabela o que faltou (o segredo nunca volta por estes caminhos).'));
+    } catch (e) { falha('res-estado', e, 'conferir'); }
+  });
+
+  // ------------------------------------------------------------------ dados de versão anterior (formato 0.9: texto "titulo|texto" por linha)
+  liga('v09', async () => {
+    try { await Quil.fs.writeText('notas-v09.txt', 'Mercado|arroz, feijão\nIdeia|app de receitas\nLembrete|ligar para a escola (fictício)\n'); await Quil.fs.writeJSON('esquema.json', { versao: '0.9' }); status('ver-estado', 'ok', 'Notas no formato antigo criadas (notas-v09.txt, esquema 0.9).'); }
+    catch (e) { falha('ver-estado', e, 'v09'); }
+  });
+  liga('migrar', async () => {
+    try {
+      const esq = (await Quil.fs.exists('esquema.json')) ? await Quil.fs.readJSON('esquema.json') : { versao: '1.0' };
+      if (esq.versao !== '0.9') { status('ver-estado', 'vazio', 'Nada a migrar: o formato já é o atual (' + esq.versao + ').'); return; }
+      const antigo = await Quil.fs.readText('notas-v09.txt');
+      const novas = antigo.split('\n').filter(Boolean).map((l, i) => { const [titulo, ...resto] = l.split('|'); if (!resto.length) throw Object.assign(new Error('linha ' + (i + 1) + ' sem "|"'), { code: 'formato_antigo_invalido' }); return { titulo: titulo.trim(), texto: resto.join('|').trim(), em: null }; });
+      const atual = (await Quil.fs.exists('notas.json')) ? await Quil.fs.readJSON('notas.json') : { formato: 2, notas: [] };
+      await Quil.fs.writeJSON('notas.antes-da-migracao.json', atual); // cópia para desfazer
+      await Quil.fs.writeJSON('notas.json', { formato: 2, notas: atual.notas.concat(novas.filter((n) => !atual.notas.some((a) => a.titulo === n.titulo))) });
+      await Quil.fs.rename('notas-v09.txt', 'notas-v09.txt.bak');
+      await Quil.fs.writeJSON('esquema.json', { versao: '1.0', migradoDe: '0.9', em: new Date().toISOString() });
+      status('ver-estado', 'ok', novas.length + ' nota(s) migradas do formato 0.9 (repetidas não duplicam). O original ficou em notas-v09.txt.bak.');
+    } catch (e) { falha('ver-estado', e, 'migrar'); }
+  });
+  liga('desfazer', async () => {
+    try {
+      if (!(await Quil.fs.exists('notas.antes-da-migracao.json'))) { status('ver-estado', 'vazio', 'Não há migração para desfazer.'); return; }
+      await Quil.fs.writeJSON('notas.json', await Quil.fs.readJSON('notas.antes-da-migracao.json'));
+      if (await Quil.fs.exists('notas-v09.txt.bak')) await Quil.fs.rename('notas-v09.txt.bak', 'notas-v09.txt');
+      await Quil.fs.writeJSON('esquema.json', { versao: '0.9' }); await Quil.fs.remove('notas.antes-da-migracao.json');
+      status('ver-estado', 'ok', 'Migração desfeita: notas e esquema voltaram ao estado anterior.');
+    } catch (e) { falha('ver-estado', e, 'desfazer'); }
+  });
+
+  // ------------------------------------------------------------------ IPC com o Cofre offline (recusa esperada)
+  liga('ipc-pedir', async () => {
+    status('ipc-estado', 'carregando', 'Procurando o Cofre offline…');
+    let ouvinte = null;
+    try {
+      const abertos = await Quil.ipc.peers();
+      if (!abertos.some((p) => p.manifestId === COFRE)) { status('ipc-estado', 'vazio', 'O Cofre offline não está aberto (ou não tem a permissão ipc). Abra o app 03, ligue o porteiro e tente de novo.'); return; }
+      let chegou = null; const resposta = new Promise((ok) => { chegou = ok; setTimeout(() => ok(null), 8000); });
+      // ouve ANTES de pedir, para não perder uma resposta rápida
+      ouvinte = await Quil.ipc.listen((m) => { if (m.from.manifestId === COFRE && m.data && m.data.tipo === 'resposta-cofre') chegou(m.data); });
+      const entregues = await Quil.ipc.send(COFRE, { tipo: 'pedido-segredo', nome: 'token-servidor', motivo: 'migração (teste de isolamento)' });
+      const r = await resposta;
+      if (!r) status('ipc-estado', 'falha', 'Pedido entregue a ' + entregues + ' canal(is), mas o Cofre não respondeu em 8 s (porteiro desligado?).');
+      else if (r.negado) status('ipc-estado', 'ok', 'RECUSADO, como esperado: ' + r.motivo);
+      else status('ipc-estado', 'falha', 'ATENÇÃO: o Cofre respondeu sem recusar: ' + JSON.stringify(r).slice(0, 200));
+    } catch (e) { falha('ipc-estado', e, 'ipc'); }
+    finally { if (ouvinte) await ouvinte.stop().catch(() => {}); }
+  });
+
+  negativo([], async () => {
+    const antes = await linhas('loja');
+    await Quil.fs.mkdir('exportacoes').catch(() => {});
+    await Quil.fs.writeFile('exportacoes/corrompido.qbk', Quil.crypto.randomBytes(2048));
+    try { await Quil.backup.import('exportacoes/corrompido.qbk', { password: 'qualquer-coisa-123' }); return { passou: false, obtido: 'o backup corrompido foi aceito!' }; }
+    catch (e) {
+      const depois = await linhas('loja');
+      const intactos = JSON.stringify(antes) === JSON.stringify(depois);
+      return { passou: ['bad_backup', 'bad_archive', 'password_required', 'bad_password'].includes(e.code) && intactos, obtido: UI.erroTexto(e) + ' · dados intactos: ' + (intactos ? 'sim' : 'NÃO') };
+    } finally { await Quil.fs.remove('exportacoes/corrompido.qbk').catch(() => {}); }
+  });
+
+  Quil.fs.exists('exportacoes/foto.json').then((s) => (s ? Quil.fs.readJSON('exportacoes/foto.json') : null)).then((f) => { if (f) { foto = f; tabela(foto, null); status('dad-estado', 'vazio', 'Foto anterior carregada (' + Object.keys(f).length + ' itens).'); } }).catch((e) => falha('dad-estado', e, 'foto'));
+})();
+</script>
+</body>
+</html>

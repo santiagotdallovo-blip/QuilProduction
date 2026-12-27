@@ -1,0 +1,25 @@
+tce-load -i compiletc
+
+http://www.oberhumer.com/opensource/lzo/download/lzo-2.10.tar.gz
+
+cd lzo-2.10
+
+CC="gcc -flto -fuse-linker-plugin -march=i486 -mtune=i686 -Os -pipe" CXX="g++ -flto -fuse-linker-plugin -march=i486 -mtune=i686 -Os -pipe -fno-exceptions -fno-rtti" ./configure --prefix=/usr/local --disable-static --localstatedir=/var --enable-shared
+
+find . -name Makefile -type f -exec sed -i 's/-g -O2/ /g' {} \;
+
+make [0m 11.09s]
+sudo make install
+
+   LZO configuration summary
+   -------------------------
+   LZO version                : 2.10
+   configured for host        : i486-pc-linux-gnu
+   source code location       : .
+   compiler                   : gcc -flto -fuse-linker-plugin -march=i486 -mtune=i686 -Os -pipe
+   preprocessor definitions   : -DLZO_HAVE_CONFIG_H=1 -DLZO_USE_ASM=1
+   preprocessor flags         : 
+   compiler flags             : -g -O2
+   build static library       : no
+   build shared library       : yes
+   enable i386 assembly code  : yes [asm/i386/src_gas]

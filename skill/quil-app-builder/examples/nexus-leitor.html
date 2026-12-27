@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Leitor de Texto</title>
+<script type="quil+json">
+{ "id": "com.quil.exemplo.leitor-texto", "name": "Leitor de Texto", "version": "1.0.1", "minQuil": "4.11.0",
+  "display": "immersive",
+  "description": "Oferece a outros apps do Quil a ferramenta imagem.ocr (reconhece texto numa imagem). Não precisa abrir.", "permissions": [] }
+</script>
+<script type="application/quil-dev+json">
+{
+ "appVersion": "1.0.1",
+ "changes": [
+  "botão Enviar feedback (Quil.feedback.open) e estas notas da versão, como o padrão da skill pede"
+ ],
+ "pending": [],
+ "limitations": [
+  "o reconhecimento roda no aparelho; a qualidade depende da imagem e do idioma"
+ ],
+ "testsDone": [
+  "validador da skill sem erro nem aviso"
+ ],
+ "testsNotDone": [
+  "aparelho físico"
+ ],
+ "fixedIssues": []
+}
+</script>
+<script type="application/quil-limitations+json">
+{ "schemaVersion": 1, "items": [] }
+</script>
+<style>
+  :root { color-scheme: dark; } * { box-sizing: border-box; }
+  body { margin: 0; padding: 14px; background: #10131b; color: #e6e8ef; font: 15px/1.45 system-ui, sans-serif; }
+  button { font: inherit; border-radius: 12px; border: 1px solid #3a4052; background: #1a1e29; color: inherit; padding: 0 16px; min-height: 48px; }
+  button:focus-visible { outline: 3px solid #7aa2ff; }
+  li { margin: 6px 0; } code { overflow-wrap: anywhere; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Leitor de Texto</h1>
+  <button id="feedback-app" type="button">Enviar feedback</button>
+  <p>Este app não faz nada sozinho: ele <strong>oferece</strong> a ferramenta <code>imagem.ocr</code> a outros apps do Quil. Quem a usa recebe só o texto.
+  Em <em>Ferramentas dos apps</em> você liga ou desliga a oferta e vê quem a usa.</p>
+  <button id="ver">Ver como o Quil leu o contrato</button>
+  <ul id="lista" role="status"></ul>
+</main>
+
+<!-- Contrato (o mesmo que iria em quil.exports.json). Bloco inerte: a página nunca o executa. -->
+<script type="application/quil-exports+json">
+{ "schemaVersion": 1,
+  "tools": [{
+    "id": "imagem.ocr", "version": "1.0.0", "title": "Reconhecer texto em imagem",
+    "description": "Extrai o texto de uma imagem emprestada pelo chamador (português e inglês), no próprio aparelho.",
+    "entry": "#ocr", "handler": "extract", "runtime": "node",
+    "inputSchema": { "type": "object", "required": ["imagem"], "properties": { "imagem": { "type": "string" }, "lang": { "type": "string", "enum": ["por", "eng", "por+eng"] } }, "additionalProperties": false },
+    "outputSchema": { "type": "object", "required": ["text"], "properties": { "text": { "type": "string" }, "confidence": { "type": "number" } } },
+    "effects": ["read_granted_file", "compute"], "network": false, "timeoutMs": 60000,
+    "cost": { "kind": "local", "estimatedMs": 1500, "memoryMb": 120 }, "languages": ["pt", "en"], "idempotent": true
+  }] }
+</script>
+<!-- Código da ferramenta, também inerte: só o Quil o executa, num processo isolado, quando outro app a chama. -->
+<script type="application/quil-tool" id="ocr">
+export async function extract(input, ctx) {
+  ctx.progress(0.1, 'lendo a imagem');
+  const r = await ctx.ocr(input.imagem, { lang: input.lang || 'por' });
+  ctx.progress(1);
+  return { text: r.text, confidence: r.confidence };
+}
+</script>
+<script>
+(function () {
+  'use strict';
+  const lista = document.getElementById('lista');
+  const item = (t) => Object.assign(document.createElement('li'), { textContent: t });
+  // fora do Quil o contrato não é lido por ninguém: avisa em vez de quebrar
+  if (!window.Quil || !window.Quil.nexus) {
+    document.getElementById('ver').disabled = true;
+    lista.replaceChildren(item('Abra este arquivo no Quil Production 4.11 ou mais novo para oferecer a ferramenta aos outros apps.'));
+    return;
+  }
+  document.getElementById('ver').addEventListener('click', async () => {
+    try {
+      const r = await Quil.nexus.exports();
+      const linhas = r.tools.map((t) => t.id + ' ' + t.version + ': ' + t.status + (t.reason ? ' (' + t.reason + ')' : ''));
+      lista.replaceChildren(...[...linhas, ...r.problems].map(item));
+    } catch (e) {
+      lista.replaceChildren(item('Falhou: ' + e.message));
+    }
+  });
+})();
+</script>
+<script>
+// Feedback do app (Quil 4.4.0 ou mais novo): o Quil guarda a mensagem com a versão e os erros recentes; fora do Quil o botão some
+(function () {
+  var b = document.getElementById('feedback-app');
+  if (!b) return;
+  if (!window.Quil || !window.Quil.feedback) { b.hidden = true; return; }
+  b.onclick = function () {
+    Quil.feedback.open({ screen: 'inicio' }).catch(function (e) { b.textContent = 'Feedback indisponível (' + (e.code || e.message) + ')'; });
+  };
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,73 @@
+python python3 py3-pip
+python-pip python3 py3-pip
+python3 python3 py3-pip
+pip python3 py3-pip
+nodejs nodejs npm
+nodejs-lts nodejs npm
+golang go
+clang clang build-base lld
+llvm llvm
+build-essential build-base
+openssh openssh
+openssl openssl
+openssl-tool openssl
+libssl openssl-dev
+tesseract tesseract-ocr
+openjdk-17 openjdk17
+openjdk-21 openjdk21
+openjdk-25 openjdk25
+lua54 lua5.4
+lua53 lua5.3
+lua51 lua5.1
+php php85 php85-phar php85-mbstring php85-openssl php85-curl php85-sqlite3 php85-pdo_sqlite
+dnsutils bind-tools
+netcat-openbsd netcat-openbsd
+iproute2 iproute2
+inetutils inetutils-telnet
+man man-db
+manpages man-pages
+ninja ninja-build
+pkg-config pkgconf
+libxml2 libxml2-dev
+libxslt libxslt-dev
+libffi libffi-dev
+libjpeg-turbo libjpeg-turbo-dev
+libpng libpng-dev
+zlib zlib-dev
+freetype freetype-dev
+libsqlite sqlite-dev
+sqlite sqlite sqlite-dev
+postgresql postgresql18 postgresql18-client
+mariadb mariadb mariadb-client
+redis redis
+apache2 apache2
+nginx nginx
+binutils binutils
+vim-python vim
+neovim neovim
+silversearcher-ag the_silver_searcher
+ripgrep ripgrep
+fd fd
+exa eza
+gnupg gnupg
+mpv mpv
+imagemagick imagemagick
+ffmpeg ffmpeg
+yt-dlp yt-dlp
+aria2 aria2
+tmux tmux
+proot proot
+which which
+p7zip 7zip
+unrar 7zip
+rust rust cargo
+gcc gcc musl-dev
+g++ g++ musl-dev
+ndk-sysroot musl-dev
+libc++ libstdc++
+fftw fftw-dev
+libandroid-support musl
+libandroid-spawn musl
+bash-completion bash-completion
+cronie dcron
+rclone rclone

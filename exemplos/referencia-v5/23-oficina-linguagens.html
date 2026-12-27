@@ -1,0 +1,578 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Oficina de linguagens</title>
+<script type="quil+json">
+{
+  "id": "com.quil.referencia.oficina-linguagens",
+  "name": "Oficina de linguagens",
+  "version": "1.0.0",
+  "minQuil": "4.4.0",
+  "display": "immersive",
+  "description": "Cria, depois de instalado, novas linguagens de desenho (tabelas de palavras para um interpretador próprio) e novos motores de desenho (Canvas 2D, WebGL, SVG, com simetria).",
+  "permissions": [
+    "storage.files"
+  ]
+}
+</script>
+<!-- Notas desta versão para a central Feedback e Erros (e para a próxima IA que mexer no app). -->
+<script type="application/quil-dev+json">
+{
+  "appVersion": "1.0.0",
+  "changes": [
+    "primeira versão da app de referência V5"
+  ],
+  "pending": [],
+  "limitations": [
+    "Registrar linguagem no Quil: Não existe função para registrar uma linguagem nova no Quil (Quil.languages.list/run têm lista fixa); as linguagens criadas valem só dentro deste app.",
+    "Oferecer a linguagem a outros apps: O contrato do Nexus é lido do pacote na instalação; uma linguagem criada depois não vira ferramenta para outros apps sem publicar nova versão."
+  ],
+  "testsDone": [
+    "validador da skill (scripts/validate.mjs): 0 erros e 0 avisos",
+    "interpretador conferido no Node no PC: quadrado e estrela, linguagem em inglês criada por tabela, erros comando_desconhecido, colchete_esperado, fim_inesperado e recursão limitada"
+  ],
+  "testsNotDone": [
+    "aparelho Android físico",
+    "emulador Android",
+    "motor WebGL num WebView real"
+  ],
+  "fixedIssues": []
+}
+</script>
+<!-- Limitações conhecidas (o Quil mostra em Detalhes do app). -->
+<script type="application/quil-limitations+json">
+{
+  "schemaVersion": 1,
+  "items": [
+    {
+      "id": "linguagens.lista-fixa",
+      "feature": "Registrar linguagem no Quil",
+      "summary": "Não existe função para registrar uma linguagem nova no Quil (Quil.languages.list/run têm lista fixa); as linguagens criadas valem só dentro deste app.",
+      "impact": "medium",
+      "evidence": "API do Quil 4.11.0 (scripts/api.json)",
+      "kind": "sdk_gap",
+      "confidence": "reported"
+    },
+    {
+      "id": "nexus.ferramenta-estatica",
+      "feature": "Oferecer a linguagem a outros apps",
+      "summary": "O contrato do Nexus é lido do pacote na instalação; uma linguagem criada depois não vira ferramenta para outros apps sem publicar nova versão.",
+      "impact": "low",
+      "evidence": "API do Quil 4.11.0 (scripts/api.json)",
+      "kind": "sdk_gap",
+      "confidence": "reported"
+    }
+  ]
+}
+</script>
+<style>
+  :root { color-scheme: dark; --fundo: #10131b; --cartao: #171b26; --borda: #343b4f; --texto: #e6e8ef; --suave: #a3abc6; --foco: #7aa2ff;
+    --ok: #4cc38a; --falha: #ff6b6b; --recusa: #f0b84a; --info: #7aa2ff; }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  /* Tela cheia sem esconder nada: as áreas seguras entram UMA vez, aqui na raiz. */
+  body { margin: 0; min-height: 100vh; min-height: 100dvh; background: var(--fundo); color: var(--texto); font: 1rem/1.5 system-ui, sans-serif;
+    padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); }
+  main { max-width: 46rem; margin: 0 auto; }
+  h1 { font-size: 1.45rem; margin: 0; }
+  h2 { font-size: 1.1rem; margin: 0 0 8px; }
+  h3 { font-size: 1rem; margin: 12px 0 6px; }
+  .topo { display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; margin-bottom: 8px; }
+  .intro { color: var(--suave); margin: 4px 0 12px; }
+  .card { background: var(--cartao); border: 1px solid var(--borda); border-radius: 16px; padding: 14px; margin: 12px 0; }
+  .linha { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 8px 0; }
+  :focus-visible { outline: 3px solid var(--foco); outline-offset: 2px; }
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
+  button, input, select, textarea { font: inherit; min-height: 48px; border-radius: 12px; border: 1px solid var(--borda); background: #1f2433; color: inherit; padding: 0 14px; }
+  textarea { padding: 10px 14px; width: 100%; min-height: 96px; resize: vertical; }
+  input, select { max-width: 100%; }
+  input[type="checkbox"], input[type="radio"] { min-height: 24px; width: 24px; height: 24px; }
+  label.opcao { display: inline-flex; align-items: center; gap: 8px; min-height: 48px; }
+  button { cursor: pointer; min-width: 48px; }
+  button.principal { background: #2b4fb3; border-color: #3f66d6; }
+  button.perigo { border-color: var(--falha); }
+  button:disabled { opacity: .55; cursor: default; }
+  button[aria-busy="true"]::after { content: " …"; }
+  .estado { margin: 8px 0; padding: 8px 12px; border-radius: 10px; border-left: 4px solid var(--borda); color: var(--suave); white-space: pre-wrap; overflow-wrap: anywhere; }
+  .estado:empty { display: none; }
+  .estado[data-tipo="carregando"] { border-color: var(--info); color: var(--texto); }
+  .estado[data-tipo="ok"] { border-color: var(--ok); color: var(--texto); }
+  .estado[data-tipo="vazio"] { border-color: var(--borda); }
+  .estado[data-tipo="recusa"] { border-color: var(--recusa); color: var(--texto); }
+  .estado[data-tipo="falha"] { border-color: var(--falha); color: var(--texto); }
+  .estado[data-tipo="info"] { border-color: var(--info); }
+  .aviso { background: #3a2c12; border: 1px solid var(--recusa); border-radius: 12px; padding: 10px 12px; }
+  ul.itens { list-style: none; padding: 0; margin: 8px 0; }
+  ul.itens li { padding: 8px 10px; border-bottom: 1px solid var(--borda); overflow-wrap: anywhere; }
+  ul.itens li.vazio { color: var(--suave); font-style: italic; }
+  ul.itens li button { margin: 4px 4px 0 0; }
+  pre { background: #0b0e14; border: 1px solid var(--borda); border-radius: 10px; padding: 10px; overflow: auto; max-height: 18rem; white-space: pre-wrap; overflow-wrap: anywhere; font: .85rem/1.4 ui-monospace, monospace; }
+  pre:empty { display: none; }
+  .neg { border-color: var(--recusa); }
+  .lacunas li { color: var(--suave); }
+  code { font: .9em ui-monospace, monospace; }
+  canvas { max-width: 100%; border-radius: 10px; background: #0b0e14; }
+  .medidor { height: 12px; background: #0b0e14; border-radius: 6px; overflow: hidden; border: 1px solid var(--borda); }
+  .medidor > span { display: block; height: 100%; background: var(--info); width: 0; }
+  canvas#tela { width: 100%; max-width: 30rem; aspect-ratio: 1; background: #0b0e14; border-radius: 12px; border: 1px solid var(--borda); }
+  textarea { width: 100%; min-height: 9rem; font-family: ui-monospace, monospace; }
+  .tabela { display: grid; grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr)); gap: 6px; }
+  .tabela label { display: flex; flex-direction: column; font-size: .85rem; }
+</style>
+</head>
+<body>
+<main>
+<header class="topo"><h1>Oficina de linguagens</h1><button id="feedback" type="button">Enviar feedback</button></header>
+<p id="aviso-quil" class="aviso" role="alert" hidden></p>
+<p class="intro">Uma linguagem aqui é uma <strong>tabela de palavras</strong> lida por um interpretador próprio (estilo Logo): crie uma linguagem nova sem atualizar o app — por exemplo em inglês ou com palavras inventadas. Um motor de desenho é uma <strong>receita</strong> (base Canvas 2D, WebGL ou SVG, espessura, simetria, fundo). Linguagens e motores ficam salvos no app e podem ser exportados e importados como JSON.</p>
+<section class="card" aria-labelledby="prog-t">
+  <h2 id="prog-t">1. Programa</h2>
+  <div class="linha">
+    <label for="ling-sel">Linguagem</label><select id="ling-sel"></select>
+    <label for="motor-sel">Motor</label><select id="motor-sel"></select>
+  </div>
+  <label for="programa">Código</label>
+  <textarea id="programa" spellcheck="false"># quadrados girando (dados de exemplo)
+aprenda quadrado :lado
+  repita 4 [ frente :lado direita 90 ]
+fim
+cor azul
+repita 12 [ quadrado 80 direita 30 ]
+cor amarelo
+sobe frente 120 desce
+repita 5 [ frente 40 direita 144 ]</textarea>
+  <div class="linha">
+    <button id="rodar" class="principal" type="button" data-livre>Desenhar</button>
+    <button id="salvar-prog" type="button">Salvar programa</button>
+    <button id="exportar-svg" type="button">Exportar SVG</button>
+    <button id="exportar-png" type="button">Exportar PNG</button>
+  </div>
+  <p id="prog-estado" class="estado" role="status"></p>
+  <canvas id="tela" width="600" height="600" aria-label="Desenho produzido pelo programa"></canvas>
+</section>
+<section class="card" aria-labelledby="nl-t">
+  <h2 id="nl-t">2. Criar linguagem</h2>
+  <label for="nl-nome">Nome da linguagem</label><input id="nl-nome" value="Turtle-EN">
+  <div class="linha"><button id="nl-ingles" type="button" data-livre>Preencher em inglês</button><button id="nl-copiar" type="button" data-livre>Copiar da selecionada</button></div>
+  <div id="nl-tabela" class="tabela"></div>
+  <div class="linha">
+    <button id="nl-criar" class="principal" type="button" data-livre>Criar linguagem</button>
+    <button id="nl-exportar" type="button">Exportar JSON</button>
+    <button id="nl-importar" type="button">Importar JSON</button>
+    <button id="nl-apagar" class="perigo" type="button">Apagar selecionada</button>
+  </div>
+  <p id="nl-estado" class="estado" role="status"></p>
+</section>
+<section class="card" aria-labelledby="nm-t">
+  <h2 id="nm-t">3. Criar motor de desenho</h2>
+  <div class="linha">
+    <label for="nm-nome">Nome</label><input id="nm-nome" value="Caleidoscópio">
+    <label for="nm-base">Base</label><select id="nm-base"><option value="canvas">Canvas 2D</option><option value="webgl">WebGL</option><option value="svg">SVG</option></select>
+  </div>
+  <div class="linha">
+    <label for="nm-simetria">Simetria</label><input id="nm-simetria" type="number" min="1" max="12" value="6">
+    <label for="nm-esp">Espessura ×</label><input id="nm-esp" type="number" min="0.5" max="4" step="0.5" value="1">
+    <label for="nm-fundo">Fundo</label><input id="nm-fundo" type="color" value="#0b0e14">
+  </div>
+  <div class="linha"><button id="nm-criar" class="principal" type="button" data-livre>Criar motor</button><button id="nm-apagar" class="perigo" type="button">Apagar selecionado</button></div>
+  <p id="nm-estado" class="estado" role="status"></p>
+</section>
+<section class="card neg" aria-labelledby="neg-t">
+  <h2 id="neg-t">Caso negativo</h2>
+  <p>Rodar um programa com um comando que a linguagem não tem (<code>voe 10</code>).</p>
+  <p><strong>Resultado esperado:</strong> recusa com <code>comando_desconhecido</code> e o número da linha; o desenho anterior continua na tela.</p>
+  <button id="neg-rodar" type="button" data-livre>Executar caso negativo</button>
+  <p id="neg-saida" class="estado" role="status"></p>
+</section>
+<section class="card lacunas" aria-labelledby="lac-t"><h2 id="lac-t">Limitações declaradas</h2><ul class="itens"><li><strong>Registrar linguagem no Quil</strong> — Não existe função para registrar uma linguagem nova no Quil (Quil.languages.list/run têm lista fixa); as linguagens criadas valem só dentro deste app.</li><li><strong>Oferecer a linguagem a outros apps</strong> — O contrato do Nexus é lido do pacote na instalação; uma linguagem criada depois não vira ferramenta para outros apps sem publicar nova versão.</li></ul></section>
+</main>
+<script>
+// Base comum das apps de referência V5 (igual em todas): estados visíveis, erros com e.code e e.message,
+// aviso fora do Quil, botão de feedback, caso negativo executável e navegação por teclado/controle (setas).
+window.UI = (function () {
+  'use strict';
+  const $ = (id) => document.getElementById(id);
+  const temQuil = typeof window.Quil === 'object' && window.Quil !== null;
+
+  /** Mostra um estado visível: carregando | vazio | recusa | falha | ok | info. */
+  function status(id, tipo, texto) {
+    const el = $(id);
+    if (!el) return;
+    el.dataset.tipo = tipo;
+    el.textContent = texto;
+  }
+  /** Sempre "código: mensagem", para quem lê o erro saber o que aconteceu. */
+  function erroTexto(e) {
+    if (!e) return 'erro: desconhecido';
+    return (e.code || e.name || 'erro') + ': ' + (e.message || String(e));
+  }
+  const RECUSAS = ['permission_denied', 'android_permission_denied', 'android_special_permission_needed', 'not_allowed', 'auth_failed', 'trusted_mode_off'];
+  const ENTRADA = ['not_found', 'bad_args', 'bad_path', 'bad_type'];
+  function tipoDoErro(e) {
+    if (e && e.code === 'cancelled') return 'info';
+    // entrada que não existe ou não serve (arquivo, modelo, argumento): o usuário corrige; não é defeito do app
+    if (e && ENTRADA.includes(e.code)) return 'entrada';
+    return e && RECUSAS.includes(e.code) ? 'recusa' : 'falha';
+  }
+  /** Falha tratada: estado na tela + registro na central Feedback e Erros (menos cancelamento e recusa). */
+  function falha(id, e, onde) {
+    const tipo = tipoDoErro(e);
+    const dica = tipo === 'recusa' ? ' — permita em Detalhes do app, no Quil, e toque de novo.'
+      : tipo === 'info' ? ' — nada foi alterado.' : tipo === 'entrada' ? ' — confira o que foi informado; nada foi alterado.' : ' — toque de novo para tentar outra vez.';
+    status(id, tipo === 'entrada' ? 'recusa' : tipo, (tipo === 'recusa' ? 'Recusado: ' : tipo === 'info' ? 'Cancelado: ' : tipo === 'entrada' ? 'Não deu: ' : 'Falhou: ') + erroTexto(e) + dica);
+    if (temQuil && Quil.errors && tipo === 'falha') Quil.errors.report(e, { code: onde || 'app' }).catch(() => {});
+    return tipo;
+  }
+  /** Liga um botão a uma ação assíncrona; desativa enquanto roda (evita toque duplo). */
+  function liga(id, fn) {
+    const b = $(id);
+    if (!b) return;
+    b.addEventListener('click', async () => {
+      if (b.disabled) return;
+      b.disabled = true;
+      b.setAttribute('aria-busy', 'true');
+      try { await fn(); } catch (e) { console.error(e); } finally { b.disabled = false; b.removeAttribute('aria-busy'); }
+    });
+  }
+  /** Preenche uma lista; sem itens mostra o estado vazio. fmt(item, li) pode devolver texto ou montar o li. */
+  function lista(id, itens, vazio, fmt) {
+    const ul = $(id);
+    if (!ul) return;
+    ul.textContent = '';
+    if (!itens || !itens.length) {
+      const li = document.createElement('li');
+      li.className = 'vazio';
+      li.textContent = vazio;
+      ul.appendChild(li);
+      return;
+    }
+    for (const it of itens) {
+      const li = document.createElement('li');
+      const r = fmt ? fmt(it, li) : String(it);
+      if (typeof r === 'string') li.textContent = r;
+      ul.appendChild(li);
+    }
+  }
+  /** Botão auxiliar dentro de listas. */
+  function botao(texto, fn, classe) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = texto;
+    if (classe) b.className = classe;
+    b.addEventListener('click', async () => { b.disabled = true; try { await fn(); } finally { b.disabled = false; } });
+    return b;
+  }
+  /**
+   * Caso negativo: fn deve REJEITAR com um dos códigos esperados (ou devolver {passou, obtido}).
+   * O resultado obtido aparece ao lado do esperado.
+   */
+  function negativo(codigos, fn) {
+    liga('neg-rodar', async () => {
+      status('neg-saida', 'carregando', 'Executando o caso negativo…');
+      try {
+        const r = await fn();
+        if (r && typeof r.passou === 'boolean') status('neg-saida', r.passou ? 'ok' : 'falha', (r.passou ? 'CONFERE — ' : 'DIVERGENTE — ') + 'obtido: ' + r.obtido);
+        else status('neg-saida', 'falha', 'DIVERGENTE — a chamada deveria falhar, mas resolveu: ' + JSON.stringify(r));
+      } catch (e) {
+        const confere = !codigos.length || codigos.includes(e.code);
+        status('neg-saida', confere ? 'ok' : 'falha', (confere ? 'CONFERE — recusou como esperado. ' : 'DIVERGENTE — recusou com outro código. ') + 'Obtido: ' + erroTexto(e));
+      }
+    });
+  }
+  /** Lê o manifesto embutido (para comparar minQuil com a versão do Quil). */
+  function manifesto() {
+    try { return JSON.parse(document.querySelector('script[type="quil+json"]').textContent); } catch (e) { return {}; }
+  }
+  function versaoMenor(a, b) {
+    const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number);
+    for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) < (y[i] || 0); }
+    return false;
+  }
+  // Setas (teclado, controle remoto de TV e D-pad de controle) movem o foco entre os controles da página.
+  function focaveis() {
+    return [...document.querySelectorAll('button, input, select, textarea, a[href], [tabindex="0"]')]
+      .filter((el) => !el.disabled && !el.hidden && el.offsetParent !== null);
+  }
+  document.addEventListener('keydown', (ev) => {
+    if (!['ArrowDown', 'ArrowUp'].includes(ev.key)) return;
+    const alvo = document.activeElement;
+    if (alvo && (alvo.tagName === 'TEXTAREA' || alvo.tagName === 'SELECT' || (alvo.tagName === 'INPUT' && alvo.type !== 'checkbox' && alvo.type !== 'radio'))) return;
+    const lista2 = focaveis();
+    if (!lista2.length) return;
+    const i = lista2.indexOf(alvo);
+    const prox = ev.key === 'ArrowDown' ? lista2[Math.min(lista2.length - 1, i + 1)] : lista2[Math.max(0, i - 1)];
+    if (prox) { prox.focus(); ev.preventDefault(); }
+  });
+  function iniciar() {
+    const aviso = $('aviso-quil');
+    const fb = $('feedback');
+    if (!temQuil) {
+      // Fora do Quil (navegador comum): explica e desativa o que depende do Quil; os botões data-livre continuam.
+      aviso.hidden = false;
+      aviso.textContent = 'Este app foi feito para o Quil Production. Fora dele (navegador comum) as funções do Quil não existem: '
+        + 'importe o arquivo no Quil para usar. Os botões que dependem do Quil ficam desativados.';
+      document.querySelectorAll('button:not([data-livre])').forEach((b) => { b.disabled = true; });
+      if (fb) fb.hidden = true;
+      return false;
+    }
+    const m = manifesto();
+    if (m.minQuil && Quil.version && versaoMenor(Quil.version, m.minQuil)) {
+      aviso.hidden = false;
+      aviso.textContent = 'Este app pede o Quil ' + m.minQuil + ' ou mais novo; este é o ' + Quil.version + '. Atualize o Quil: algumas funções vão falhar.';
+    }
+    if (fb) {
+      if (!Quil.feedback) fb.hidden = true;
+      else fb.addEventListener('click', () => Quil.feedback.open({ screen: document.title }).catch((e) => { aviso.hidden = false; falha('aviso-quil', e, 'feedback'); }));
+    }
+    return true;
+  }
+  return { $, temQuil, status, erroTexto, falha, liga, lista, botao, negativo, iniciar };
+})();
+</script>
+<script>
+(function () {
+  'use strict';
+  const { $, status, falha, liga, negativo } = UI;
+  // ------------------------------------------------------------------ interpretador de linguagens de tartaruga definidas em JSON
+  // Uma "linguagem" é só uma tabela de palavras -> primitivas; o interpretador é o mesmo. Criar linguagem = criar tabela.
+  const PRIMITIVAS = ['frente', 'tras', 'direita', 'esquerda', 'repita', 'aprenda', 'fim', 'cor', 'sobe', 'desce', 'centro', 'espessura'];
+  const PORTUGUES = { nome: 'Tartaruga-BR', palavras: { frente: 'frente', tras: 'trás', direita: 'direita', esquerda: 'esquerda', repita: 'repita', aprenda: 'aprenda', fim: 'fim', cor: 'cor', sobe: 'sobe', desce: 'desce', centro: 'centro', espessura: 'espessura' } };
+  function erroLing(codigo, msg, linha) { return Object.assign(new Error((linha ? 'linha ' + linha + ': ' : '') + msg), { code: codigo }); }
+  function validarLinguagem(l) {
+    if (!l || typeof l.nome !== 'string' || !l.nome.trim() || l.nome.length > 40) throw erroLing('linguagem_invalida', 'a linguagem precisa de um nome (até 40 letras)');
+    const vistas = new Set();
+    for (const p of PRIMITIVAS) {
+      const w = l.palavras && l.palavras[p];
+      if (typeof w !== 'string' || !/^[\p{L}_][\p{L}\p{N}_]{0,19}$/u.test(w)) throw erroLing('linguagem_invalida', 'palavra para "' + p + '" inválida: use só letras, números e _');
+      const k = w.toLowerCase(); if (vistas.has(k)) throw erroLing('linguagem_invalida', 'a palavra "' + w + '" foi usada duas vezes'); vistas.add(k);
+    }
+    return l;
+  }
+  function tokens(fonte) {
+    const t = []; fonte.split('\n').forEach((linha, i) => {
+      const s = linha.replace(/#.*/, '');
+      const re = /\[|\]|:?[\p{L}_][\p{L}\p{N}_]*|-?\d+(?:\.\d+)?|\S/gu; let m;
+      while ((m = re.exec(s))) t.push({ v: m[0], linha: i + 1 });
+    });
+    return t;
+  }
+  /** Compila o texto para uma árvore usando a tabela da linguagem. */
+  function compilar(fonte, ling) {
+    const mapa = new Map(Object.entries(ling.palavras).map(([p, w]) => [w.toLowerCase(), p]));
+    const tk = tokens(fonte); let i = 0; const procs = new Map();
+    const num = () => { const x = tk[i++]; if (!x) throw erroLing('fim_inesperado', 'faltou um número no fim'); if (/^:/.test(x.v)) return { arg: x.v.slice(1) }; if (!/^-?\d/.test(x.v)) throw erroLing('numero_esperado', 'esperava um número e veio "' + x.v + '"', x.linha); return { n: Number(x.v) }; };
+    function bloco(ate) {
+      const r = [];
+      while (i < tk.length) {
+        const x = tk[i];
+        if (ate === ']' && x.v === ']') { i++; return r; }
+        if (ate === 'fim' && mapa.get(x.v.toLowerCase()) === 'fim') { i++; return r; }
+        i++;
+        const p = mapa.get(x.v.toLowerCase());
+        if (p === 'frente' || p === 'tras' || p === 'direita' || p === 'esquerda' || p === 'espessura') r.push({ op: p, a: num(), linha: x.linha });
+        else if (p === 'sobe' || p === 'desce' || p === 'centro') r.push({ op: p, linha: x.linha });
+        else if (p === 'cor') { const c = tk[i++]; if (!c) throw erroLing('fim_inesperado', 'faltou a cor', x.linha); r.push({ op: 'cor', c: c.v, linha: x.linha }); }
+        else if (p === 'repita') { const n = num(); if (!tk[i] || tk[i].v !== '[') throw erroLing('colchete_esperado', 'depois do número vem [', x.linha); i++; r.push({ op: 'repita', a: n, corpo: bloco(']'), linha: x.linha }); }
+        else if (p === 'aprenda') {
+          const nome = tk[i++]; if (!nome || !/^[\p{L}_]/u.test(nome.v) || mapa.has(nome.v.toLowerCase())) throw erroLing('nome_invalido', 'nome de procedimento inválido', x.linha);
+          const args = []; while (tk[i] && /^:/.test(tk[i].v)) args.push(tk[i++].v.slice(1));
+          procs.set(nome.v.toLowerCase(), { args, corpo: null }); procs.get(nome.v.toLowerCase()).corpo = bloco('fim');
+        } else if (procs.has(x.v.toLowerCase())) { const pr = procs.get(x.v.toLowerCase()); r.push({ op: 'chama', nome: x.v.toLowerCase(), a: pr.args.map(() => num()), linha: x.linha }); }
+        else throw erroLing('comando_desconhecido', 'não conheço "' + x.v + '" na linguagem ' + ling.nome, x.linha);
+      }
+      if (ate) throw erroLing('fim_inesperado', 'faltou fechar com ' + (ate === ']' ? ']' : ling.palavras.fim));
+      return r;
+    }
+    const corpo = bloco(null);
+    return { corpo, procs };
+  }
+  /** Executa e devolve segmentos {x1,y1,x2,y2,cor,esp}; limite de passos evita laço infinito. */
+  function executar(prog, limite = 200000) {
+    const segs = []; const t = { x: 0, y: 0, ang: -90, caneta: true, cor: '#4cc38a', esp: 2 }; let passos = 0;
+    const val = (a, env) => ('n' in a ? a.n : (a.arg in env ? env[a.arg] : (() => { throw erroLing('argumento_desconhecido', 'não há :' + a.arg + ' aqui'); })()));
+    function rodar(lista, env, prof) {
+      if (prof > 64) throw erroLing('recursao_profunda', 'chamadas aninhadas demais (mais de 64)');
+      for (const c of lista) {
+        if (++passos > limite) throw erroLing('passos_demais', 'o programa passou de ' + limite + ' passos', c.linha);
+        if (c.op === 'frente' || c.op === 'tras') { const d = val(c.a, env) * (c.op === 'tras' ? -1 : 1); const r = (t.ang * Math.PI) / 180; const nx = t.x + Math.cos(r) * d, ny = t.y + Math.sin(r) * d; if (t.caneta) segs.push({ x1: t.x, y1: t.y, x2: nx, y2: ny, cor: t.cor, esp: t.esp }); t.x = nx; t.y = ny; }
+        else if (c.op === 'direita') t.ang += val(c.a, env); else if (c.op === 'esquerda') t.ang -= val(c.a, env);
+        else if (c.op === 'sobe') t.caneta = false; else if (c.op === 'desce') t.caneta = true;
+        else if (c.op === 'centro') { t.x = 0; t.y = 0; t.ang = -90; }
+        else if (c.op === 'espessura') t.esp = Math.max(0.5, Math.min(20, val(c.a, env)));
+        else if (c.op === 'cor') t.cor = CORES[c.c.toLowerCase()] || (/^#[0-9a-f]{6}$/i.test(c.c) ? c.c : t.cor);
+        else if (c.op === 'repita') { const n = Math.floor(val(c.a, env)); for (let k = 0; k < n; k++) rodar(c.corpo, env, prof + 1); }
+        else if (c.op === 'chama') { const pr = prog.procs.get(c.nome); const e2 = {}; pr.args.forEach((a, k) => { e2[a] = val(c.a[k], env); }); rodar(pr.corpo, e2, prof + 1); }
+      }
+    }
+    rodar(prog.corpo, {}, 0);
+    return segs;
+  }
+  const CORES = { verde: '#4cc38a', azul: '#5b8cff', vermelho: '#ff6b6b', amarelo: '#f0b84a', branco: '#e6e8ef', roxo: '#b48cff', green: '#4cc38a', blue: '#5b8cff', red: '#ff6b6b', yellow: '#f0b84a', white: '#e6e8ef' };
+
+  const INGLES = { frente: 'forward', tras: 'back', direita: 'right', esquerda: 'left', repita: 'repeat', aprenda: 'to', fim: 'end', cor: 'color', sobe: 'penup', desce: 'pendown', centro: 'home', espessura: 'width' };
+  const MOTORES_BASE = [{ nome: 'Canvas simples', base: 'canvas', simetria: 1, esp: 1, fundo: '#0b0e14' }, { nome: 'WebGL', base: 'webgl', simetria: 1, esp: 1, fundo: '#0b0e14' }];
+  let linguagens = [PORTUGUES], motores = MOTORES_BASE.slice(), ultimos = [];
+  const temQ = !!window.Quil;
+
+  function preencherSelects() {
+    const s1 = $('ling-sel'), s2 = $('motor-sel'), v1 = s1.value, v2 = s2.value;
+    s1.textContent = ''; s2.textContent = '';
+    linguagens.forEach((l, i) => s1.appendChild(Object.assign(document.createElement('option'), { value: String(i), textContent: l.nome })));
+    motores.forEach((m, i) => s2.appendChild(Object.assign(document.createElement('option'), { value: String(i), textContent: m.nome + ' (' + m.base + (m.simetria > 1 ? ', simetria ' + m.simetria : '') + ')' })));
+    if (v1 && linguagens[v1]) s1.value = v1; if (v2 && motores[v2]) s2.value = v2;
+  }
+  function tabela(palavras) {
+    const t = $('nl-tabela'); t.textContent = '';
+    for (const p of PRIMITIVAS) { const l = document.createElement('label'); l.textContent = p; const i = document.createElement('input'); i.id = 'nl-' + p; i.value = palavras[p] || ''; i.setAttribute('aria-label', 'Palavra para ' + p); l.appendChild(i); t.appendChild(l); }
+  }
+  tabela(INGLES);
+
+  // ------------------------------------------------------------------ motores: canvas, webgl e svg; simetria gira os segmentos
+  function aplicarSimetria(segs, n) {
+    if (n <= 1) return segs;
+    const r = []; for (let k = 0; k < n; k++) { const a = (2 * Math.PI * k) / n, c = Math.cos(a), s = Math.sin(a); for (const g of segs) r.push({ x1: g.x1 * c - g.y1 * s, y1: g.x1 * s + g.y1 * c, x2: g.x2 * c - g.y2 * s, y2: g.x2 * s + g.y2 * c, cor: g.cor, esp: g.esp }); }
+    return r;
+  }
+  function escala(segs, W) {
+    let m = 1; for (const g of segs) m = Math.max(m, Math.abs(g.x1), Math.abs(g.y1), Math.abs(g.x2), Math.abs(g.y2));
+    return (W / 2 - 10) / m;
+  }
+  function desenharCanvas(segs, motor) {
+    const cv = $('tela'), g = cv.getContext('2d'), W = cv.width, k = escala(segs, W);
+    g.fillStyle = motor.fundo; g.fillRect(0, 0, W, W); g.lineCap = 'round';
+    for (const s of segs) { g.strokeStyle = s.cor; g.lineWidth = s.esp * motor.esp; g.beginPath(); g.moveTo(W / 2 + s.x1 * k, W / 2 + s.y1 * k); g.lineTo(W / 2 + s.x2 * k, W / 2 + s.y2 * k); g.stroke(); }
+  }
+  let glCanvas = null;
+  function desenharWebGL(segs, motor) {
+    // desenha num canvas WebGL fora da tela e copia o quadro para a tela visível
+    glCanvas = glCanvas || Object.assign(document.createElement('canvas'), { width: 600, height: 600 });
+    const gl = glCanvas.getContext('webgl', { preserveDrawingBuffer: true });
+    if (!gl) throw erroLing('webgl_indisponivel', 'este WebView não oferece WebGL');
+    const vs = 'attribute vec2 p; attribute vec3 c; varying vec3 v; void main(){ v = c; gl_Position = vec4(p, 0.0, 1.0); }';
+    const fs = 'precision mediump float; varying vec3 v; void main(){ gl_FragColor = vec4(v, 1.0); }';
+    const sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw erroLing('shader', gl.getShaderInfoLog(o)); return o; };
+    const pr = gl.createProgram(); gl.attachShader(pr, sh(gl.VERTEX_SHADER, vs)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, fs)); gl.linkProgram(pr); gl.useProgram(pr);
+    const k = escala(segs, 2) ; const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);
+    const dados = new Float32Array(segs.length * 10); let o = 0;
+    for (const s of segs) { const c = rgb(s.cor); dados.set([s.x1 * k, -s.y1 * k, ...c, s.x2 * k, -s.y2 * k, ...c], o); o += 10; }
+    const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, dados, gl.STATIC_DRAW);
+    const ap = gl.getAttribLocation(pr, 'p'), ac = gl.getAttribLocation(pr, 'c');
+    gl.enableVertexAttribArray(ap); gl.vertexAttribPointer(ap, 2, gl.FLOAT, false, 20, 0); gl.enableVertexAttribArray(ac); gl.vertexAttribPointer(ac, 3, gl.FLOAT, false, 20, 8);
+    const f = rgb(motor.fundo); gl.viewport(0, 0, 600, 600); gl.clearColor(f[0], f[1], f[2], 1); gl.clear(gl.COLOR_BUFFER_BIT);
+    gl.drawArrays(gl.LINES, 0, segs.length * 2);
+    const g = $('tela').getContext('2d'); g.drawImage(glCanvas, 0, 0, $('tela').width, $('tela').height);
+  }
+  function svgDe(segs, motor) {
+    const W = 600, k = escala(segs, W);
+    const linhas = segs.map((s) => '<line x1="' + (W / 2 + s.x1 * k).toFixed(1) + '" y1="' + (W / 2 + s.y1 * k).toFixed(1) + '" x2="' + (W / 2 + s.x2 * k).toFixed(1) + '" y2="' + (W / 2 + s.y2 * k).toFixed(1) + '" stroke="' + s.cor + '" stroke-width="' + (s.esp * motor.esp) + '" stroke-linecap="round"/>');
+    return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + W + ' ' + W + '"><rect width="100%" height="100%" fill="' + motor.fundo + '"/>' + linhas.join('') + '</svg>';
+  }
+  async function desenharSvg(segs, motor) {
+    const img = new Image(); const url = URL.createObjectURL(new Blob([svgDe(segs, motor)], { type: 'image/svg+xml' }));
+    await new Promise((ok, nao) => { img.onload = ok; img.onerror = () => nao(erroLing('svg', 'o SVG não carregou')); img.src = url; });
+    const cv = $('tela'); cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height); URL.revokeObjectURL(url);
+  }
+  async function rodar() {
+    const ling = linguagens[Number($('ling-sel').value) || 0], motor = motores[Number($('motor-sel').value) || 0];
+    const t0 = performance.now();
+    const segs = aplicarSimetria(executar(compilar($('programa').value, ling)), motor.simetria);
+    if (motor.base === 'webgl') desenharWebGL(segs, motor); else if (motor.base === 'svg') await desenharSvg(segs, motor); else desenharCanvas(segs, motor);
+    ultimos = segs;
+    return { n: segs.length, ms: performance.now() - t0, ling: ling.nome, motor: motor.nome };
+  }
+  liga('rodar', async () => {
+    try { const r = await rodar(); status('prog-estado', r.n ? 'ok' : 'vazio', r.n ? r.n + ' traços em ' + r.ms.toFixed(0) + ' ms (' + r.ling + ' · ' + r.motor + ').' : 'O programa rodou mas não desenhou nada (caneta levantada?).'); }
+    catch (e) { status('prog-estado', 'falha', UI.erroTexto(e)); }
+  });
+
+  // ------------------------------------------------------------------ criar linguagem e motor (valem já, antes de salvar)
+  function lerTabela() { const p = {}; for (const k of PRIMITIVAS) p[k] = $('nl-' + k).value.trim(); return { nome: $('nl-nome').value.trim(), palavras: p }; }
+  liga('nl-ingles', async () => tabela(INGLES));
+  liga('nl-copiar', async () => { const l = linguagens[Number($('ling-sel').value) || 0]; tabela(l.palavras); $('nl-nome').value = l.nome + ' (cópia)'; });
+  async function salvarTudo() { if (temQ) { await Quil.fs.writeJSON('oficina/linguagens.json', linguagens.slice(1)); await Quil.fs.writeJSON('oficina/motores.json', motores.slice(MOTORES_BASE.length)); } }
+  liga('nl-criar', async () => {
+    try {
+      const l = validarLinguagem(lerTabela());
+      if (linguagens.some((x) => x.nome.toLowerCase() === l.nome.toLowerCase())) throw erroLing('linguagem_invalida', 'já existe uma linguagem com esse nome');
+      linguagens.push(l); preencherSelects(); $('ling-sel').value = String(linguagens.length - 1);
+      await salvarTudo();
+      status('nl-estado', 'ok', 'Linguagem "' + l.nome + '" criada' + (temQ ? ' e salva' : ' (fora do Quil: só nesta sessão)') + '. Escreva o programa com as palavras novas.');
+    } catch (e) { status('nl-estado', 'falha', UI.erroTexto(e)); }
+  });
+  liga('nm-criar', async () => {
+    try {
+      const m = { nome: $('nm-nome').value.trim().slice(0, 40), base: $('nm-base').value, simetria: Math.max(1, Math.min(12, Math.round(Number($('nm-simetria').value) || 1))), esp: Math.max(0.5, Math.min(4, Number($('nm-esp').value) || 1)), fundo: /^#[0-9a-f]{6}$/i.test($('nm-fundo').value) ? $('nm-fundo').value : '#0b0e14' };
+      if (!m.nome) throw erroLing('motor_invalido', 'dê um nome ao motor');
+      motores.push(m); preencherSelects(); $('motor-sel').value = String(motores.length - 1);
+      await salvarTudo(); const r = await rodar();
+      status('nm-estado', 'ok', 'Motor "' + m.nome + '" criado: ' + r.n + ' traços em ' + r.ms.toFixed(0) + ' ms.');
+    } catch (e) { status('nm-estado', 'falha', UI.erroTexto(e)); }
+  });
+
+  negativo([], async () => {
+    const antes = $('tela').toDataURL();
+    try { executar(compilar('frente 10\nvoe 10', linguagens[0])); return { passou: false, obtido: 'o programa rodou!' }; }
+    catch (e) { return { passou: e.code === 'comando_desconhecido' && /linha 2/.test(e.message) && $('tela').toDataURL() === antes, obtido: UI.erroTexto(e) }; }
+  });
+
+  preencherSelects();
+  if (!UI.iniciar()) { rodar().catch(() => {}); return; }
+
+  // ------------------------------------------------------------------ persistência, exportação e importação
+  liga('salvar-prog', async () => { try { await Quil.fs.writeText('oficina/programa.txt', $('programa').value); status('prog-estado', 'ok', 'Programa salvo.'); } catch (e) { falha('prog-estado', e, 'salvar'); } });
+  liga('exportar-svg', async () => {
+    if (!ultimos.length) { status('prog-estado', 'vazio', 'Desenhe primeiro.'); return; }
+    try { const r = await Quil.files.save(svgDe(ultimos, motores[Number($('motor-sel').value) || 0]), { name: 'desenho.svg', mime: 'image/svg+xml' }); status('prog-estado', 'ok', 'SVG salvo' + (r.path ? ' em ' + r.path : '') + '.'); }
+    catch (e) { falha('prog-estado', e, 'svg'); }
+  });
+  liga('exportar-png', async () => {
+    try { const b = await new Promise((ok) => $('tela').toBlob(ok, 'image/png')); const r = await Quil.files.save(b, { name: 'desenho.png', mime: 'image/png' }); status('prog-estado', 'ok', 'PNG salvo' + (r.path ? ' em ' + r.path : '') + '.'); }
+    catch (e) { falha('prog-estado', e, 'png'); }
+  });
+  liga('nl-exportar', async () => {
+    const l = linguagens[Number($('ling-sel').value) || 0];
+    try { const r = await Quil.files.save(JSON.stringify({ formato: 'oficina-linguagem/1', linguagem: l }, null, 2), { name: l.nome.replace(/[^\w-]+/g, '_') + '.json', mime: 'application/json' }); status('nl-estado', 'ok', 'Exportada' + (r.path ? ' em ' + r.path : '') + '.'); }
+    catch (e) { falha('nl-estado', e, 'exportar'); }
+  });
+  liga('nl-importar', async () => {
+    try {
+      const [arq] = await Quil.files.pick({ accept: ['application/json'] });
+      if (!arq) return;
+      const j = JSON.parse(await Quil.files.readText(arq));
+      if (!j || j.formato !== 'oficina-linguagem/1') throw erroLing('linguagem_invalida', 'arquivo não é uma linguagem da Oficina');
+      const l = validarLinguagem(j.linguagem);
+      if (linguagens.some((x) => x.nome.toLowerCase() === l.nome.toLowerCase())) l.nome += ' (importada)';
+      linguagens.push({ nome: l.nome, palavras: l.palavras }); preencherSelects(); await salvarTudo();
+      status('nl-estado', 'ok', 'Linguagem "' + l.nome + '" importada.');
+    } catch (e) { if (e instanceof SyntaxError) status('nl-estado', 'falha', 'json_invalido: ' + e.message); else falha('nl-estado', e, 'importar'); }
+  });
+  liga('nl-apagar', async () => {
+    const i = Number($('ling-sel').value) || 0;
+    if (i === 0) { status('nl-estado', 'recusa', 'A Tartaruga-BR é a linguagem base e não pode ser apagada.'); return; }
+    const nome = linguagens[i].nome; linguagens.splice(i, 1); preencherSelects(); await salvarTudo().catch((e) => falha('nl-estado', e, 'salvar'));
+    status('nl-estado', 'ok', 'Linguagem "' + nome + '" apagada.');
+  });
+  liga('nm-apagar', async () => {
+    const i = Number($('motor-sel').value) || 0;
+    if (i < MOTORES_BASE.length) { status('nm-estado', 'recusa', 'Os motores base não podem ser apagados.'); return; }
+    const nome = motores[i].nome; motores.splice(i, 1); preencherSelects(); await salvarTudo().catch((e) => falha('nm-estado', e, 'salvar'));
+    status('nm-estado', 'ok', 'Motor "' + nome + '" apagado.');
+  });
+
+  // recupera o que foi criado depois da instalação
+  (async () => {
+    await Quil.fs.mkdir('oficina').catch(() => {});
+    const ler = async (p) => ((await Quil.fs.exists(p)) ? Quil.fs.readJSON(p) : []);
+    for (const l of await ler('oficina/linguagens.json')) { try { linguagens.push(validarLinguagem(l)); } catch (e) { status('nl-estado', 'falha', 'Linguagem salva ignorada: ' + UI.erroTexto(e)); } }
+    motores = MOTORES_BASE.concat(await ler('oficina/motores.json'));
+    if (await Quil.fs.exists('oficina/programa.txt')) $('programa').value = await Quil.fs.readText('oficina/programa.txt');
+    preencherSelects();
+    status('nl-estado', 'vazio', (linguagens.length - 1) + ' linguagem(ns) e ' + (motores.length - MOTORES_BASE.length) + ' motor(es) criados por você.');
+    await rodar();
+  })().catch((e) => falha('prog-estado', e, 'restaurar'));
+})();
+</script>
+</body>
+</html>

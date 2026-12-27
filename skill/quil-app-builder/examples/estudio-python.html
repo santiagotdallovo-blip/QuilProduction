@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Estúdio Python</title>
+<script type="quil+json">
+{ "id": "com.quil.exemplo.python", "name": "Estúdio Python", "version": "2.0.2", "minQuil": "4.5.0",
+  "display": "immersive",
+  "description": "Escreva e rode Python no Linux do Quil (sem o app Termux), com instalação de pacotes.", "permissions": ["termux", "linux"],
+  "optional": ["termux"], "runtimes": ["python"], "termuxPackages": ["python"] }
+</script>
+<script type="application/quil-dev+json">
+{
+ "appVersion": "2.0.2",
+ "changes": [
+  "declara a permissão linux: sem o Modo de código confiável o Python roda na máquina virtual",
+  "botão Enviar feedback (Quil.feedback.open) e estas notas da versão, como o padrão da skill pede"
+ ],
+ "pending": [
+  "Modo de código confiável para o motor termux"
+ ],
+ "limitations": [
+  "pacotes nativos dependem da arquitetura do aparelho"
+ ],
+ "testsDone": [
+  "validador da skill sem erro nem aviso"
+ ],
+ "testsNotDone": [
+  "aparelho físico"
+ ],
+ "fixedIssues": []
+}
+</script>
+<script type="application/quil-limitations+json">
+{ "schemaVersion": 1, "items": [] }
+</script>
+<style>
+  :root { color-scheme: dark; } * { box-sizing: border-box; }
+  body { margin: 0; padding: 14px; background: #10131b; color: #e6e8ef; font: 15px/1.45 system-ui, sans-serif; }
+  textarea, input, button { font: inherit; border-radius: 12px; border: 1px solid #3a4052; background: #1a1e29; color: inherit; padding: 10px; min-height: 48px; }
+  textarea { width: 100%; min-height: 220px; font-family: monospace; font-size: 16px; }
+  .linha { display: flex; gap: 8px; margin: 8px 0; flex-wrap: wrap; } .linha input { flex: 1; min-width: 0; }
+  pre { background: #0b0d12; padding: 10px; border-radius: 12px; white-space: pre-wrap; overflow-wrap: anywhere; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Estúdio Python</h1>
+  <button id="feedback-app" type="button">Enviar feedback</button>
+  <div id="setup"></div>
+  <textarea id="code" aria-label="Código Python">import sys, platform
+print("Olá do Python", platform.python_version())
+print(sum(range(1, 101)))</textarea>
+  <div class="linha"><button id="run">Executar</button><input id="pkg" placeholder="pacote pip" aria-label="Pacote pip"><button id="install">Instalar</button></div>
+  <pre id="out" role="status"></pre>
+<script>
+(function () {
+  'use strict';
+  const $ = (id) => document.getElementById(id);
+  const out = (t) => { $('out').textContent = t; };
+  async function verificar() {
+    if (!window.Quil) { out('Abra no Quil Production.'); return false; }
+    // V5: o app Termux não é usado. Sem o Modo de código confiável roda na máquina virtual isolada do Quil.
+    const s = await Quil.termux.status();
+    $('setup').textContent = s.backend === 'internal'
+      ? 'Linux nativo do Quil (Modo de código confiável ligado por você).'
+      : 'Máquina virtual do Quil (isolada). Mais rápido: Ajustes > Modo de código confiável, só se confiar neste app.';
+    const c = await Quil.termux.check().catch((e) => ({ ready: false, code: e.code, message: e.message }));
+    if (c.ready) return true;
+    out(c.code === 'trusted_mode_off' ? 'Ligue o Modo de código confiável em Ajustes ou use a máquina virtual.' : (c.message || 'Linux indisponível'));
+    return false;
+  }
+  async function ocupado(fn) {
+    $('run').disabled = $('install').disabled = true;
+    try { await fn(); } catch (e) { out(e.code + ': ' + e.message); } finally { $('run').disabled = $('install').disabled = false; }
+  }
+  $('run').onclick = () => ocupado(async () => {
+    if (!(await verificar())) return;
+    out('executando…');
+    const r = await Quil.python.run($('code').value, { timeout: 120000 });
+    out(r.stdout + (r.stderr ? '\n' + r.stderr : '') + '\n(saída ' + r.exitCode + ')');
+  });
+  $('install').onclick = () => ocupado(async () => {
+    const nome = $('pkg').value.trim();
+    if (!nome || !(await verificar())) return;
+    out('instalando ' + nome + '…');
+    const r = await Quil.python.install(nome);
+    out(r.stdout + r.stderr);
+  });
+  verificar().catch((e) => out(e.message));
+})();
+</script>
+</main>
+<script>
+// Feedback do app (Quil 4.4.0 ou mais novo): o Quil guarda a mensagem com a versão e os erros recentes; fora do Quil o botão some
+(function () {
+  var b = document.getElementById('feedback-app');
+  if (!b) return;
+  if (!window.Quil || !window.Quil.feedback) { b.hidden = true; return; }
+  b.onclick = function () {
+    Quil.feedback.open({ screen: 'inicio' }).catch(function (e) { b.textContent = 'Feedback indisponível (' + (e.code || e.message) + ')'; });
+  };
+})();
+</script>
+</body>
+</html>

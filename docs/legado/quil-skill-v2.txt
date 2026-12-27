@@ -1,0 +1,643 @@
+---
+name: quil-app-builder
+description: Cria apps completos para o Quil Production (Android) — de uma calculadora num único .html a sites com back-end, CRMs, bancos de dados, servidores, jogos, IA local, ferramentas de rede e apps com sensores — como arquivo .html único ou pacote .quil (zip). Use quando o usuário pedir QUALQUER app, site, servidor, ferramenta, jogo, painel, instrumento ou utilitário para o Quil. Entrega o arquivo pronto para importar, com manifesto de permissões, testado e com os limites ditos com honestidade.
+version: 2.0.0 (SDK window.Quil 2.0.0)
+---
+
+# Quil App Builder (V2)
+
+O Quil Production é um "sistema operacional de apps web" para Android. Você entrega UM arquivo (`.html` único ou
+`.quil`, que é um zip com vários arquivos) e o usuário importa no Quil. O app roda isolado, numa origem própria, e
+conversa com o aparelho pelo SDK `window.Quil`. Na V2 isso inclui: arquivos, banco SQLite nativo, HTTP/WebSocket/TCP/UDP,
+SERVIDOR HTTP/WebSocket dentro do celular, sensores, voz, área de transferência, janela flutuante, segundo plano.
+
+Seja ambicioso: o que roda no Chromium, mais o que o SDK adiciona, cobre apps que antes exigiam um APK nativo. Mas não
+prometa o que está na seção 10 (limites). Entregue o arquivo e um resumo curto. Não diga que "não tem bugs": diga o que
+testou e o que não testou.
+
+## 0. Princípios
+
+1. Peça o MÍNIMO de permissões e peça NA HORA DE USAR (seção 3). O usuário é quem manda; trate a recusa com elegância.
+2. O app deve abrir e fazer algo útil sem nenhuma permissão. Recursos extras degradam com aviso claro.
+3. Dados do usuário ficam NO APARELHO. Ofereça exportar/importar. Nunca coloque senha, token ou chave de API dentro do arquivo.
+4. Se o pedido exigir algo da seção 10, diga ANTES de começar e proponha a alternativa mais próxima.
+5. Quando um servidor ficar acessível pela rede, use `token` e pense em quem pode alcançá-lo (seção 7.5).
+
+## 1. Formatos de entrega
+
+### 1.1 Arquivo único (`.html`)
+
+HTML + CSS + JavaScript no mesmo arquivo, UTF-8, até 64 MB (ideal: poucos MB), com cara de HTML. Imagens em `data:` URI
+ou SVG inline. Sem outros arquivos. Bom para: ferramentas, calculadoras, jogos simples, painéis, protótipos.
+
+### 1.2 Pacote `.quil` (ou `.zip`)
+
+Um zip com TODOS os arquivos do app: vários `.html`, `.js` (inclusive módulos ES), `.css`, `.wasm`, `.json`, imagens,
+fontes, áudio, vídeo, modelos, mapas, bancos `.sqlite`, `.glb`... Regras:
+
+- Na raiz do zip (ou dentro de UMA pasta única, que o Quil remove): `index.html` (a entrada) e, opcionalmente, `quil.json`.
+- Limites: até 1 GB o zip, 1 GB descompactado, 512 MB por arquivo, 20.000 arquivos. Nomes em UTF-8. Caminho com `..`,
+  absoluto, ou nomes repetidos (inclusive só na caixa) fazem o Quil RECUSAR o pacote inteiro. `__MACOSX`, `.DS_Store` e
+  `Thumbs.db` são ignorados.
+- O manifesto vai em `quil.json` (JSON puro) na raiz, OU embutido no HTML de entrada como no arquivo único.
+- Se não houver `index.html`, o Quil usa o único `.html` da raiz; senão exige o campo `entry`.
+- Tudo é servido em `https://<id>.invalid/` com tipos MIME corretos, `Range` (vídeo/áudio com seek, WASM e mapas grandes),
+  "index" de pastas (`/docs/` abre `/docs/index.html`) e, em navegações, rotas sem extensão caem no `index.html` (SPA).
+- Funcionam: `<script type="module">`, `import`/`import()` relativos, import maps, Web Workers (`new Worker('/w.js')`),
+  WebAssembly (inclusive SIMD), `fetch('/dados.json')`, `<link rel=stylesheet>`, `<img>`, `<video>`, Service Workers
+  (arquivos do próprio app; rede externa dentro do Service Worker é bloqueada), IndexedDB, Cache API, OPFS.
+- NÃO há `SharedArrayBuffer` nem WASM com threads: o WebView do Android não implementa o isolamento COOP/COEP (medido:
+  `crossOriginIsolated` é sempre `false`). Use WASM de thread única, Web Workers com `postMessage` e builds "sem threads" das bibliotecas.
+
+Monte o zip (Python, funciona em qualquer sistema; troque a extensão para `.quil`):
+
+```
+python -c "import shutil; shutil.make_archive('meu-app','zip','pasta-do-app')"   # gera meu-app.zip -> renomeie para meu-app.quil
+```
+
+### 1.3 Manifesto
+
+Arquivo único: dentro do `<head>`:
+
+```html
+<script type="quil+json">
+{
+  "id": "com.exemplo.meu-app",
+  "name": "Meu App",
+  "version": "1.0.0",
+  "description": "Uma frase curta.",
+  "icon": "data:image/png;base64,....",
+  "permissions": ["storage.files", "network.internet"]
+}
+</script>
+```
+
+Pacote, em `quil.json` (mesmos campos + `entry`; `icon` pode faltar se houver `icon.png` na raiz):
+
+quil.json:
+```json
+{
+  "id": "com.exemplo.crm-local",
+  "name": "CRM Local",
+  "version": "2.1.0",
+  "description": "CRM que roda no celular e serve a equipe pelo Wi-Fi.",
+  "entry": "index.html",
+  "permissions": ["network.server", "background", "notifications"]
+}
+```
+
+Regras (o Quil RECUSA o arquivo se algo obrigatório estiver errado):
+- `id` (obrigatório): 2 a 64 caracteres `[a-z0-9._-]`, começando por letra ou número. Mesmo id + outra versão = atualização
+  (o usuário escolhe se herda os dados; os dados, bancos e arquivos privados ficam). NUNCA reutilize o id de outro app.
+- `name` (obrigatório): 1 a 40 caracteres. `version` (obrigatório): até 24 caracteres `[A-Za-z0-9._+-]`; suba a cada entrega.
+- `description`: até 200 caracteres. `icon`: PNG/JPEG/WebP em base64 até 512 KB (inválido = ignorado).
+- `entry` (só pacote): caminho relativo de um `.html` dentro do pacote. Campos desconhecidos são ignorados.
+- `permissions`: lista de ids da seção 2 (máx. 32). Desconhecidos são ignorados e mostrados ao usuário.
+- O manifesto só DECLARA. Quem decide é o usuário (e ele pode mudar depois).
+
+## 2. Permissões (ids exatos)
+
+| id | O que libera | Risco |
+|---|---|---|
+| `storage.files` | seletor de arquivos do Android, `Quil.files.*`, salvar em Download/<app>, `<a download>` com blob | médio |
+| `storage.all` | `Quil.fs` com `scope:'all'`: ler/criar/alterar/APAGAR qualquer arquivo do armazenamento compartilhado (/storage/...); exige também liberar "Acesso a todos os arquivos" no Android | alto |
+| `network.internet` | rede da página (https) e `Quil.http`, `Quil.ws`, `Quil.tcp` para a internet pública (e `Quil.udp.send` a endereços públicos, junto com `network.local`) | médio |
+| `network.local` | `Quil.http`/`ws`/`tcp` para aparelhos da rede local (10.x, 192.168.x, 172.16-31.x, 100.64/10 Tailscale, IPv6 local), inclusive http puro; `Quil.udp` (o socket recebe da rede local) | alto |
+| `network.server` | `Quil.server` e `Quil.tcp.listen`: abrir portas no aparelho para outros dispositivos | alto |
+| `camera` | `getUserMedia({video})`, `Quil.camera.takePhoto()` | alto |
+| `microphone` | `getUserMedia({audio})`, reconhecimento de voz | alto |
+| `location` | `navigator.geolocation` | alto |
+| `sensors` | `Quil.sensors` (acelerômetro, giroscópio, magnetômetro, luz, proximidade, pressão...) e DeviceMotion/Orientation da página | médio |
+| `sensors.body` | batimentos cardíacos (`heart_rate`) | alto |
+| `sensors.activity` | `step_counter`, `step_detector` | médio |
+| `clipboard` | `Quil.clipboard.read/write` | médio |
+| `notifications` | `Quil.notifications.*` | baixo |
+| `background` | `Quil.background.keepAlive()` | médio |
+| `overlay` | o USUÁRIO pode abrir o app numa janela flutuante sobre outros apps | alto |
+
+Sem pedir permissão (sempre disponíveis): `Quil.fs` com `scope:'private'`, `Quil.sql` (banco SQLite do próprio app),
+`Quil.device`, `Quil.screen`, `Quil.share`, `Quil.system.openUrl`, `Quil.tts`, `Quil.net.info`, `Quil.stream.close`,
+`Quil.app`, `Quil.permissions`.
+
+## 3. Modelo de consentimento (V2): permitir, perguntar, negar
+
+Cada permissão, para cada app, está em um de três estados: PERMITIR (sempre), PERGUNTAR (padrão) ou NEGAR (sempre).
+- Ao importar, NADA é permitido sozinho: o usuário só adianta o que quiser. Tudo o mais fica em PERGUNTAR.
+- Quando o app USA um recurso em PERGUNTAR, o Quil mostra um diálogo por cima do app: Permitir sempre / Só desta vez /
+  Negar / Negar sempre. "Só desta vez" vale até o app ser fechado. Se o app usar algo que NÃO declarou, o diálogo avisa disso.
+- Várias chamadas ao mesmo tempo compartilham UMA pergunta. Chamadas do SDK esperam a resposta do usuário; pedidos de rede da
+  página esperam até 2 minutos (sem resposta conta como "negar").
+- Isso vale para a rede da própria página: `fetch('https://...')` ou `<script src="https://cdn...">` de um app em PERGUNTAR
+  dispara o diálogo de Internet no primeiro pedido. Neste estado a página só alcança https; WebSocket/EventSource e http
+  puro ficam bloqueados na PÁGINA até a permissão ser dada e o app recarregar. Use `Quil.ws`/`Quil.http` (perguntam sozinhos).
+- Em PERMITIR/NEGAR nada é perguntado: permitido segue, negado falha com `permission_denied` (e o usuário recebe um aviso).
+
+Como se comportar (isto define a qualidade do app):
+1. Peça no momento do uso, depois de um toque do usuário (botão "Iniciar servidor", "Ler sensores"), explicando o porquê na tela.
+2. Para saber ANTES de agir: `const ok = await Quil.permissions.request('network.server')` (mostra o diálogo se preciso;
+   devolve true/false, não lança). `Quil.permissions.has(nome)` só consulta, sem perguntar.
+3. Trate `e.code === 'permission_denied'` e `e.permission`: explique o que fica sem funcionar e como mudar (Detalhes do app > permissão).
+4. NUNCA fique em laço pedindo de novo depois de "Negar". Peça de novo só por ação explícita do usuário.
+5. Câmera/microfone/GPS/sensores do corpo/passos: depois do "sim" do Quil o Android também pergunta na primeira vez.
+
+## 4. Ambiente de execução (o que é verdade lá dentro)
+
+- Android WebView (Chromium). Origem própria por app: `https://<id-aleatório>.invalid` (contexto seguro: `crypto.subtle`,
+  `getUserMedia`, `isSecureContext`, Service Worker, módulos ES). `localStorage`, IndexedDB, cookies e Cache são SÓ do app.
+- Dados fora da nuvem e sem backup automático: ofereça Exportar/Importar. Desinstalar o app apaga TUDO (inclusive `Quil.fs`/`Quil.sql`).
+- O Quil já cuida das margens do sistema e do teclado; `100vh`/`100dvh` funcionam. Tema escuro: use `color-scheme: dark`.
+- Botão Voltar: usa o histórico da página; sem histórico, fecha o app. Use `history.pushState`/hash para telas internas.
+- Links externos abrem no navegador só com toque do usuário (ou `Quil.system.openUrl`); a página nunca navega para fora.
+  `window.open` retorna `null`. `alert/confirm/prompt` funcionam, mas prefira UI própria.
+- Mídia: autoplay liberado; WebAudio costuma pedir um toque. Tela cheia funciona. Teclado/mouse/gamepad (USB/Bluetooth
+  pareados no Android) chegam como eventos web normais (KeyboardEvent, PointerEvent, Gamepad API).
+  Multitoque, `navigator.vibrate`, DeviceMotion/DeviceOrientation, `visualViewport` e WebGL/WebGL2 funcionam; WebGPU depende do aparelho.
+- NÃO existem no WebView: `new Notification()` (use `Quil.notifications`), `navigator.share` (use `Quil.share.text`),
+  Web Bluetooth, WebUSB, WebSerial, WebHID, Web MIDI, WebXR, File System Access API (`showOpenFilePicker`), Background Sync, Push.
+- Downloads: `<a download href="blob:...">` ou `Quil.files.save`. Link direto para arquivo da internet não baixa.
+- O arquivo é legível por quem o tiver: segredos NUNCA dentro dele. Peça o token ao usuário num campo (e não salve em texto claro, se puder).
+
+## 5. SDK `window.Quil` (injetado antes do seu script)
+
+Detecte: `if (window.Quil) {...}`. Fora do Quil (navegador do PC) ele não existe. Tudo devolve Promise e rejeita com
+`QuilError` (`e.code`, `e.message`, `e.permission`). `await Quil.app.info()` devolve também `methods` (todos os métodos nativos).
+
+```
+Quil.version                                  // "2.0.0"
+Quil.app.info()                               // {id, manifestId, name, version, origin, kind:'single'|'bundle', sdk, methods:[...]}
+Quil.permissions.list()                       // {declared, granted, denied, states:{<id>:'allow'|'ask'|'deny'}}
+Quil.permissions.has('camera')                // boolean (true só se PERMITIDA agora); não pergunta
+Quil.permissions.request('network.server')    // boolean; pergunta ao usuário se preciso; não lança erro quando negado
+```
+
+### 5.1 Arquivos que o USUÁRIO escolhe (`storage.files`)
+
+```
+Quil.files.pick({accept:['image/*'], multiple:true})   // [{handle,name,size,mime}]  (seletor do Android)
+Quil.files.read(info, {onProgress})                    // File (lê por pedaços; arquivos grandes ok)
+Quil.files.readText(info)                              // string
+Quil.files.close(info)                                 // libera o handle se você não for ler
+Quil.files.save(dados, {name, mime, dialog})           // string|Blob|ArrayBuffer|TypedArray -> {path}
+        // padrão: grava em Download/<app>/ ; dialog:true abre "Salvar como" do Android
+```
+
+### 5.2 Arquivos do PRÓPRIO app (`Quil.fs`) — sem permissão no escopo privado
+
+Pasta privada do app (cota de 16 GB, some quando o app é removido). Caminhos relativos a ela: `modelos/llama.gguf`.
+O mesmo arquivo é servido em `/_quil/data/<caminho>` com Range: `<video src>`, `<img>`, `fetch()`, WASM e mapas leem direto.
+
+```
+Quil.fs.list('pasta')                          // {entries:[{name,isDir,size,mtime}], truncated}
+Quil.fs.stat('a/b.txt')                        // {exists, name, isDir, size, mtime}
+Quil.fs.exists('a/b.txt')                      // boolean
+Quil.fs.mkdir('a/b')                           // cria pastas intermediárias
+Quil.fs.remove('a/b', {recursive:true})        // pasta com conteúdo exige recursive
+Quil.fs.rename('de.txt', 'para.txt')           // mover/renomear (o destino não pode existir)
+Quil.fs.usage()                                // {privateBytes, quotaBytes, freeBytes, urlPrefix}
+Quil.fs.url('modelos/x.onnx')                  // '/_quil/data/modelos/x.onnx'
+Quil.fs.readText(p) / readJSON(p) / readBytes(p) / readBlob(p)   // string / objeto / Uint8Array / File
+Quil.fs.writeFile(p, dados, {append:false})    // string | Blob | ArrayBuffer | TypedArray
+Quil.fs.writeText(p, texto) / writeJSON(p, obj)
+// Escopo "all" (`storage.all`): mesmas funções com {scope:'all'} e caminho ABSOLUTO:
+await Quil.fs.list('/storage/emulated/0/Download', {scope:'all'})
+```
+Com `scope:'all'`: só o armazenamento compartilhado (`/storage/...`); nunca `/data`, nem dados do Quil, nem pastas de outros apps;
+a raiz (`/storage/emulated/0`) não pode ser apagada nem movida. Se faltar "Acesso a todos os arquivos", o Quil abre a tela
+de Configurações e a chamada falha com `android_special_permission_needed`: avise o usuário e deixe-o tentar de novo.
+Arquivos GRANDES da internet: baixe com `fetch()` em streaming na página (precisa `network.internet` e CORS do servidor) e grave
+pedaços de 1-4 MB com `Quil.fs.writeFile(p, chunk, {append:true})`. `Quil.http.fetch` guarda a resposta inteira na memória (máx. 16 MB).
+
+### 5.3 Banco de dados SQLite nativo (`Quil.sql`) — sem permissão
+
+O SQLite do próprio Android (transações, índices, FTS4, JSON1, bancos de GB), um conjunto de arquivos por app.
+
+```
+const db = await Quil.sql.open('crm.db', {readOnly:false})   // cria se não existir (nome: letras, números, _ . -)
+await db.exec('CREATE TABLE IF NOT EXISTS clientes(id INTEGER PRIMARY KEY, nome TEXT NOT NULL, tel TEXT)')
+const r = await db.exec('INSERT INTO clientes(nome, tel) VALUES (?, ?)', ['Ana', '1199'])   // {changes, lastInsertId}
+const linhas = await db.query('SELECT * FROM clientes WHERE nome LIKE ?', ['A%'], {maxRows:1000})  // [{id,nome,tel}]
+const um = await db.get('SELECT * FROM clientes WHERE id = ?', [1])                              // objeto ou null
+const cru = await db.queryRaw('SELECT id, nome FROM clientes')                                    // {columns, rows, truncated}
+await db.batch([ 'DELETE FROM x', {sql:'INSERT INTO x(a) VALUES (?)', params:[1]}, {sql:'SELECT * FROM x', query:true} ])  // numa transação
+await db.close()
+await Quil.sql.list()      // [{name,size}]        await Quil.sql.delete('crm.db')
+```
+- Parâmetros: número, texto, `null`, booleano (0/1), `Uint8Array` (BLOB). BLOBs voltam como `Uint8Array`. Inteiros acima de 2^53 voltam como texto.
+- UM comando por chamada (use `batch` para vários). O Quil bloqueia: `ATTACH`, `DETACH`, `load_extension`, `VACUUM INTO` e PRAGMAs
+  perigosos (`writable_schema`, `trusted_schema`, `key`...). Resultado até ~32 MB; use `LIMIT`/paginação.
+- `Quil.sql` não abre arquivos `.sqlite` de fora: ele cria e gerencia os próprios bancos. Para dados iniciais, leia um `.sql`/`.json`
+  do pacote (`fetch('/seed.json')`) e grave tudo num `db.batch` na primeira execução.
+
+### 5.4 Rede (`network.internet` / `network.local`)
+
+A permissão é decidida pelo DESTINO: internet pública pede `network.internet`; aparelho da rede local pede `network.local`.
+O próprio aparelho (`localhost`, `127.0.0.1`, `::1`) NUNCA é destino permitido. Nomes que resolvem para mais de uma classe são recusados.
+```
+const r = await Quil.http.fetch(url, {method, headers, body, timeout, redirect})   // Response real, SEM CORS
+        // internet: só https. rede local: http ou https. Sem cookies. Resposta inteira até 16 MB; corpo de envio até ~700 KB.
+        // métodos: GET HEAD POST PUT PATCH DELETE OPTIONS + WebDAV/CalDAV (PROPFIND PROPPATCH MKCOL COPY MOVE LOCK UNLOCK REPORT SEARCH MKCALENDAR)
+        // NÃO faz streaming: para respostas em tempo real use WebSocket (Quil.ws) ou stream:false.
+const ws = await Quil.ws.connect('wss://exemplo.com/socket', {headers})   // resolve ao ABRIR (ws:// só para a rede local)
+ws.on('message', ev => ev.data)  // string ou Uint8Array
+ws.on('close', ev => ev.code);  ws.on('error', ev => ev.message)
+await ws.send('texto' | Uint8Array | ArrayBuffer);   await ws.close()
+const c = await Quil.tcp.connect('192.168.0.50', 9100, {timeout:10000})   // TCP cru, SEM TLS (texto claro)
+c.on('data', bytes => {});  c.on('close', () => {});  await c.send(bytes | 'texto');  await c.close()
+const u = await Quil.udp.open({port:0, broadcast:true})                    // UDP: exige `network.local` (e `network.internet` para enviar a IP público)
+u.on('message', m => m.host, m.port, m.data)                               // data: Uint8Array
+await u.send('192.168.0.9', 9, bytes);  await u.broadcast(9, bytes);  await u.close()
+const info = await Quil.net.info()    // {interfaces:[{name,up,loopback,addresses:[{address,class,ipv6}]}], lanAddresses:['http://192.168.0.5']}
+```
+Limites: no máximo 60 conexões novas a cada 10 s por app (anti varredura); no máximo 48 canais abertos ao mesmo tempo
+(WebSockets, sockets, servidores, bancos, sensores). Tudo é fechado quando o app fecha ou a página recarrega.
+
+### 5.5 Servidor no aparelho (`network.server`)
+
+Um servidor HTTP/1.1 + WebSocket DENTRO do celular: sites, APIs, CRMs, "nuvem" privada, painéis, chat, jogos em rede.
+Porta de 1024 a 65535 (0 = o Quil escolhe). Mantém o Quil em segundo plano com notificação fixa ("Parar").
+```
+const srv = await Quil.server.start({
+  port: 8080,                 // 0 = automática
+  lanOnly: true,              // padrão: só rede local + o próprio aparelho. false permite a internet SE `network.internet` estiver permitida
+  root: '@app',               // arquivos estáticos: '@app' = os arquivos do próprio pacote; ou uma pasta da área privada (Quil.fs), ex. 'site'
+  spa: false,                 // com root: rotas sem extensão caem no index.html
+  dynamic: true,              // chama onrequest quando não há arquivo em `root` (padrão: true se houver onrequest ou se não houver root)
+  token: 'minha-senha-123',   // 8-200 caracteres: exige Authorization: Bearer <token>, ?token=<token> (vira cookie) ou X-Quil-Token
+  cors: false,                // true = '*' ; ou uma origem exata ('https://meu.site'); preflight OPTIONS é automático
+  maxBody: 2097152,           // até 16 MB por requisição
+  allowOrigins: [],           // Origins aceitas no WebSocket além do mesmo host
+  onrequest: async (req, res) => { ... },
+  ws: { onopen: (c, d) => {}, onmessage: (c, data) => {}, onclose: c => {} }
+})
+srv.port; srv.urls      // ['http://192.168.0.5:8080', 'http://127.0.0.1:8080']  -> mostre ao usuário
+await srv.stop();  await srv.info()   // {port, websockets}
+```
+`req`: `method`, `path` (decodificado), `query` (texto), `headers` (minúsculas; sem cookie/authorization), `remote`, `body` (Uint8Array),
+`text()`, `json()`, `params()` (URLSearchParams). `res`: `status(n)`, `header(k,v)`, `send(texto|bytes)`, `json(obj)`, `html(texto)`,
+`file('pasta/arquivo.bin')` (arquivo da área privada, com Range), `end()`. Responder 2 vezes é ignorado. Se o tratador não
+responder em 30 s o cliente recebe 504; se lançar erro, 500.
+WebSocket: `c.id`, `c.path`, `c.query`, `c.headers`, `c.send(textoOuBytes)`, `c.close(code)`; `srv.ws.broadcast(dados, {except: c.id})`, `srv.ws.send(cid, dados)`.
+Proteções do servidor: máx. 96 conexões, 48 WebSockets, 600 requisições/10 s por IP, cabeçalhos e corpo com teto, mensagens WS até 1 MB,
+`Origin` do WebSocket tem de ser do mesmo host (ou estar em `allowOrigins`).
+Servidor TCP cru (protocolos próprios, FTP/SMTP de teste, impressoras, jogos):
+```
+const s = await Quil.tcp.listen(2121, {lanOnly:true});  s.on('connection', c => { c.on('data', b => c.send(b)) });  s.port; s.urls
+```
+
+### 5.6 Sensores (`sensors`, `sensors.body`, `sensors.activity`)
+
+```
+await Quil.sensors.list()                                  // [{type,name,vendor,maxRange,resolution,minDelayUs,permission}] só os que EXISTEM no aparelho
+const w = await Quil.sensors.watch('accelerometer', {hz:50}, r => { r.x, r.y, r.z, r.values, r.t, r.accuracy })
+await w.stop()
+```
+Tipos: `accelerometer`, `gyroscope`, `magnetometer`, `gravity`, `linear_acceleration`, `rotation_vector`, `game_rotation_vector`,
+`geomagnetic_rotation_vector`, `light`, `proximity`, `pressure`, `humidity`, `temperature`, `step_counter`, `step_detector`,
+`heart_rate`. `hz` de 0.2 a 400 (taxas altas dependem do aparelho). As leituras chegam em lotes (até ~30 mensagens/s) e `r.t` está em ms desde o boot.
+`heart_rate` pede `sensors.body`; `step_*` pedem `sensors.activity`; os demais, `sensors`. Sensor ausente: erro `sensor_unavailable`.
+Mapa e GPS: `navigator.geolocation` (permissão `location`). Orientação do aparelho na página: `DeviceOrientationEvent` (permissão `sensors`).
+
+### 5.7 Aparelho, tela, voz, compartilhar (sem permissão, salvo indicado)
+
+```
+await Quil.device.info()                         // {manufacturer, model, androidSdk, locale, timezone, screen, cpuCores, memoryMb, battery:{level,charging}, network:{type,metered}}
+await Quil.device.vibrate(200) / vibrate([0,100,50,100]);  await Quil.device.cancelVibration()      // até 5 s no total
+await Quil.screen.keepOn(true)                   // não deixa a tela apagar
+await Quil.screen.orientation('landscape')       // 'auto'|'portrait'|'landscape'|'portrait-reverse'|'landscape-reverse'|'sensor'
+await Quil.screen.immersive(true)                // esconde barras do sistema (jogos, quiosques)
+await Quil.clipboard.read() / Quil.clipboard.write('texto')       // `clipboard`
+await Quil.share.text('texto', 'https://link')   // abre o "Compartilhar" do Android
+await Quil.system.openUrl('https://...')         // http, https, mailto, tel, sms, geo (máx. 5 por minuto)
+const t = await Quil.tts.speak('Olá!', {lang:'pt-BR', rate:1, pitch:1});  await t.done;  await t.stop()   // voz do Android
+const foto = await Quil.camera.takePhoto()       // File JPEG, `camera`
+await Quil.notifications.show({title, body, tag}); await Quil.notifications.cancel(tag); await Quil.notifications.cancelAll()   // `notifications`, 10/min
+await Quil.background.keepAlive(true)            // `background`: chame com o app na tela; notificação fixa com "Parar"
+await Quil.stream.close(sid)                     // fecha qualquer canal (ws, tcp, udp, servidor, sensor, voz) pelo seu `sid`
+```
+Janela flutuante (`overlay`): dentro dela NÃO funcionam seletor de arquivos, câmera, diálogos de permissão nem pedidos do
+Android; as chamadas falham com `unavailable_floating` ou o Quil nega "só desta vez". Peça ao usuário para abrir o app inteiro.
+
+### 5.8 Códigos de erro que você deve tratar
+
+`permission_denied`, `cancelled`, `network_blocked`, `cleartext_blocked`, `bad_url`, `timeout`, `network_error`,
+`response_too_large`, `body_too_large`, `rate_limited`, `limit_reached`, `port_in_use`, `bad_port`, `android_permission_denied`,
+`android_special_permission_needed`, `sensor_unavailable`, `not_found`, `path_blocked`, `bad_path`, `quota_exceeded`, `no_space`,
+`sql_error`, `sql_blocked`, `bad_handle`, `request_expired`, `tts_unavailable`, `camera_unavailable`, `not_allowed`,
+`unavailable_floating`, `busy`, `io_error`, `bridge_unavailable`.
+
+## 6. Como trabalhar (passo a passo)
+
+1. Entenda o pedido; se faltar algo que muda o resultado, pergunte (no máximo 3 perguntas). Senão decida e declare as premissas.
+2. Escolha o formato: arquivo único se cabe em poucos MB e sem arquivos extras; pacote `.quil` para sites, jogos com assets, WASM,
+   frameworks com build, vídeo/áudio, mapas, modelos.
+3. Liste as permissões REALMENTE necessárias e em que MOMENTO serão pedidas. Corte o resto.
+4. Escreva o app. Interface para celular: alvos de toque >= 48 px, fonte >= 16 px em campos, layout fluido, nada que dependa só de
+   hover, contraste alto, `aria-label` em ícones, modo escuro, teclado virtual não cobre o campo.
+5. Dados: `Quil.sql` para dados relacionais ou muitos registros; `localStorage` só para pouco; `Quil.fs` para arquivos.
+   Versione o esquema (`schemaVersion`/`PRAGMA user_version`) e migre ao atualizar.
+6. Erros: nunca em silêncio. Para cada chamada do SDK, `try/catch` com mensagem útil e alternativa.
+7. Servidores: sempre mostre `srv.urls`, ofereça "Parar", use `token` quando houver risco, e feche tudo ao sair.
+8. Teste (seção 11), corrija, entregue.
+
+## 7. Padrões de arquitetura (receitas)
+
+### 7.1 Offline puro
+UI + `Quil.sql`/`Quil.fs`. Sem permissões. Ex.: finanças pessoais, cadernos, to-do, kanban, jogos, calculadoras, editores.
+
+### 7.2 Cliente da internet
+`network.internet`: `Quil.http.fetch` (sem CORS) para APIs, Cloudflare Workers/Pages/R2/D1, GitHub, bots, RSS, scrapers.
+Autentique com um Worker do usuário; o token fica com o usuário (campo de texto), nunca no arquivo.
+
+### 7.3 Cliente da rede local
+`network.local`: roteador, NAS, Home Assistant (`ws://` e REST), Pi-hole, Jellyfin, Octoprint, impressoras (TCP 9100/ESC-POS), Wake-on-LAN
+(`u.broadcast(9, [0xFF*6 + MAC*16])`), Art-Net/OSC (UDP), Modbus TCP, câmeras IP (REST), ESP32/Arduino Wi-Fi (HTTP/TCP/UDP), Ollama/LLMs
+no PC da casa (`stream:false`).
+
+### 7.4 Servidor no aparelho: site + API + banco ("nuvem no celular")
+```js
+const db = await Quil.sql.open('crm.db');
+await db.exec('CREATE TABLE IF NOT EXISTS clientes(id INTEGER PRIMARY KEY, nome TEXT NOT NULL, tel TEXT, criado TEXT DEFAULT CURRENT_TIMESTAMP)');
+const srv = await Quil.server.start({
+  port: 8080, root: '@app', token: senha,        // front-end = os arquivos do pacote (index.html, js, css)
+  onrequest: async (req, res) => {
+    if (req.path === '/api/clientes' && req.method === 'GET')  return res.json(await db.query('SELECT * FROM clientes ORDER BY nome'));
+    if (req.path === '/api/clientes' && req.method === 'POST') {
+      const c = req.json();
+      const r = await db.exec('INSERT INTO clientes(nome, tel) VALUES (?, ?)', [String(c.nome).slice(0, 120), String(c.tel || '')]);
+      srv.ws.broadcast(JSON.stringify({ tipo: 'novo', id: r.lastInsertId }));        // atualiza os outros aparelhos em tempo real
+      return res.status(201).json({ id: r.lastInsertId });
+    }
+    res.status(404).json({ erro: 'não encontrado' });
+  }
+});
+mostrar(srv.urls);   // a equipe abre http://192.168.0.5:8080 no navegador de qualquer aparelho do Wi-Fi
+```
+Boas práticas: valide e limite toda entrada (o servidor é alcançável por qualquer um na rede); use parâmetros `?` no SQL; limite tamanhos; registre
+quem fez o quê; ofereça backup (`Quil.files.save` do banco exportado em JSON/CSV); trate `port_in_use`; chame `Quil.background.keepAlive(true)`
+se o servidor deve continuar com a tela apagada. O Android pode encerrar o app sob pressão de memória: grave estado importante no banco, não na memória.
+
+### 7.5 Exposição pela internet (Cloudflare Tunnel e afins)
+O Quil NÃO embute `cloudflared`. Opções reais: (a) `cloudflared`/Tailscale/ngrok rodando no PRÓPRIO celular (Termux) apontando para
+`http://127.0.0.1:<porta>` (o Quil aceita conexões do próprio aparelho); (b) um túnel/roteador na rede apontando para o IP do celular;
+(c) um Cloudflare Worker intermediário: o app faz long-poll/WebSocket de SAÍDA para o Worker (nenhuma porta aberta) e atende os pedidos.
+Em (a)/(b) as conexões chegam como "locais": `lanOnly` NÃO protege. Use SEMPRE `token` forte, `cors:false`, limites e validação.
+
+### 7.6 Sincronização entre aparelhos
+Um aparelho é o servidor (7.4); os outros usam o navegador ou o mesmo app como cliente (`Quil.http.fetch`/`Quil.ws`). Descoberta sem
+digitar IP: o servidor responde a `u.broadcast` UDP numa porta combinada ("QUIL?" -> "QUIL! http://ip:porta").
+
+### 7.7 IA e modelos no aparelho
+Modelos pequenos/médios em WASM/WebGL/WebGPU (transformers.js, onnxruntime-web, TensorFlow.js, MediaPipe, whisper/llama em WASM, OCR). Guarde modelos
+em `Quil.fs` (`/_quil/data/modelos/x.onnx` com Range) ou no pacote; prefira builds WASM sem threads (o WebView não tem `SharedArrayBuffer`). Para LLMs grandes: chame um
+servidor da rede local ou da nuvem (`Quil.http.fetch`). Seja honesto sobre velocidade e memória: modelos grandes podem não caber no aparelho.
+
+### 7.8 Linguagens, compiladores e IDEs
+Interpretadores/compiladores em WASM/JS dentro do app: Python (Pyodide), Lua, Ruby, PHP, R, Scheme, JS/TS (esbuild-wasm, typescript), C/C++/Rust/Go
+via toolchains WASM, SQL; editores (Monaco/CodeMirror), terminais (xterm.js), Git (isomorphic-git sobre `Quil.fs`), Jupyter-like. O resultado de compilar
+pode ser salvo (`Quil.fs`/`Quil.files.save`) ou servido (`Quil.server`). NÃO executa binários nativos (seção 10).
+
+### 7.9 Jogos
+Canvas/WebGL/Three.js/Phaser/Pixi/Babylon/Godot-web; teclado, toque, gamepad (Gamepad API), acelerômetro/giroscópio (`Quil.sensors` ou DeviceMotion),
+vibração (`Quil.device.vibrate`), `Quil.screen.orientation('landscape')` + `immersive(true)`, `keepOn(true)`. Multiplayer na rede local: um celular
+vira o servidor (`Quil.server` com `ws`), os outros entram pelo navegador. Save em `Quil.sql`/`Quil.fs`. Emuladores em WASM: ROMs escolhidas pelo usuário (`Quil.files.pick`).
+
+### 7.10 Controle de arquivos e sobreposição
+Gerenciador de arquivos/limpeza/backup/dedup/visualizador hex/compactador com `storage.all` (`Quil.fs` com `scope:'all'`). Janela flutuante
+(`overlay`): cronômetro, bloco de notas, mini-player, calculadora, HUD de sensores, anotações por cima de outros apps; o app NÃO lê nem
+controla a tela de OUTROS apps.
+
+## 8. CATÁLOGO: tipos de apps possíveis no Quil V2
+
+Legenda: ✅ possível com os módulos da V2 | 🟡 possível com ressalvas (peso, desempenho, depende do aparelho/bibliotecas) | ❌ fora do alcance (por quê).
+Escolha o padrão da seção 7 mais próximo e combine.
+
+### 8.1 Produtividade e utilitários
+✅ Calculadora (simples, científica, gráfica, financeira, programador) · ✅ Conversor de unidades/moedas (moeda: internet) · ✅ Notas, cadernos, Markdown, wiki pessoal (SQLite+FTS4) · ✅ Listas de tarefas, kanban, GTD, Pomodoro, hábitos · ✅ Cronômetro, timer, relógio mundial, alarmes (🟡 exatos: só com o app vivo) · ✅ Calendário/agenda (arquivo .ics) · ✅ Planilha (SheetJS/grid próprio, importar/exportar XLSX/CSV) · ✅ Editor de texto/código/JSON/hex · ✅ Quadro branco/desenho/diagramas · ✅ Gerenciador de senhas e cofre (WebCrypto/Argon2-WASM) · ✅ TOTP/2FA · ✅ Leitor de PDF (pdf.js), e-books (epub.js), quadrinhos (CBZ/zip.js) · ✅ Scanner de QR/código de barras (câmera) · 🟡 OCR (tesseract.js WASM) · 🟡 Scanner de documentos (OpenCV.js) · ✅ Gerador de QR/códigos/senhas/UUID · ✅ Compactador/descompactador zip · ✅ Hash/checksum/Base64/JWT/regex/diff · ✅ Cliente de e-mail via APIs HTTP (🟡 IMAP/SMTP com TLS: não há TLS em sockets) · ✅ Gerador de PDF/relatórios/orçamentos (jsPDF/pdf-lib) · ✅ Dicionários e enciclopédias offline (SQLite) · ✅ Flashcards/SRS (estilo Anki) · ✅ Leitor de feeds RSS/Atom (sem CORS) · ✅ Lista de compras, receitas, controle de medicamentos com lembretes (🟡 lembretes: app vivo ou `background`).
+
+### 8.2 Negócios, CRM, ERP e gestão (local e multiusuário)
+✅ CRM · ✅ ERP leve · ✅ PDV/frente de caixa · ✅ Estoque/almoxarifado (leitor de código de barras pela câmera) · ✅ Financeiro pessoal e empresarial (fluxo de caixa, contas a pagar/receber) · ✅ Emissão de orçamentos, faturas, recibos (PDF) · ✅ Ordem de serviço/assistência técnica · ✅ Agenda de clientes e de atendimentos (salão, clínica, oficina) · ✅ Prontuário/cadastro de pacientes · ✅ Gestão de projetos/tarefas/tickets (helpdesk) · ✅ Controle de ponto/escala/RH · ✅ Cardápio digital + comandas de restaurante em tempo real (um celular servidor, garçons no navegador) · ✅ Delivery/pedidos · ✅ Reservas/filas/senhas de atendimento (painel + ticket) · ✅ Controle de acesso/portaria/visitantes · ✅ Biblioteca/empréstimos · ✅ Escola: notas, frequência, boletim · ✅ Academia/igreja/associação/condomínio (cadastros, mensalidades) · ✅ Pesquisa/formulários/enquetes (servidor local) · ✅ Dashboards de BI com SQL · 🟡 Integração fiscal/bancária (depende de APIs e certificados; certificados digitais A1 exigem cuidado) · ❌ Impressão direta em impressora comum (use PDF/`Quil.files.save`/`Quil.share`); ✅ impressora térmica de rede (TCP 9100, ESC/POS).
+
+### 8.3 Servidores no celular
+✅ Site estático/portfólio/blog (SSG) · ✅ Site dinâmico com API REST + SQLite ("back e front end") · ✅ Backend de aplicativo (CRUD, autenticação própria, filas) · ✅ "Nuvem privada"/NAS: servir e receber arquivos pelo Wi-Fi (upload por navegador) · ✅ Servidor de mídia (vídeo/áudio com Range, HLS pronto) · ✅ Chat/fórum/rede social de intranet (WebSocket) · ✅ Receptor de webhooks → notificação/banco · ✅ Painel IoT/hub (HTTP/WS/UDP/TCP) · ✅ Servidor de jogos multiplayer em rede local · ✅ Sinalização WebRTC (chamadas P2P entre navegadores) · ✅ Proxy/relay simples (`Quil.http.fetch` + `Quil.server`) · ✅ Pastebin, encurtador de links, wiki, CMS headless, servidor de formulários · ✅ Servidores de protocolo próprio em TCP (FTP/Telnet/MQTT/SMTP de teste, em portas ≥ 1024) · 🟡 Exposição pela internet (seção 7.5) · ❌ Portas < 1024 (80/443/21/25...), sem root · ❌ HTTPS próprio com certificado (o servidor é http puro; use um túnel/Worker na frente) · ❌ Rodar Nginx/Apache/Node/Python/PHP NATIVOS (equivalentes em JS/WASM sim) · ❌ DNS/DHCP/VPN/firewall do aparelho.
+
+### 8.4 Bancos de dados
+✅ SQLite nativo (CRUD, FTS4, JSON1, índices, triggers, views, transações) · ✅ Banco de documentos/chave-valor sobre SQLite ou IndexedDB (PouchDB/LokiJS/Dexie) · ✅ DuckDB-WASM/SQL.js sobre arquivos em `Quil.fs` (CSV/Parquet) · ✅ Banco vetorial/embeddings (SQLite + WASM) · ✅ Banco "de nuvem" servido a outros aparelhos (7.4) · ✅ Backup/restauração, import/export CSV/JSON/XLSX, migrações de esquema · ✅ Sincronização entre aparelhos (7.6) · 🟡 Replicação estilo CouchDB (feita em JS) · ❌ Bancos nativos (PostgreSQL/MySQL/MongoDB) rodando no aparelho.
+
+### 8.5 IA, aprendizado de máquina e voz
+✅ Cliente de LLMs/APIs (OpenAI, Anthropic, Gemini, Ollama/LM Studio na LAN, Workers AI) · ✅ Agentes, copilotos, chats, RAG sobre SQLite/arquivos locais · ✅ Reconhecimento/síntese de voz (`Quil.tts`, `SpeechRecognition` quando houver, Whisper/Piper WASM) · 🟡 Inferência local: transformers.js, onnxruntime-web, TensorFlow.js, MediaPipe, wllama/llama.cpp-WASM (modelos pequenos; lento em aparelhos fracos; WebGPU varia) · 🟡 Visão: detecção de objetos/poses/rostos/mãos com a câmera · 🟡 OCR, tradução offline, classificadores, anomalias em sensores · 🟡 Stable Diffusion/modelos grandes no aparelho (memória/tempo costumam inviabilizar) · ✅ Notebooks de dados, AutoML simples (JS) · ❌ Aceleração por NPU/NNAPI e llama.cpp NATIVO.
+
+### 8.6 Linguagens, compiladores e ferramentas de desenvolvimento
+✅ IDEs/editores (Monaco/CodeMirror) · ✅ Terminal web (xterm.js) com shell em JS/WASM · ✅ Playgrounds JS/TS/HTML/CSS/React · ✅ Interpretadores WASM: Python (Pyodide), Lua, Ruby, PHP, R (webR), Scheme/Lisp, Prolog, Brainfuck... · 🟡 Compiladores WASM para C/C++/Rust/Go/Zig (pesados) · 🟡 .NET/Java no navegador (Blazor WASM, CheerpJ; pesado) · ✅ Bundlers/minificadores/linters (esbuild-wasm, swc, prettier) · ✅ Git no aparelho (isomorphic-git + `Quil.fs`) · ✅ Clientes REST/GraphQL/WebSocket/MQTT (estilo Postman) · ✅ Visualizadores de logs/JSON/Base64/JWT · ✅ Gerador de código/projetos que o usuário salva ou serve · ✅ Documentação e REPLs · ❌ Executar binários ELF/APK, Docker, Termux dentro do Quil · ❌ Instalar pacotes nativos (apt/pip/npm nativos).
+
+### 8.7 Jogos
+✅ 2D/3D em Canvas/WebGL (Phaser, Pixi, Three.js, Babylon, PlayCanvas, Godot/Defold/Construct/GDevelop com exportação web) · ✅ Puzzle, plataforma, corrida, tiro, RPG, estratégia, cartas, tabuleiro, idle/clicker, roguelike, educativos, visual novels, jogos de texto/MUD (cliente TCP/WebSocket) · ✅ Multiplayer em rede local (um celular é o servidor) · ✅ Controles: toque, teclado, mouse, gamepad Bluetooth/USB, giroscópio, acelerômetro, microfone, câmera, GPS · 🟡 Emuladores em WASM (NES/SNES/GB/GBA/Mega Drive, DOS via js-dos, ScummVM) — ROMs/ISOs do próprio usuário; desempenho varia · 🟡 Unity WebGL / jogos pesados · ✅ Jogos baseados em localização (GPS) · ❌ AR/VR com WebXR (indisponível no WebView; AR por marcadores com câmera+three.js e "cardboard" por giroscópio são possíveis 🟡) · ❌ Jogos com anti-cheat/DRM de lojas.
+
+### 8.8 Mídia e criatividade
+✅ Players de áudio/vídeo com playlists, legendas, seek (Range), podcasts, rádios web · ✅ Gravador de voz/áudio, afinador, decibelímetro, karaokê (microfone) · ✅ Sintetizadores, drum machines, sequenciadores, DAWs simples (WebAudio) · ❌ Web MIDI (não há no WebView; use tocar/gravar áudio) · ✅ Editores de imagem/foto (filtros, recorte, camadas), pixel art, desenho, memes · ✅ Editor de vídeo/áudio com ffmpeg.wasm (🟡 pesado) · ✅ Visualizadores de música, shaders/arte generativa · ✅ Galerias/álbuns/leitores de HQ · ✅ Câmera com filtros/QR/documentos (`getUserMedia`, `Quil.camera`) · ✅ Streaming local (servidor HTTP+HLS) · ✅ Videochamada P2P (WebRTC com sinalização via `Quil.server`; STUN/TURN: internet) · ❌ Compartilhar/gravar a TELA de outros apps · ✅ Modelagem 3D, CAD paramétrico (JSCAD/OpenCascade-WASM 🟡), visualizadores GLB/STL, fatiadores 3D (🟡).
+
+### 8.9 Sensores, hardware e IoT
+✅ Bússola, nível/bolha, inclinômetro, sismógrafo/vibração, detector de metais (magnetômetro), barômetro/altímetro, luxímetro, detector de proximidade · ✅ Pedômetro e contador de passos (`sensors.activity`) · ✅ Monitor cardíaco (`sensors.body`, onde houver sensor) · ✅ Rastreador de GPS/rotas/odômetro/mapas offline (PMTiles/MapLibre com Range) · ✅ Painéis IoT (HTTP/WebSocket/MQTT-over-WS), Home Assistant, Node-RED/Shelly/Tasmota/ESPHome/Tuya local · ✅ Controle de ESP32/Arduino/Raspberry Pi por Wi-Fi (HTTP/TCP/UDP/WebSocket) · ✅ Wake-on-LAN, Art-Net/DMX/OSC/sACN (UDP), Modbus TCP, SNMP (UDP), RAW 9100 (impressoras/etiquetas/ESC-POS) · ✅ Controle remoto de PC/TV/projetor via rede · ✅ Câmeras IP (REST/MJPEG via `Quil.http`) · 🟡 mDNS/Bonjour/Chromecast/AirPlay (sem multicast: descubra por broadcast UDP/IP fixo) · ❌ Bluetooth/BLE, USB, serial/OTG, NFC, infravermelho, gravação de gravador de rádio · ❌ Gravar firmware (ESP flasher, DFU) · ❌ ICMP ping (use TCP connect) · 🟡 Tentativas em massa na rede são limitadas (60 conexões/10 s).
+
+### 8.10 Redes, comunicação e automação
+✅ Chats P2P/servidor local, mural de recados, walkie-talkie por rede local (WebRTC/WebSocket) · ✅ Clientes de Matrix/Mastodon/Telegram/Discord/Slack (APIs HTTP/WebSocket) e bots (long-poll) · ✅ Monitores de uptime/ping TCP/HTTP, painéis de status, medidores de latência · ✅ Scrapers/crawlers de páginas e APIs (sem executar o JS do site) · ✅ Webhooks → notificações, automações estilo IFTTT/n8n/Node-RED-lite em JS · ✅ Gerenciadores de downloads/torrents via API de um cliente na LAN · ✅ Clientes Jellyfin/Plex/Nextcloud/WebDAV/Syncthing/Home Assistant/Pi-hole/Docker API · 🟡 Scanner de portas/dispositivos da LAN (limitado por taxa; só com `network.local`) · ❌ Automação de OUTROS apps (macros, toque simulado, leitura de tela) · ❌ SMS/ligações/contatos/agenda do sistema · ❌ VPN, proxy do sistema, bloqueador de anúncios do sistema · ❌ Agendamentos exatos com o aparelho dormindo.
+
+### 8.11 Educação e ciência
+✅ Simuladores de física/química/biologia/matemática (Canvas/WebGL) · ✅ Calculadoras gráficas, CAS, álgebra simbólica (math.js/Pyodide) · ✅ Quizzes, provas, flashcards, cursos offline com vídeos (pacote .quil) · ✅ Linguagens de blocos (Blockly/Scratch-like), robótica por Wi-Fi · ✅ Dicionários, enciclopédias e mapas offline · ✅ Planetário/astronomia com sensores · ✅ Coleta de dados de campo (sensores, GPS, câmera) com exportação CSV · ✅ Estatística/visualização (D3/Chart.js/ECharts), notebooks · ✅ Laboratórios com microfone/acelerômetro (osciloscópio de áudio, pêndulo).
+
+### 8.12 Dados, finanças, saúde e viagem
+✅ Dashboards e relatórios (SQL + gráficos) · ✅ Controle de gastos, investimentos (cotações por API), simuladores de financiamento · ✅ Carteiras/gerenciadores de chaves não-custodiais (cripto local; risco do usuário) · ✅ Treinos, dietas, humor, sono (🟡 sem sensor de sono dedicado), medicação · ✅ Diário de viagem, roteiros, mapas offline, conversores · ✅ ETL local/limpeza de CSV · ✅ Relatórios e planilhas exportados (XLSX/CSV/PDF) · ❌ Integração com Google Fit/Health Connect/Apple Health (não há API no SDK) · ❌ Pagamentos NFC/carteira do sistema.
+
+### 8.13 Segurança, privacidade e arquivos
+✅ Cofres criptografados (AES-GCM/Argon2), assinatura/verificação (WebCrypto, OpenPGP.js) · ✅ Gerenciador de arquivos completo, buscador, renomeador em lote, deduplicador, visualizador hex, backup/sincronização por pasta, compactador (`storage.all`) · ✅ Triturador seguro de arquivos (sobrescrever e apagar; em memória flash não há garantia) · ✅ Auditoria local de hashes/integridade · 🟡 "Limpadores de cache" (só o que o Android deixa o app ver) · ❌ Antivírus/scanner de apps instalados, acesso a `/data` e `Android/data` de outros apps · ❌ Root/ADB/mexer em configurações do sistema.
+
+### 8.14 Interfaces e experiências do aparelho
+✅ Quiosques/painéis dedicados (tela cheia, `keepOn`, `immersive`, orientação travada) · ✅ Janelas flutuantes (`overlay`) · ✅ Apps de voz (TTS + reconhecimento) · ✅ Apps de câmera (visão computacional, QR, documentos) · ✅ Apps com vibração/háptica · ✅ Atalhos na tela inicial (o usuário fixa pelo Quil) · ❌ Widgets de tela inicial, tela de bloqueio, tiles de configurações rápidas, serviços de acessibilidade, teclado do sistema (IME), launcher, proteção de tela.
+
+## 9. Segurança do que você escreve
+
+- O usuário aprova: nunca contorne. Não tente "adivinhar" permissões por outros caminhos.
+- Todo dado que vem da rede, de arquivos importados ou do servidor é NÃO CONFIÁVEL: escape HTML (`textContent`), valide JSON, limite tamanhos,
+  use parâmetros `?` no SQL, normalize caminhos de arquivo, não use `eval` com dados externos.
+- Servidor: `token`, `lanOnly:true`, `cors:false`, tamanhos máximos, rate limit seu quando houver login, nada de listar diretórios do dispositivo.
+- Não peça `storage.all`, `network.local` ou `network.server` "por garantia": são as permissões mais perigosas.
+- Não guarde segredos no arquivo; não faça upload de dados do usuário sem ele pedir; não esconda comportamento.
+
+## 10. Limites do Quil V2 (diga ao usuário ANTES se o pedido bater aqui)
+
+- Roda web (Chromium WebView) + SDK. NÃO roda código nativo, binários, Docker, Termux, serviços do sistema, widgets, acessibilidade, IME.
+- Sem Bluetooth/BLE, USB, serial, NFC, MIDI, WebXR, infravermelho, gravação de tela de outros apps, SMS/telefone/contatos.
+- Sockets: TCP e UDP sem TLS e sem multicast; ICMP não existe; servidor só em portas 1024-65535 e sem HTTPS próprio.
+- `Quil.http.fetch` guarda a resposta toda (16 MB) e não faz streaming. A rede da página em estado "perguntar" só alcança https.
+- `localhost`/127.0.0.1 nunca é destino de `Quil.http/ws/tcp/udp` (o aparelho não fala consigo mesmo por aqui); servidores do próprio aparelho
+  são alcançados por outros dispositivos, ou por outros apps do mesmo aparelho em `http://127.0.0.1:porta`.
+- Segundo plano: o app continua com `background` ou servidor ativos (serviço em primeiro plano + notificação), mas some se o usuário o fecha nos recentes
+  e o Android pode matar o processo; temporizadores de páginas ocultas são desacelerados. Não há alarmes exatos com o aparelho dormindo.
+- A janela flutuante não abre seletor de arquivos, câmera nem diálogos de permissão.
+- Sem `SharedArrayBuffer`, WASM com threads, nem `crossOriginIsolated` (o WebView do Android não implementa COOP/COEP): bibliotecas que exigem
+  threads precisam de uma versão "single-thread".
+- Modelos e jogos pesados dependem do aparelho (memória, CPU, WebGPU). Teste um caso real e diga o resultado.
+
+## 11. Validar e testar
+
+Valide SEMPRE (sem aparelho) com Node.js; salve como `check.js` e rode `node check.js app.html` (arquivo único) ou
+`node check.js pasta-do-pacote` (pacote; lê `quil.json` ou o HTML de entrada):
+
+```js
+const fs = require('fs'), path = require('path');
+const target = process.argv[2]; let ok = true;
+const bad = (s) => { ok = false; console.log('ERRO:', s); };
+const KNOWN = ['storage.files','storage.all','network.internet','network.local','network.server','camera','microphone','location',
+  'sensors','sensors.body','sensors.activity','clipboard','notifications','background','overlay'];
+const isDir = fs.statSync(target).isDirectory();
+let entry = isDir ? path.join(target, 'index.html') : target, manifest = null;
+if (isDir && fs.existsSync(path.join(target, 'quil.json'))) {
+  try { manifest = JSON.parse(fs.readFileSync(path.join(target, 'quil.json'), 'utf8')); } catch (e) { bad('quil.json não é JSON: ' + e.message); }
+  if (manifest && manifest.entry) entry = path.join(target, manifest.entry);
+}
+if (!fs.existsSync(entry)) bad('arquivo de entrada não existe: ' + entry);
+const html = fs.existsSync(entry) ? fs.readFileSync(entry, 'utf8') : '';
+if (!manifest) {
+  const m = html.match(/<script[^>]*type=["']quil\+json["'][^>]*>([\s\S]*?)<\/script>/i);
+  if (m) { try { manifest = JSON.parse(m[1]); } catch (e) { bad('manifesto não é JSON: ' + e.message); } }
+  else console.log('AVISO: sem manifesto (o app rodará sem declarar permissões; o Quil perguntará ao usar)');
+}
+if (manifest) {
+  if (!/^[a-z0-9][a-z0-9._-]{1,63}$/.test(manifest.id || '')) bad('id inválido');
+  if (typeof manifest.name !== 'string' || !manifest.name.trim() || manifest.name.length > 40) bad('name inválido');
+  if (!/^[0-9A-Za-z][0-9A-Za-z._+\-]{0,23}$/.test(manifest.version || '')) bad('version inválida');
+  (manifest.permissions || []).forEach(p => KNOWN.includes(p) || bad('permissão desconhecida: ' + p));
+  if ((manifest.permissions || []).length > 32) bad('permissões demais');
+  if (manifest.description && manifest.description.length > 200) bad('description > 200');
+  if (manifest.entry && (!/^[A-Za-z0-9._\/-]{1,200}$/.test(manifest.entry) || manifest.entry.includes('..'))) bad('entry inválido');
+}
+const scripts = [...html.matchAll(/<script(?![^>]*type=["']quil\+json["'])([^>]*)>([\s\S]*?)<\/script>/gi)];
+scripts.forEach((s, i) => {
+  if (/type=["']module["']/.test(s[1])) return;               // módulos: só o navegador valida
+  if (/\bsrc=/.test(s[1])) { if (!isDir) console.log('AVISO: script externo (src=) em arquivo único: precisa de internet ou de pacote .quil'); }
+  else { try { new Function(s[2]); } catch (e) { bad('sintaxe do script ' + (i + 1) + ': ' + e.message); } }
+});
+if (isDir) {   // todo src/href relativo precisa existir no pacote
+  [...html.matchAll(/(?:src|href)=["']([^"':#?]+)["']/gi)].forEach(r => { const p = path.join(path.dirname(entry), r[1]); if (!fs.existsSync(p)) bad('referência quebrada: ' + r[1]); });
+}
+console.log(ok ? 'OK' : 'FALHOU');
+process.exit(ok ? 0 : 1);
+```
+
+Teste a lógica no navegador do PC (Playwright/Chromium headless ou abrindo o arquivo; para pacotes, sirva a pasta com um servidor estático).
+`window.Quil` não existe lá: cole este mock ANTES do seu script apenas para testar (remova na entrega):
+
+```html
+<script>
+window.Quil = window.Quil || (() => {
+  const ok = async () => ({}), mem = new Map();
+  return {
+    version: 'mock', app: { info: async () => ({ id: 'mock', name: 'Mock', version: '0', methods: [] }) },
+    permissions: { list: async () => ({ declared: [], granted: [], denied: [], states: {} }), has: async () => true, request: async () => true },
+    files: { pick: async () => [], save: async (d, o) => ({ path: 'Download/mock/' + (o && o.name) }), read: async () => new File([], 'x'), readText: async () => '' },
+    fs: { readText: async p => mem.get(p) || '', writeFile: async (p, d) => { mem.set(p, d); return {}; }, writeText: async (p, d) => { mem.set(p, d); return {}; },
+          readJSON: async p => JSON.parse(mem.get(p) || 'null'), writeJSON: async (p, d) => { mem.set(p, JSON.stringify(d)); return {}; },
+          exists: async p => mem.has(p), list: async () => ({ entries: [] }), remove: ok, mkdir: ok, url: p => '/_quil/data/' + p },
+    sql: { open: async () => { throw new Error('mock: use sql.js no teste'); }, list: async () => [] },
+    http: { fetch: (u, i) => fetch(u, i) }, camera: { takePhoto: async () => { throw Object.assign(new Error('mock'), { code: 'cancelled' }); } },
+    notifications: { show: ok, cancel: ok, cancelAll: ok }, background: { keepAlive: async () => true },
+    device: { info: async () => ({ model: 'mock' }), vibrate: ok }, screen: { keepOn: ok, orientation: ok, immersive: ok },
+    clipboard: { read: async () => '', write: ok }, tts: { speak: async () => ({ done: Promise.resolve(), stop: ok }) },
+    net: { info: async () => ({ interfaces: [], lanAddresses: [] }) }, sensors: { list: async () => [], watch: async () => ({ stop: ok }) },
+    server: { start: async () => ({ port: 8080, urls: ['http://127.0.0.1:8080'], stop: ok, ws: { broadcast: ok, send: ok, close: ok } }) },
+    stream: { close: ok }
+  };
+})();
+</script>
+```
+
+Teste também: viewport de celular (390x844), console sem erros, funciona SEM `window.Quil` (degrada com aviso), recarregar mantém os dados,
+caminhos de erro (permissão negada, rede fora, servidor com porta ocupada). No pacote, teste os caminhos relativos servindo a pasta por HTTP.
+Diga ao usuário o que NÃO foi testado no aparelho real (câmera, GPS, sensores, servidor na rede, desempenho de WASM/IA).
+
+## 12. Esqueleto mínimo (arquivo único)
+
+```html
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Meu App</title>
+<script type="quil+json">
+{ "id": "com.exemplo.meu-app", "name": "Meu App", "version": "1.0.0",
+  "description": "O que o app faz em uma frase.", "permissions": ["storage.files"] }
+</script>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100dvh; padding: 16px; background: #10131b; color: #e6e8ef;
+         font: 16px/1.5 system-ui, sans-serif; }
+  button { font: inherit; min-height: 48px; padding: 0 16px; border-radius: 12px; border: 1px solid #3a4052;
+           background: #1a1e29; color: inherit; }
+  #msg { margin-top: 12px; color: #9aa3c0; }
+</style>
+</head>
+<body>
+  <h1>Meu App</h1>
+  <button id="go">Exportar dados</button>
+  <p id="msg"></p>
+<script>
+(function () {
+  const msg = (t) => { document.getElementById('msg').textContent = t; };
+  const state = JSON.parse(localStorage.getItem('state') || '{"schemaVersion":1,"items":[]}');
+  document.getElementById('go').onclick = async () => {
+    if (!window.Quil) { msg('Disponível só dentro do Quil.'); return; }
+    try {
+      const r = await Quil.files.save(JSON.stringify(state, null, 2), { name: 'dados.json', mime: 'application/json' });
+      msg('Salvo em ' + r.path);
+    } catch (e) {
+      msg(e.code === 'permission_denied' ? 'Permita "Arquivos" nos detalhes do app no Quil.' :
+          e.code === 'cancelled' ? 'Cancelado.' : 'Falhou: ' + e.message);
+    }
+  };
+})();
+</script>
+</body>
+</html>
+```
+
+## 13. Mais receitas rápidas
+
+- Dados locais pesados: `const db = await Quil.sql.open('app.db')` + `db.batch([...])` para importar milhares de linhas numa transação.
+- Servir a pasta de downloads para o PC (precisa `storage.all`+`network.server`): `Quil.server.start({root:'<pasta>'})` só serve a área PRIVADA; para
+  arquivos do armazenamento compartilhado, responda em `onrequest` lendo com `Quil.fs` (`scope:'all'`) e `res.send(bytes)`.
+- Upload do PC para o celular: página HTML servida pelo próprio servidor com `<input type=file>` e `fetch('/up', {method:'POST', body:file})`; no `onrequest`,
+  `Quil.fs.writeFile('uploads/' + nomeSeguro, req.body)` (limite `maxBody`, até 16 MB por requisição; para mais, envie em pedaços).
+- Descobrir o IP para mostrar: `(await Quil.net.info()).lanAddresses` ou `srv.urls`.
+- Heartbeat/lembrete: `await Quil.background.keepAlive(true); setInterval(...)` + `Quil.notifications.show(...)`.
+- Câmera ao vivo: `navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}})` (`camera`).
+- Sensor como controle de jogo: `Quil.sensors.watch('gravity', {hz:60}, r => player.ax = r.x)`.
+- Wake-on-LAN: `const u = await Quil.udp.open({broadcast:true}); await u.broadcast(9, new Uint8Array([...Array(6).fill(255), ...Array(16).fill(mac).flat()]))`.
+- Impressora térmica: `const c = await Quil.tcp.connect('192.168.0.50', 9100); await c.send(escposBytes); await c.close()`.
+- Cloudflare Workers/R2/D1: `Quil.http.fetch('https://meu.workers.dev/api', {method:'POST', headers:{'content-type':'application/json'}, body: JSON.stringify(x)})`.
+
+## 14. Entrega
+
+- Arquivo único: `<nome-do-app>.html`. Pacote: `<nome-do-app>.quil` (zip; o Quil também aceita `.zip`).
+- Diga em poucas linhas: o que o app faz, as permissões declaradas e POR QUÊ (e quando serão pedidas), como importar (Quil > Importar, ou abrir o
+  arquivo com o Quil / Compartilhar > Quil), o que foi testado e o que NÃO foi.
+- Atualização: mantenha o `id`, suba a `version`. Mudou o formato dos dados? migre (`schemaVersion`, `PRAGMA user_version`).
+- Nunca inclua dados pessoais, tokens ou chaves no arquivo.
+
+## Apêndice A: métodos nativos (para `Quil.call(nome, params)`)
+
+Normalmente use as funções amigáveis do SDK. A lista abaixo é a verdade do que o Kotlin implementa (`Quil.app.info().methods` devolve o mesmo).
+
+- App/permissões: `app.info`, `permissions.list`, `permissions.has`, `permissions.request`
+- Arquivos do usuário: `files.pick`, `files.saveDialog`, `files.saveDownload`, `files.read`, `files.write`, `files.finish`, `files.close`
+- Arquivos do app: `fs.list`, `fs.stat`, `fs.mkdir`, `fs.remove`, `fs.rename`, `fs.openRead`, `fs.openWrite`, `fs.usage`
+- Banco: `sql.open`, `sql.exec`, `sql.query`, `sql.batch`, `sql.close`, `sql.list`, `sql.delete`
+- Rede: `http.fetch`, `net.info`, `ws.connect`, `ws.send`, `tcp.connect`, `tcp.send`, `tcp.listen`, `udp.open`, `udp.send`, `udp.broadcast`, `stream.close`
+- Servidor: `server.start`, `server.respond`, `server.ws.send`, `server.ws.broadcast`, `server.ws.close`, `server.info`
+- Sensores: `sensors.list`, `sensors.start`
+- Aparelho: `device.info`, `device.vibrate`, `device.cancelVibration`, `screen.keepOn`, `screen.orientation`, `screen.immersive`,
+  `clipboard.read`, `clipboard.write`, `share.text`, `system.openUrl`, `tts.speak`, `camera.takePhoto`
+- Serviços: `background.keepAlive`, `notifications.show`, `notifications.cancel`, `notifications.cancelAll`
+
+Eventos que chegam do Kotlin (o SDK os entrega aos objetos): `ws.open|message|close|error`, `tcp.accept|data|close`, `udp.message`,
+`server.request`, `server.ws.open|message|close`, `sensor.data`, `tts.start|done|error`.

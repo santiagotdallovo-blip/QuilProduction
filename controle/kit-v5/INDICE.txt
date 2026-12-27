@@ -1,0 +1,25 @@
+QUIL PRODUCTION  •  KIT DE EXECUÇÃO NO ANDROID STUDIO
+
+COMECE AQUI
+O comando principal é Quil-V5-Master-Android-Studio.txt. Leia-o uma vez na abertura do projeto. O proprietário fornece os caminhos das fontes e dos APKs na conversa. Não é necessário abrir todos os outros arquivos. Preserve este kit em local acessível durante o desenvolvimento. Não o empacote em assets do aplicativo. Se o ambiente não abrir ZIP, use o comando TXT isoladamente.
+
+O arquivo central contém a orientação de execução, o produto, a referência do build 60, o escopo e a ordem de entrega. Os cadernos fornecem a especificação detalhada quando necessária. Os trechos chamados Base histórica vieram do planejamento anterior à 4.9. Eles registram a motivação do requisito. A árvore atual e as evidências mais recentes determinam o estado. P0 e P1 preservam a classificação original de risco e ordem de trabalho. Nenhum ID está dispensado.
+
+ROTA DE LEITURA
+A  •  requisitos/A-apps.txt — perfil, isolamento, .skill, Nexus, migração, atualização, portabilidade e diagnóstico.
+B  •  requisitos/B-motores.txt — Linux, IA, linguagens, dependências, arquivos, engines e hardware computacional.
+C  •  requisitos/C-android.txt — janelas, controle, launcher, widgets, AR, dispositivos e Morph.
+D  •  requisitos/D-conexoes.txt — contas, rede, endpoints, automações, Agent Studio, MCP e Horizon.
+H25  •  requisitos/E-aceite.txt — 25 apps, matriz de dispositivos, licença, medições, instalação, atualização e release.
+requisitos/limites.txt — 53 linhas históricas do guia da 4.7 para revalidar, sem repetir as contradições antigas.
+requisitos/fontes.txt — URLs de partida para consultar quando precisar. Confira a versão e a licença efetivamente adotadas.
+requisitos/auditoria-4.9.txt — evidências e reproduções do build 60. Ler por problema.
+
+CONTINUIDADE
+Se o projeto já tem controles, integrem neles os IDs e os critérios faltantes. Usem os arquivos de controle abaixo como modelos, sem sobrescrever o repositório. Se não houver controle equivalente, inicializem apenas uma matriz com os dados fornecidos.
+controle/RETOMADA.md — estado curto para retomar o trabalho.
+controle/matriz.json — 57 requisitos, uma única frente principal por ID, todos inicialmente a conferir. Preencher com a situação real e com evidências.
+controle/RETOMAR.txt — instrução curta para usar numa retomada, se necessário. No projeto, registre o caminho do ponto de retomada no guia local de agentes se esse guia for mantido pela equipe. Nunca apague as demais regras existentes.
+
+VERIFICAÇÃO
+A pasta verificacao tem testes complementares de regressão para o SDK empacotado. O ponto de entrada é verificar.py, que chama adaptador.mjs. Leia verificacao/USO.txt. Estes testes não substituem a suíte do projeto nem a validação Android. O kit não contém APK, fontes do aplicativo, chaves, dados de usuários ou modelos de IA.

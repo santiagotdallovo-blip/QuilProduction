@@ -1,0 +1,413 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Lab de compiladores</title>
+<script type="quil+json">
+{
+  "id": "com.quil.referencia.lab-compiladores",
+  "name": "Lab de compiladores",
+  "version": "1.0.0",
+  "minQuil": "4.8.0",
+  "display": "immersive",
+  "description": "Compila e roda C, C++, Rust, Go, Python e Node no Linux do Quil e confere WASI com saída e hash verificáveis.",
+  "permissions": [
+    "linux",
+    "network.internet"
+  ]
+}
+</script>
+<!-- Notas desta versão para a central Feedback e Erros (e para a próxima IA que mexer no app). -->
+<script type="application/quil-dev+json">
+{
+  "appVersion": "1.0.0",
+  "changes": [
+    "primeira versão da app de referência V5"
+  ],
+  "pending": [
+    "medir o tempo de instalação de cada linguagem"
+  ],
+  "limitations": [],
+  "testsDone": [
+    "validador da skill (scripts/validate.mjs): 0 erros e 0 avisos"
+  ],
+  "testsNotDone": [
+    "aparelho Android físico",
+    "emulador Android",
+    "instalação real de gcc/rust/go no Linux interno",
+    "Quil.wasm.run com o módulo montado (testado só no Node do PC, fora do Quil)"
+  ],
+  "fixedIssues": []
+}
+</script>
+<style>
+  :root { color-scheme: dark; --fundo: #10131b; --cartao: #171b26; --borda: #343b4f; --texto: #e6e8ef; --suave: #a3abc6; --foco: #7aa2ff;
+    --ok: #4cc38a; --falha: #ff6b6b; --recusa: #f0b84a; --info: #7aa2ff; }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  /* Tela cheia sem esconder nada: as áreas seguras entram UMA vez, aqui na raiz. */
+  body { margin: 0; min-height: 100vh; min-height: 100dvh; background: var(--fundo); color: var(--texto); font: 1rem/1.5 system-ui, sans-serif;
+    padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); }
+  main { max-width: 46rem; margin: 0 auto; }
+  h1 { font-size: 1.45rem; margin: 0; }
+  h2 { font-size: 1.1rem; margin: 0 0 8px; }
+  h3 { font-size: 1rem; margin: 12px 0 6px; }
+  .topo { display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; margin-bottom: 8px; }
+  .intro { color: var(--suave); margin: 4px 0 12px; }
+  .card { background: var(--cartao); border: 1px solid var(--borda); border-radius: 16px; padding: 14px; margin: 12px 0; }
+  .linha { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 8px 0; }
+  :focus-visible { outline: 3px solid var(--foco); outline-offset: 2px; }
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
+  button, input, select, textarea { font: inherit; min-height: 48px; border-radius: 12px; border: 1px solid var(--borda); background: #1f2433; color: inherit; padding: 0 14px; }
+  textarea { padding: 10px 14px; width: 100%; min-height: 96px; resize: vertical; }
+  input, select { max-width: 100%; }
+  input[type="checkbox"], input[type="radio"] { min-height: 24px; width: 24px; height: 24px; }
+  label.opcao { display: inline-flex; align-items: center; gap: 8px; min-height: 48px; }
+  button { cursor: pointer; min-width: 48px; }
+  button.principal { background: #2b4fb3; border-color: #3f66d6; }
+  button.perigo { border-color: var(--falha); }
+  button:disabled { opacity: .55; cursor: default; }
+  button[aria-busy="true"]::after { content: " …"; }
+  .estado { margin: 8px 0; padding: 8px 12px; border-radius: 10px; border-left: 4px solid var(--borda); color: var(--suave); white-space: pre-wrap; overflow-wrap: anywhere; }
+  .estado:empty { display: none; }
+  .estado[data-tipo="carregando"] { border-color: var(--info); color: var(--texto); }
+  .estado[data-tipo="ok"] { border-color: var(--ok); color: var(--texto); }
+  .estado[data-tipo="vazio"] { border-color: var(--borda); }
+  .estado[data-tipo="recusa"] { border-color: var(--recusa); color: var(--texto); }
+  .estado[data-tipo="falha"] { border-color: var(--falha); color: var(--texto); }
+  .estado[data-tipo="info"] { border-color: var(--info); }
+  .aviso { background: #3a2c12; border: 1px solid var(--recusa); border-radius: 12px; padding: 10px 12px; }
+  ul.itens { list-style: none; padding: 0; margin: 8px 0; }
+  ul.itens li { padding: 8px 10px; border-bottom: 1px solid var(--borda); overflow-wrap: anywhere; }
+  ul.itens li.vazio { color: var(--suave); font-style: italic; }
+  ul.itens li button { margin: 4px 4px 0 0; }
+  pre { background: #0b0e14; border: 1px solid var(--borda); border-radius: 10px; padding: 10px; overflow: auto; max-height: 18rem; white-space: pre-wrap; overflow-wrap: anywhere; font: .85rem/1.4 ui-monospace, monospace; }
+  pre:empty { display: none; }
+  .neg { border-color: var(--recusa); }
+  .lacunas li { color: var(--suave); }
+  code { font: .9em ui-monospace, monospace; }
+  canvas { max-width: 100%; border-radius: 10px; background: #0b0e14; }
+  .medidor { height: 12px; background: #0b0e14; border-radius: 6px; overflow: hidden; border: 1px solid var(--borda); }
+  .medidor > span { display: block; height: 100%; background: var(--info); width: 0; }
+</style>
+</head>
+<body>
+<main>
+<header class="topo"><h1>Lab de compiladores</h1><button id="feedback" type="button">Enviar feedback</button></header>
+<p id="aviso-quil" class="aviso" role="alert" hidden></p>
+<p class="intro">Cada linguagem roda um programa fictício que calcula a soma de 1 a 100; o lab confere se a saída é exatamente <code>5050</code>. O módulo WASI é montado byte a byte aqui mesmo, tem SHA-256 mostrado na tela e roda no WASM isolado do Quil.</p>
+<section class="card" aria-labelledby="ling-t">
+  <h2 id="ling-t">1. Linguagens disponíveis</h2>
+  <div class="linha"><button id="ling-listar" type="button">Listar linguagens</button></div>
+  <p id="ling-estado" class="estado" role="status"></p>
+  <ul id="ling-lista" class="itens"></ul>
+</section>
+<section class="card" aria-labelledby="run-t">
+  <h2 id="run-t">2. Compilar e rodar</h2>
+  <div class="linha">
+    <label for="ling">Linguagem</label>
+    <select id="ling">
+      <option value="c">C</option><option value="cpp">C++</option><option value="rust">Rust</option>
+      <option value="go">Go</option><option value="python">Python</option><option value="node">Node</option>
+    </select>
+    <label class="opcao"><input id="py-nativo" type="checkbox"> Python nativo isolado (sem Linux)</label>
+  </div>
+  <label for="fonte">Código-fonte</label>
+  <textarea id="fonte" rows="10" spellcheck="false"></textarea>
+  <div class="linha">
+    <button id="rodar" class="principal" type="button">Compilar e rodar</button>
+    <button id="cancelar" type="button">Cancelar</button>
+    <button id="todas" type="button">Rodar as seis e conferir</button>
+  </div>
+  <p id="run-estado" class="estado" role="status"></p>
+  <pre id="run-saida" tabindex="0"></pre>
+  <ul id="run-placar" class="itens"></ul>
+</section>
+<section class="card" aria-labelledby="wasi-t">
+  <h2 id="wasi-t">3. WASI verificável</h2>
+  <div class="linha">
+    <button id="wasi-rodar" class="principal" type="button">Montar e rodar módulo WASI</button>
+    <button id="wasi-c" type="button">Compilar C para WASM e conferir</button>
+  </div>
+  <p id="wasi-estado" class="estado" role="status"></p>
+  <pre id="wasi-saida" tabindex="0"></pre>
+</section>
+<section class="card neg" aria-labelledby="neg-t">
+  <h2 id="neg-t">Caso negativo</h2>
+  <p>Pedir para rodar uma linguagem que o Quil não tem (<code>cobol</code>).</p>
+  <p><strong>Resultado esperado:</strong> recusa com <code>bad_args</code> (ou <code>unsupported</code>) antes de instalar qualquer coisa.</p>
+  <button id="neg-rodar" type="button">Executar caso negativo</button>
+  <p id="neg-saida" class="estado" role="status"></p>
+</section>
+
+</main>
+<script>
+// Base comum das apps de referência V5 (igual em todas): estados visíveis, erros com e.code e e.message,
+// aviso fora do Quil, botão de feedback, caso negativo executável e navegação por teclado/controle (setas).
+window.UI = (function () {
+  'use strict';
+  const $ = (id) => document.getElementById(id);
+  const temQuil = typeof window.Quil === 'object' && window.Quil !== null;
+
+  /** Mostra um estado visível: carregando | vazio | recusa | falha | ok | info. */
+  function status(id, tipo, texto) {
+    const el = $(id);
+    if (!el) return;
+    el.dataset.tipo = tipo;
+    el.textContent = texto;
+  }
+  /** Sempre "código: mensagem", para quem lê o erro saber o que aconteceu. */
+  function erroTexto(e) {
+    if (!e) return 'erro: desconhecido';
+    return (e.code || e.name || 'erro') + ': ' + (e.message || String(e));
+  }
+  const RECUSAS = ['permission_denied', 'android_permission_denied', 'android_special_permission_needed', 'not_allowed', 'auth_failed', 'trusted_mode_off'];
+  const ENTRADA = ['not_found', 'bad_args', 'bad_path', 'bad_type'];
+  function tipoDoErro(e) {
+    if (e && e.code === 'cancelled') return 'info';
+    // entrada que não existe ou não serve (arquivo, modelo, argumento): o usuário corrige; não é defeito do app
+    if (e && ENTRADA.includes(e.code)) return 'entrada';
+    return e && RECUSAS.includes(e.code) ? 'recusa' : 'falha';
+  }
+  /** Falha tratada: estado na tela + registro na central Feedback e Erros (menos cancelamento e recusa). */
+  function falha(id, e, onde) {
+    const tipo = tipoDoErro(e);
+    const dica = tipo === 'recusa' ? ' — permita em Detalhes do app, no Quil, e toque de novo.'
+      : tipo === 'info' ? ' — nada foi alterado.' : tipo === 'entrada' ? ' — confira o que foi informado; nada foi alterado.' : ' — toque de novo para tentar outra vez.';
+    status(id, tipo === 'entrada' ? 'recusa' : tipo, (tipo === 'recusa' ? 'Recusado: ' : tipo === 'info' ? 'Cancelado: ' : tipo === 'entrada' ? 'Não deu: ' : 'Falhou: ') + erroTexto(e) + dica);
+    if (temQuil && Quil.errors && tipo === 'falha') Quil.errors.report(e, { code: onde || 'app' }).catch(() => {});
+    return tipo;
+  }
+  /** Liga um botão a uma ação assíncrona; desativa enquanto roda (evita toque duplo). */
+  function liga(id, fn) {
+    const b = $(id);
+    if (!b) return;
+    b.addEventListener('click', async () => {
+      if (b.disabled) return;
+      b.disabled = true;
+      b.setAttribute('aria-busy', 'true');
+      try { await fn(); } catch (e) { console.error(e); } finally { b.disabled = false; b.removeAttribute('aria-busy'); }
+    });
+  }
+  /** Preenche uma lista; sem itens mostra o estado vazio. fmt(item, li) pode devolver texto ou montar o li. */
+  function lista(id, itens, vazio, fmt) {
+    const ul = $(id);
+    if (!ul) return;
+    ul.textContent = '';
+    if (!itens || !itens.length) {
+      const li = document.createElement('li');
+      li.className = 'vazio';
+      li.textContent = vazio;
+      ul.appendChild(li);
+      return;
+    }
+    for (const it of itens) {
+      const li = document.createElement('li');
+      const r = fmt ? fmt(it, li) : String(it);
+      if (typeof r === 'string') li.textContent = r;
+      ul.appendChild(li);
+    }
+  }
+  /** Botão auxiliar dentro de listas. */
+  function botao(texto, fn, classe) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = texto;
+    if (classe) b.className = classe;
+    b.addEventListener('click', async () => { b.disabled = true; try { await fn(); } finally { b.disabled = false; } });
+    return b;
+  }
+  /**
+   * Caso negativo: fn deve REJEITAR com um dos códigos esperados (ou devolver {passou, obtido}).
+   * O resultado obtido aparece ao lado do esperado.
+   */
+  function negativo(codigos, fn) {
+    liga('neg-rodar', async () => {
+      status('neg-saida', 'carregando', 'Executando o caso negativo…');
+      try {
+        const r = await fn();
+        if (r && typeof r.passou === 'boolean') status('neg-saida', r.passou ? 'ok' : 'falha', (r.passou ? 'CONFERE — ' : 'DIVERGENTE — ') + 'obtido: ' + r.obtido);
+        else status('neg-saida', 'falha', 'DIVERGENTE — a chamada deveria falhar, mas resolveu: ' + JSON.stringify(r));
+      } catch (e) {
+        const confere = !codigos.length || codigos.includes(e.code);
+        status('neg-saida', confere ? 'ok' : 'falha', (confere ? 'CONFERE — recusou como esperado. ' : 'DIVERGENTE — recusou com outro código. ') + 'Obtido: ' + erroTexto(e));
+      }
+    });
+  }
+  /** Lê o manifesto embutido (para comparar minQuil com a versão do Quil). */
+  function manifesto() {
+    try { return JSON.parse(document.querySelector('script[type="quil+json"]').textContent); } catch (e) { return {}; }
+  }
+  function versaoMenor(a, b) {
+    const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number);
+    for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) < (y[i] || 0); }
+    return false;
+  }
+  // Setas (teclado, controle remoto de TV e D-pad de controle) movem o foco entre os controles da página.
+  function focaveis() {
+    return [...document.querySelectorAll('button, input, select, textarea, a[href], [tabindex="0"]')]
+      .filter((el) => !el.disabled && !el.hidden && el.offsetParent !== null);
+  }
+  document.addEventListener('keydown', (ev) => {
+    if (!['ArrowDown', 'ArrowUp'].includes(ev.key)) return;
+    const alvo = document.activeElement;
+    if (alvo && (alvo.tagName === 'TEXTAREA' || alvo.tagName === 'SELECT' || (alvo.tagName === 'INPUT' && alvo.type !== 'checkbox' && alvo.type !== 'radio'))) return;
+    const lista2 = focaveis();
+    if (!lista2.length) return;
+    const i = lista2.indexOf(alvo);
+    const prox = ev.key === 'ArrowDown' ? lista2[Math.min(lista2.length - 1, i + 1)] : lista2[Math.max(0, i - 1)];
+    if (prox) { prox.focus(); ev.preventDefault(); }
+  });
+  function iniciar() {
+    const aviso = $('aviso-quil');
+    const fb = $('feedback');
+    if (!temQuil) {
+      // Fora do Quil (navegador comum): explica e desativa o que depende do Quil; os botões data-livre continuam.
+      aviso.hidden = false;
+      aviso.textContent = 'Este app foi feito para o Quil Production. Fora dele (navegador comum) as funções do Quil não existem: '
+        + 'importe o arquivo no Quil para usar. Os botões que dependem do Quil ficam desativados.';
+      document.querySelectorAll('button:not([data-livre])').forEach((b) => { b.disabled = true; });
+      if (fb) fb.hidden = true;
+      return false;
+    }
+    const m = manifesto();
+    if (m.minQuil && Quil.version && versaoMenor(Quil.version, m.minQuil)) {
+      aviso.hidden = false;
+      aviso.textContent = 'Este app pede o Quil ' + m.minQuil + ' ou mais novo; este é o ' + Quil.version + '. Atualize o Quil: algumas funções vão falhar.';
+    }
+    if (fb) {
+      if (!Quil.feedback) fb.hidden = true;
+      else fb.addEventListener('click', () => Quil.feedback.open({ screen: document.title }).catch((e) => { aviso.hidden = false; falha('aviso-quil', e, 'feedback'); }));
+    }
+    return true;
+  }
+  return { $, temQuil, status, erroTexto, falha, liga, lista, botao, negativo, iniciar };
+})();
+</script>
+<script>
+(function () {
+  'use strict';
+  const { $, status, falha, liga, lista, negativo } = UI;
+  if (!UI.iniciar()) return;
+
+  const ESPERADO = '5050';
+  // programas fictícios: todos imprimem a soma de 1 a 100
+  const FONTES = {
+    c: '#include <stdio.h>\nint main(void) {\n  int s = 0;\n  for (int i = 1; i <= 100; i++) s += i;\n  printf("%d\\n", s);\n  return 0;\n}\n',
+    cpp: '#include <iostream>\n#include <numeric>\n#include <vector>\nint main() {\n  std::vector<int> v(100);\n  std::iota(v.begin(), v.end(), 1);\n  std::cout << std::accumulate(v.begin(), v.end(), 0) << std::endl;\n}\n',
+    rust: 'fn main() {\n    let s: u32 = (1..=100).sum();\n    println!("{}", s);\n}\n',
+    go: 'package main\n\nimport "fmt"\n\nfunc main() {\n\ts := 0\n\tfor i := 1; i <= 100; i++ {\n\t\ts += i\n\t}\n\tfmt.Println(s)\n}\n',
+    python: 'print(sum(range(1, 101)))\n',
+    node: 'let s = 0;\nfor (let i = 1; i <= 100; i++) s += i;\nconsole.log(s);\n',
+  };
+  const NOMES = { c: 'C', cpp: 'C++', rust: 'Rust', go: 'Go', python: 'Python', node: 'Node' };
+  const editado = {};
+  $('fonte').value = FONTES.c;
+  $('ling').addEventListener('change', () => { $('fonte').value = editado[$('ling').value] || FONTES[$('ling').value]; });
+  $('fonte').addEventListener('input', () => { editado[$('ling').value] = $('fonte').value; });
+
+  liga('ling-listar', async () => {
+    status('ling-estado', 'carregando', 'Procurando as linguagens instaladas…');
+    try {
+      const l = await Quil.languages.list({ detect: true });
+      const nossas = l.filter((x) => NOMES[x.id]);
+      lista('ling-lista', nossas, 'Nenhuma linguagem encontrada.', (x) => x.name + ' — ' + (x.installed ? 'instalada ' + (x.version || '') : 'não instalada (instala ao rodar: ' + x.packages.join(', ') + ')') + ' · motor ' + x.engine + (x.verified ? ' · verificada pelo projeto' : ' · receita sem prova'));
+      status('ling-estado', 'ok', nossas.filter((x) => x.installed).length + ' de ' + nossas.length + ' instaladas.');
+    } catch (e) { falha('ling-estado', e, 'listar'); }
+  });
+
+  let cancelador = null;
+  function conferir(stdout) { return (stdout || '').trim().split(/\s+/).pop() === ESPERADO; }
+  async function rodar(id, fonte) {
+    if (id === 'python' && $('py-nativo').checked) {
+      const r = await Quil.python.run(fonte, { engine: 'native', timeout: 60000 });
+      return { ok: r.ok, exitCode: r.exitCode, stdout: r.stdout, stderr: r.stderr, durationMs: r.durationMs || 0, version: 'CPython nativo isolado', timedOut: !!r.timedOut, cancelled: false };
+    }
+    cancelador = new AbortController();
+    try { return await Quil.languages.run(id, fonte, { timeout: 600000, signal: cancelador.signal, limits: { memoryMb: 512, cpuSeconds: 120 } }); }
+    finally { cancelador = null; }
+  }
+  liga('rodar', async () => {
+    const id = $('ling').value;
+    status('run-estado', 'carregando', 'Compilando e rodando ' + NOMES[id] + ' (na primeira vez o Quil pede para instalar a linguagem)…');
+    $('run-saida').textContent = '';
+    try {
+      const r = await rodar(id, $('fonte').value);
+      $('run-saida').textContent = (r.stdout || '') + (r.stderr ? '\n[stderr]\n' + r.stderr : '');
+      if (r.cancelled) { status('run-estado', 'info', 'Cancelado.'); return; }
+      if (r.timedOut) { status('run-estado', 'falha', 'Tempo esgotado.'); return; }
+      const ok = r.ok && conferir(r.stdout);
+      status('run-estado', ok ? 'ok' : 'falha', (ok ? 'VERIFICADO: saída ' + ESPERADO : r.ok ? 'Rodou, mas a saída não é ' + ESPERADO + ' (código editado?)' : 'Erro de compilação ou execução (código ' + r.exitCode + ')') + ' · ' + (r.version || '') + ' · ' + r.durationMs + ' ms');
+    } catch (e) { falha('run-estado', e, 'rodar'); }
+  });
+  liga('cancelar', async () => { if (cancelador) cancelador.abort(); else status('run-estado', 'vazio', 'Nada rodando.'); });
+  liga('todas', async () => {
+    const placar = [];
+    for (const id of Object.keys(FONTES)) {
+      status('run-estado', 'carregando', 'Rodando ' + NOMES[id] + '…');
+      try {
+        const r = await rodar(id, FONTES[id]);
+        placar.push(NOMES[id] + ': ' + (r.ok && conferir(r.stdout) ? 'VERIFICADO' : 'FALHOU (código ' + r.exitCode + ')') + ' — ' + r.durationMs + ' ms');
+      } catch (e) { placar.push(NOMES[id] + ': ' + UI.erroTexto(e)); }
+      lista('run-placar', placar, 'Nenhuma execução.');
+    }
+    const ok = placar.filter((p) => p.includes('VERIFICADO')).length;
+    status('run-estado', ok === 6 ? 'ok' : 'falha', ok + ' de 6 linguagens verificadas.');
+  });
+  lista('run-placar', [], 'Nenhuma execução em lote ainda.');
+
+  // ------------------------------------------------------------------ WASI montado byte a byte (sem compilador)
+  function moduloWasi(texto) {
+    const enc = new TextEncoder();
+    const msg = enc.encode(texto);
+    const leb = (n) => { const o = []; do { let b = n & 0x7f; n >>>= 7; if (n) b |= 0x80; o.push(b); } while (n); return o; };
+    const str = (s) => { const b = enc.encode(s); return leb(b.length).concat(Array.from(b)); };
+    const sec = (id, c) => [id].concat(leb(c.length), c);
+    // tipos: (i32 i32 i32 i32)->i32 para fd_write; ()->() para _start; (i32)->i32 para soma
+    const tipos = [3, 0x60, 4, 0x7f, 0x7f, 0x7f, 0x7f, 1, 0x7f, 0x60, 0, 0, 0x60, 1, 0x7f, 1, 0x7f];
+    const imports = [1].concat(str('wasi_snapshot_preview1'), str('fd_write'), [0, 0]);
+    const funcs = [2, 1, 2];
+    const mem = [1, 0, 1];
+    const exps = [3].concat(str('memory'), [2, 0], str('_start'), [0, 1], str('soma'), [0, 2]);
+    // _start: iovec em 0 = {ptr 16, len n}; fd_write(1, 0, 1, 8)
+    const start = [0, 0x41, 0, 0x41, 16, 0x36, 2, 0, 0x41, 4, 0x41].concat(leb(msg.length), [0x36, 2, 0, 0x41, 1, 0x41, 0, 0x41, 1, 0x41, 8, 0x10, 0, 0x1a, 0x0b]);
+    // soma(n) = n*(n+1)/2
+    const soma = [0, 0x20, 0, 0x20, 0, 0x41, 1, 0x6a, 0x6c, 0x41, 1, 0x76, 0x0b];
+    const codigo = [2].concat(leb(start.length), start, leb(soma.length), soma);
+    const dados = [1, 0, 0x41, 16, 0x0b].concat(leb(msg.length), Array.from(msg));
+    return new Uint8Array([0, 0x61, 0x73, 0x6d, 1, 0, 0, 0].concat(sec(1, tipos), sec(2, imports), sec(3, funcs), sec(5, mem), sec(7, exps), sec(10, codigo), sec(11, dados)));
+  }
+  const MSG = 'WASI ok: 6 x 7 = 42\n';
+  liga('wasi-rodar', async () => {
+    status('wasi-estado', 'carregando', 'Montando o módulo e rodando no WASM isolado…');
+    try {
+      const st = await Quil.wasm.status();
+      if (!st.supported) { status('wasi-estado', 'falha', 'Este WebView não oferece o motor WASM isolado (unsupported).'); return; }
+      const bytes = moduloWasi(MSG);
+      const hash = await Quil.crypto.hash(bytes, 'SHA-256');
+      const r1 = await Quil.wasm.run(bytes, { timeout: 10000 });
+      const r2 = await Quil.wasm.run(bytes, { fn: 'soma', fnArgs: [100], timeout: 10000 });
+      const ok = r1.stdout === MSG && Number(r2.result) === 5050;
+      $('wasi-saida').textContent = 'módulo: ' + bytes.length + ' bytes · SHA-256 ' + hash + '\n_start → stdout ' + JSON.stringify(r1.stdout) + ' (código ' + r1.exitCode + ', ' + r1.ms + ' ms)\nsoma(100) → ' + r2.result;
+      status('wasi-estado', ok ? 'ok' : 'falha', ok ? 'VERIFICADO: stdout e soma(100) = 5050 conferem.' : 'DIVERGENTE: compare a saída acima com o esperado.');
+    } catch (e) { falha('wasi-estado', e, 'wasi'); }
+  });
+  liga('wasi-c', async () => {
+    status('wasi-estado', 'carregando', 'Compilando C para WASM (clang + lld no Linux)…');
+    try {
+      const r = await Quil.compiler.wasm('int soma(int n) { return n * (n + 1) / 2; }\n', { flags: ['-O2', '-Wl,--export=soma'] });
+      if (!r.ok || !r.output) { $('wasi-saida').textContent = r.log; status('wasi-estado', 'falha', 'A compilação falhou: veja o registro.'); return; }
+      const bytes = await Quil.compiler.readOutput(r.output);
+      const { instance } = await WebAssembly.instantiate(bytes, {});
+      const v = instance.exports.soma(100);
+      $('wasi-saida').textContent = r.log + '\nsoma(100) = ' + v + ' · SHA-256 ' + (await Quil.crypto.hash(bytes, 'SHA-256'));
+      status('wasi-estado', v === 5050 ? 'ok' : 'falha', v === 5050 ? 'VERIFICADO: o WASM compilado devolve 5050.' : 'DIVERGENTE: devolveu ' + v);
+    } catch (e) { falha('wasi-estado', e, 'wasm-c'); }
+  });
+
+  negativo(['bad_args', 'unsupported'], () => Quil.languages.run('cobol', 'DISPLAY "OI".', { install: false }));
+})();
+</script>
+</body>
+</html>

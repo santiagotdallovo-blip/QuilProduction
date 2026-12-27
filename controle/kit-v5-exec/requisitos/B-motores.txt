@@ -1,0 +1,77 @@
+QUIL V5  •  B  |  MOTORES
+
+A referência para esta ordem é o build 62 e a árvore mais recente disponível. Trate registros anteriores como contexto. Verifique o estado real antes de editar.
+
+[07 · P0] Linux independente
+Implementar — Entregar Linux próprio com ambiente por app, Bash, PTY, sinais, processos, caminhos, pipes, volumes, snapshots, rede mediada, Git, SSH/SFTP, curl, FFmpeg, build e pacotes. Separar compatibilidade de nomes da dependência operacional. Criar cadeia própria de build, repositório e cache, com receitas e licenças, para remover dependência de bootstrap e serviços do Termux.
+Aceite — Em instalação limpa sem Termux, root ou acesso aos repositórios dele, executar suíte offline embarcada, compilar, abrir terminal, instalar do repositório próprio, reiniciar e restaurar. Se ainda usar bootstrap dele, declarar independência apenas do APK externo.
+
+[08 · P0] Laboratório de IA local
+Implementar — Criar gerenciador de modelos com importação por streaming, hash, licença, arquitetura, tokenizer, template, quantização, RAM de pesos e cache KV, contexto, lote, threads, offload, limite térmico, fila, cancelamento, logs e perfis. Executar chat, embeddings, visão e áudio conforme suporte. Separar inferência local do servidor remoto.
+Aceite — Rodar um modelo pequeno real offline em ARM64, comparar com CPU, mostrar tempo até primeiro token, tokens/s, pico de RAM e backend real. Recusar modelo inviável antes de alocar. Interromper tarefa e liberar memória. Nunca enviar prompts para nuvem como fallback automático.
+
+[10 · P1] Sites antigos e renderização
+Implementar — Normalizar pasta única, entrada, acentos, charset legado, MIME, caminhos relativos e absolutos, SPA, módulos, workers e assets offline. Preservar o original. Isolar origem HTTPS virtual por app. Suportar Canvas, SVG, WebGL 1/2 e adaptadores nativos GLES e Vulkan. Detectar WebGPU. Avaliar motor alternativo como GeckoView com a mesma política da ponte.
+Aceite — Abrir corpus com site 1999, .htm, ZIP aninhado, SPA, mídia, Three.js, Babylon.js e perda de contexto. Servir PHP via motor apropriado. Explicar plugin ou API ausente. Bloquear acesso de página remota à ponte privilegiada.
+
+[17 · P1] Importação universal e compiladores
+Implementar — Manter um botão Importar com identificação por conteúdo, escolha automática e explicação só na ambiguidade. Adicionar fontes, projetos, scripts, WASM, ELF, PE, .bat, .cmd e imagens de sistemas com adaptadores reais. Implementar a matriz de execução adiante.
+Aceite — Cada formato anunciado tem arquivo de teste, saída esperada e caso incompatível. Importar não executa código. Iniciar pelo botão Abrir e registrar o motor usado. Um visualizador de texto nunca conta como executor.
+
+[20 · P1] Engines próprias e hardware
+Implementar — Oferecer módulos programáveis de computação, renderização e inferência, buffers tipados, filas, sincronização, cache e profiling por operação. Aceitar kernels GLSL, SPIR-V, OpenCL C e WASM conforme backend. Disponibilizar depuração e motor criado pelo app sem acesso bruto ao kernel Android.
+Aceite — Criar do zero uma engine gráfica e outra de multiplicação ou inferência. Comparar resultado e tempo ponta a ponta com a referência, recuperar após falha de shader e provar que outro app continua utilizável.
+
+[H04 · P0] Execução unificada
+Implementar — Unificar ciclo de tarefa, stdin, stdout, stderr, arquivo, stream binário, progresso, cancelamento, timeout, quota, fila, prioridade e limpeza. Escolher execução por formato, confiança, recursos e medição. Preservar Python e Node nativos isolados de 64 bits, VM e Pyodide compatíveis, TypeScript, JS e WASI.
+Aceite — Executar em paralelo em Android 8/9 e moderno, exceder quota, cancelar filhos, matar o processo e retomar. Sem órfãos, fila bloqueada indefinidamente ou segredos nos argumentos. Distinguir alternativa emulada de nativa.
+
+[H05 · P1] Dependências e ambientes
+Implementar — Implantar lockfile por app, hashes, ABI, licenças, origem, modo offline, ambientes e cache somente leitura com cotas e limpeza. Suportar wheels e módulos JS compatíveis. Add-ons binários e scripts de instalação só em motor compatível com autorização. Compilar com receitas versionadas.
+Aceite — Dois apps instalam versões diferentes do mesmo pacote, removem um e restauram outro offline. Rejeitar hash incorreto e ABI errada. Falha retoma versão anterior. Nenhuma instalação oculta.
+
+[H06 · P1] Sistemas convidados e WASM
+Implementar — Manter v86, implementar convidado 64 bits em emulador de sistema com disco por app, snapshots, terminal, vídeo, entrada, rede mediada, limites e interrupção. Adicionar runtime WASI independente da WebView com política por importação. Explorar SIMD e threads por detecção real.
+Aceite — Inicializar imagem livre compatível, persistir arquivo, restaurar snapshot, isolar duas VMs e medir uso. Executar WASM offline com e sem SIMD. Não depender de KVM, Docker, root ou de SharedArrayBuffer na página.
+
+[H07 · P0] Computação adaptativa
+Implementar — Preservar CPU escalar, SIMD por ABI, núcleos e threads adaptativos, GLES Compute, Vulkan e OpenCL do fabricante. Rotear por carga, tamanho, precisão, custo de cópia, aquecimento e resultado validado. Usar ADPF e AHardwareBuffer quando disponíveis e vantajosos.
+Aceite — Comparar frio e quente com CPU, publicar erro e tempo total, incluindo compilação e transferências. Forçar falha de backend e verificar recuo. Honrar modo manual estrito. Não extrapolar uma multiplicação para todos os modelos.
+
+[H08 · P1] NPU, DSP e Hexagon
+Implementar — Integrar execução real para modelos compatíveis via QNN/HTP por ONNX Runtime ou adaptador autorizado, LiteRT e provedores de fabricante acessíveis. Separar NNAPI legado, GPU, DSP, NPU e CPU. Reportar operadores delegados, fallback e versão do driver. Respeitar redistribuição.
+Aceite — Em Snapdragon compatível rodar modelo conhecido, confrontar saída com CPU, comprovar operador e provedor com profiling e detectar fallback parcial. Repetir em aparelho sem QNN. Se só houver sonda, manter execução real pendente.
+
+[H09 · P1] Bibliotecas de IA e multimídia
+Implementar — Preservar llama.cpp e ONNX Runtime. Integrar LiteRT, OpenCV, MediaPipe e adaptadores versionados para ExecuTorch, MNN e ncnn conforme compatibilidade. Expor pré e pós-processamento, embeddings, índice vetorial, RAG local e áudio. Fazer biblioteca adicional demonstrar carga própria sem retirar as anteriores.
+Aceite — Para cada motor executar arquivo de referência com resultado esperado e custo. Para cada formato incompatível mostrar conversão ou alternativa. Sem renomear arquivo como conversão. Garantir limpeza após carregar e descarregar modelos.
+
+[H18 · P1] Processos e Execução
+Implementar — Painel por app para processos próprios, runtimes, servidor, túnel, jobs, overlays, BLE e modelos. Mostrar PID quando acessível, início, consumo observado ou estimado, motivo, próxima ação, permissões e encerramento granular. Limpar recursos em update, revogação e remoção.
+Aceite — Iniciar dois servidores, execução longa e IA, parar um fluxo e confirmar liberação das portas, sensores e memória sem matar o outro app. Exibir indisponível quando atribuição de consumo não for mensurável.
+
+[H24 · P1] Arquivos e bancos
+Implementar — SQLite, transações e migrações, arquivos privados e SAF, blobs, índices vetoriais e DuckDB por adaptador quando viável. Fluxos por blocos e arquivos ZIP, tar, gzip, bz2, xz, zstd, 7z e leitura de RAR se licenciada. Preservar limites defensivos e expor cotas reais.
+Aceite — Operar arquivo maior que o heap por streaming, cancelar e retomar. Testar falta de espaço, arquivo com nome ambíguo, caminho externo, descompressão excessiva, banco bloqueado e migração revertida.
+
+[F04 · P1] Language Forge
+Implementar — Permitir descrever extensão, gramática livre, parser, interpretador, compilador, bytecode próprio ou alvo WASM/JS, biblioteca, mapas de origem, diagnósticos, testes e empacotamento. Associação por escolha do usuário. Executar compilador com o mesmo isolamento do programa.
+Aceite — Criar linguagem inédita com funções, erro com linha, biblioteca e aplicativo funcional. Importar no botão único, executar offline e manter dois projetos com versões diferentes. Cancelar loop infinito sem afetar o host.
+
+[F05 · P1] Forge e extensões de engine
+Implementar — Definir fronteira pequena para ciclo de vida, buffers, renderização, eventos, áudio, relógio, persistência e ferramentas, sem impor framework. Aceitar motores escritos no Quil, bytecode, WASM e módulos nativos pré-integrados compatíveis. Descobrir em tempo de execução.
+Aceite — Dois motores diferentes executam o mesmo projeto de referência e publicam resultados. Um motor feito após o APK roda por meio dos recursos já expostos. Trocar, versionar e remover o motor sem quebrar projetos fixados.
+
+5.7  •  Matriz de formatos e motores
+
+Manter uma única ação Importar. Examinar bytes, MIME, extensão, estrutura, manifesto, ABI, arquitetura, recursos, assinatura e espaço em fase sem execução. Escolher o adaptador automaticamente quando houver uma resposta segura. Só intervir diante de ambiguidade, risco, custo ou falta de motor. Manter original e relatório. Separar estados reconhecido, importado, editável, compilável, executável nativo, interpretado, emulado, depende de recurso e incompatível.
+
+• .html, .htm, .xhtml, .zip, .quil, conteúdo PWA, MHTML e arquivos web compostos — leitor dedicado por formato, entrada determinística, resolver recursos locais sem baixar dependências remotas silenciosamente. Sites legados abrem em perfil restrito até o usuário habilitar integrações. Quando fizer sentido usar conversão ou emulador licenciado de conteúdo legado.
+• .js, .mjs, .ts, .py, .lua, .sh, .bash, .php, .rb, .pl, .r e notebooks — entrada, console ou servidor, ambiente e versão explícitos. Testar dependências e kernels de notebook sem execução automática na importação.
+• .c, .cc, .cpp, Rust, Go, Java, Kotlin, bytecode, JAR e projetos com vários arquivos — receitas reais de compilação, linker, depuração, bibliotecas, alvo e saída. Usar clang/LLVM, toolchains e adaptadores compatíveis com o ambiente. Não confundir compilação cruzada com execução local. APK, DEX e AAB não são miniapps nem devem receber a identidade do host.
+• .wasm e WASI — inspecionar imports e memória, montar volume limitado, limitar tempo, expor somente recursos negociados. .gguf, .onnx e .tflite são modelos para o motor adequado. Os arquivos de dados abrem em apps registrados para o tipo.
+• ELF — distinguir arquitetura, loader e libc. Usar ambiente compatível, tradução ou convidado. Respeitar as restrições Android à execução de binários gravados em diretório privado mutável. Avaliar liberação e proveniência de cada motor. Não desativar proteções do sistema.
+• .bat e .cmd — implementar interpretador explícito do subconjunto suportado, com testes de aspas, variáveis, argumentos, caminhos, códigos de retorno, condicionais e pipes. Scripts fora do subconjunto devem usar um ambiente Windows ou DOS realmente compatível e licenciado ou apresentar incompatibilidade precisa. Não renomear para .sh.
+• .exe — identificar DOS, PE32, PE32+, arquitetura, dependências e .NET. Oferecer DOSBox ou equivalente para DOS, runtime .NET compatível, Wine onde portável e licenciado, tradução de ISA sob demanda ou VM compatível em dispositivos capazes. Teste mínimo com executáveis próprios de console e janela, sem privilégios e sem rede. Drivers de kernel, anticheat e dependências do Windows não são garantidos. Nunca rodar binário importado com a identidade privilegiada do Quil por conveniência.
+• .iso, .img e discos de VM — assistente automático de máquina convidada com imagem legal fornecida ou livre, limites e snapshots. Um único arquivo pode reunir imagem, configuração e recursos quando permitido. Implementar também criação programática de uma VM ou sistema experimental pelo próprio app. Não exigir instalar um sistema pronto para criar um app.
+• Adaptadores futuros — cada um declara formatos, testes de detecção, entrada, instalação, capacidades, versões, confiança, recursos necessários, licença, exemplo, saúde e diagnóstico. Priorizar motores essenciais embarcados. Downloads opcionais só para componentes adicionais, configurados e verificáveis. Dar caminho offline com pacote integral quando as licenças permitirem.

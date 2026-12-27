@@ -1,0 +1,354 @@
+app-debug.apk ad6d6df94b112f51adc66ca30ea8c7753d067f6d27de2bcddc6b0fb07ee0bab5
+APK app-debug.apk ad6d6df94b112f51adc66ca30ea8c7753d067f6d27de2bcddc6b0fb07ee0bab5
+OK     C01 Bundle de controle aceito
+OK     C02 Notas JSON inválidas recusadas
+OK     C03 Módulo ES incompleto recusado
+OK     C04 Relatório vazio válido aceito
+OK     C05 Relatório inválido recusado
+OK     R1 Saídas _meta e Y preservadas na ponte simulada
+OK     R2a NNAPI sem permissão sinalizado
+OK     R2b Versão mínima insuficiente sinalizada
+OK     C06 NNAPI com versão e permissão válidas aceito
+OK     C07 CPU sem accelerator aceita
+OK     R3a Modelo HTML pede imersão
+OK     R3b Modelo multifile pede imersão
+OK     R4a Ferramenta ausente recusada na pasta
+OK     R4b Ferramenta ausente recusada no pacote
+OK     C08 Ferramenta com módulo e handler aceita
+OK     R5 Esquema declara created, display e zoom
+OK     C09 Conjuntos de nomes dos dois catálogos coincidem
+CONFERIR R6  packages.confirm = 4.8.0  | models.load = 3.5.0
+RESULTADO 17 de 17 verificações passaram. Sem execução Android ou ONNX real.
+
+OK continuidade dos 17 casos
+versão 4.11.0 {
+  fileBytes: 262144,
+  tools: 64,
+  schemaChars: 32768,
+  schemaDepth: 16,
+  entryBytes: 1000000
+}
+OK N2 {"falta":[true,true],"comPermissao":[false,false],"exports":false}
+OK N3 {"falso":false,"real":true}
+OK N5 {"exemplos":9,"faltam":[],"issues":0}
+OK N1 {"antes":{"out":"cancelled","trace":[],"inv":0,"open":0,"close":0},"durante":{"out":"cancelled","trace":["fs.openRead","files.close"],"inv":0,"open":1,"close":1},"normal":{"out":"resolveu","trace":["fs.openRead","nexus.invoke","files.close"],"inv":1,"open":1,"close":1}}
+
+TAP version 13
+# Subtest: nenhum guia repete uma afirmação que o produto desmentiu
+ok 1 - nenhum guia repete uma afirmação que o produto desmentiu
+  ---
+  duration_ms: 196.0813
+  type: 'test'
+  ...
+# Subtest: o carimbo da edição existe e bate com o catálogo da API
+ok 2 - o carimbo da edição existe e bate com o catálogo da API
+  ---
+  duration_ms: 19.5199
+  type: 'test'
+  ...
+# Subtest: nenhum guia fixa um SDK diferente do da edição como se fosse o atual
+ok 3 - nenhum guia fixa um SDK diferente do da edição como se fosse o atual
+  ---
+  duration_ms: 121.7509
+  type: 'test'
+  ...
+# Subtest: todo exemplo JavaScript dos guias compila no contexto declarado
+ok 4 - todo exemplo JavaScript dos guias compila no contexto declarado
+  ---
+  duration_ms: 299.0877
+  type: 'test'
+  ...
+# Subtest: o leitor de blocos entende contextos e recusa erro de aspas
+ok 5 - o leitor de blocos entende contextos e recusa erro de aspas
+  ---
+  duration_ms: 120.7261
+  type: 'test'
+  ...
+# Subtest: os casos compartilhados com o Kotlin: o validador JS e o NexusContractParser concordam em cada um
+ok 6 - os casos compartilhados com o Kotlin: o validador JS e o NexusContractParser concordam em cada um
+  ---
+  duration_ms: 13.9741
+  type: 'test'
+  ...
+# Subtest: os limites do JS são os do Kotlin: validador = tests/fixtures/nexus-limites.json (gerado do NexusLimits no build)
+ok 7 - os limites do JS são os do Kotlin: validador = tests/fixtures/nexus-limites.json (gerado do NexusLimits no build)
+  ---
+  duration_ms: 2.2526
+  type: 'test'
+  ...
+# Subtest: o validador aplica cada limite exatamente na fronteira (tools, esquema, profundidade, tamanho do arquivo)
+ok 8 - o validador aplica cada limite exatamente na fronteira (tools, esquema, profundidade, tamanho do arquivo)
+  ---
+  duration_ms: 353.3464
+  type: 'test'
+  ...
+# Subtest: a permissão nexus existe no catálogo da skill e o módulo está documentado
+ok 9 - a permissão nexus existe no catálogo da skill e o módulo está documentado
+  ---
+  duration_ms: 1.2095
+  type: 'test'
+  ...
+# Subtest: pacote com quil.exports.json correto: sem erro nenhum de contrato
+ok 10 - pacote com quil.exports.json correto: sem erro nenhum de contrato
+  ---
+  duration_ms: 34.4202
+  type: 'test'
+  ...
+# Subtest: pacote: entry ausente, handler que não é exportado e runtime que não combina com a extensão são ERRO
+ok 11 - pacote: entry ausente, handler que não é exportado e runtime que não combina com a extensão são ERRO
+  ---
+  duration_ms: 291.0408
+  type: 'test'
+  ...
+# Subtest: contrato em bloco inerte do HTML, com o código da ferramenta no próprio HTML (\#id)
+ok 12 - contrato em bloco inerte do HTML, com o código da ferramenta no próprio HTML (\#id)
+  ---
+  duration_ms: 40.3606
+  type: 'test'
+  ...
+# Subtest: arquivo e bloco com conteúdo diferente: nenhum é aceito (duplicidade ambígua)
+ok 13 - arquivo e bloco com conteúdo diferente: nenhum é aceito (duplicidade ambígua)
+  ---
+  duration_ms: 136.4992
+  type: 'test'
+  ...
+# Subtest: avisos: permissão citada e não declarada, wasm sem execução e rede sem permissão de rede
+ok 14 - avisos: permissão citada e não declarada, wasm sem execução e rede sem permissão de rede
+  ---
+  duration_ms: 66.5529
+  type: 'test'
+  ...
+# Subtest: ferramenta que usa $ref, pattern grande ou profundidade demais é recusada pelo contrato
+ok 15 - ferramenta que usa $ref, pattern grande ou profundidade demais é recusada pelo contrato
+  ---
+  duration_ms: 0.7235
+  type: 'test'
+  ...
+# Subtest: o consumidor do exemplo valida sem erro e usa só funções que existem
+ok 16 - o consumidor do exemplo valida sem erro e usa só funções que existem
+  ---
+  duration_ms: 17.5354
+  type: 'test'
+  ...
+# Subtest: checkExportFiles sem pacote não quebra com entradas estranhas
+ok 17 - checkExportFiles sem pacote não quebra com entradas estranhas
+  ---
+  duration_ms: 0.212
+  type: 'test'
+  ...
+# Subtest: cópia intacta do pacote, fora do repositório: os testes do Nexus passam sem pular nenhum
+ok 18 - cópia intacta do pacote, fora do repositório: os testes do Nexus passam sem pular nenhum
+  ---
+  duration_ms: 1810.397
+  type: 'test'
+  ...
+# Subtest: divergência preparada no fixture gerado do Kotlin (tools 64 -> 63) é detectada
+ok 19 - divergência preparada no fixture gerado do Kotlin (tools 64 -> 63) é detectada
+  ---
+  duration_ms: 1136.9772
+  type: 'test'
+  ...
+# Subtest: divergência preparada na constante do validador (schemaDepth 16 -> 17) é detectada
+ok 20 - divergência preparada na constante do validador (schemaDepth 16 -> 17) é detectada
+  ---
+  duration_ms: 1070.0762
+  type: 'test'
+  ...
+# Subtest: fixture de limites ausente reprova (nunca é sucesso por arquivo ausente)
+ok 21 - fixture de limites ausente reprova (nunca é sucesso por arquivo ausente)
+  ---
+  duration_ms: 1036.389
+  type: 'test'
+  ...
+# Subtest: todos os modelos e exemplos passam sem erros
+ok 22 - todos os modelos e exemplos passam sem erros
+  ---
+  duration_ms: 265.5372
+  type: 'test'
+  ...
+# Subtest: exemplos declaram as permissões que usam
+ok 23 - exemplos declaram as permissões que usam
+  ---
+  duration_ms: 38.4598
+  type: 'test'
+  ...
+# Subtest: API inventada é recusada
+ok 24 - API inventada é recusada
+  ---
+  duration_ms: 12.7371
+  type: 'test'
+  ...
+# Subtest: manifesto inválido e permissão desconhecida são erros
+ok 25 - manifesto inválido e permissão desconhecida são erros
+  ---
+  duration_ms: 9.5515
+  type: 'test'
+  ...
+# Subtest: chave no arquivo e FTS5 são erros
+ok 26 - chave no arquivo e FTS5 são erros
+  ---
+  duration_ms: 17.7371
+  type: 'test'
+  ...
+# Subtest: runtime embutido sem declarar é erro; permissões das funções novas são avisadas
+ok 27 - runtime embutido sem declarar é erro; permissões das funções novas são avisadas
+  ---
+  duration_ms: 13.8742
+  type: 'test'
+  ...
+# Subtest: findCalls ignora comentários
+ok 28 - findCalls ignora comentários
+  ---
+  duration_ms: 0.3381
+  type: 'test'
+  ...
+# Subtest: assinatura confere e detecta alteração
+ok 29 - assinatura confere e detecta alteração
+  ---
+  duration_ms: 59.4638
+  type: 'test'
+  ...
+# Subtest: api.json tem funções e permissões
+ok 30 - api.json tem funções e permissões
+  ---
+  duration_ms: 1.6308
+  type: 'test'
+  ...
+# Subtest: regressão D1: quil.development.json quebrado reprova com saída 1 (antes passava com 0)
+ok 31 - regressão D1: quil.development.json quebrado reprova com saída 1 (antes passava com 0)
+  ---
+  duration_ms: 379.8445
+  type: 'test'
+  ...
+# Subtest: regressão D2: módulo ES com erro de sintaxe reprova com saída 1, mesmo sem ser importado
+ok 32 - regressão D2: módulo ES com erro de sintaxe reprova com saída 1, mesmo sem ser importado
+  ---
+  duration_ms: 460.0276
+  type: 'test'
+  ...
+# Subtest: o bundle de referência passa pela linha de comando com saída 0
+ok 33 - o bundle de referência passa pela linha de comando com saída 0
+  ---
+  duration_ms: 512.196
+  type: 'test'
+  ...
+# Subtest: módulo importado com erro de sintaxe, import inexistente e nome solto sem importmap são erros
+ok 34 - módulo importado com erro de sintaxe, import inexistente e nome solto sem importmap são erros
+  ---
+  duration_ms: 262.4083
+  type: 'test'
+  ...
+# Subtest: importmap resolve nome solto; script em linha com import sem type=module é erro
+ok 35 - importmap resolve nome solto; script em linha com import sem type=module é erro
+  ---
+  duration_ms: 215.0246
+  type: 'test'
+  ...
+# Subtest: importmap quebrado é erro
+ok 36 - importmap quebrado é erro
+  ---
+  duration_ms: 21.3939
+  type: 'test'
+  ...
+# Subtest: exemplo incompleto (comentário quil:example ou pasta examples/) só avisa; módulo de produção reprova
+ok 37 - exemplo incompleto (comentário quil:example ou pasta examples/) só avisa; módulo de produção reprova
+  ---
+  duration_ms: 798.874
+  type: 'test'
+  ...
+# Subtest: --legacy: arquivo solto que ninguém carrega e metadado opcional ilegível viram avisos; o que o navegador carrega continua erro
+ok 38 - --legacy: arquivo solto que ninguém carrega e metadado opcional ilegível viram avisos; o que o navegador carrega continua erro
+  ---
+  duration_ms: 405.6552
+  type: 'test'
+  ...
+# Subtest: pacote .quil final: passa íntegro e conta os arquivos
+ok 39 - pacote .quil final: passa íntegro e conta os arquivos
+  ---
+  duration_ms: 288.0889
+  type: 'test'
+  ...
+# Subtest: pacote .quil: caminho que sai da pasta, nome repetido na caixa, CRC e zip cortado são recusados
+ok 40 - pacote .quil: caminho que sai da pasta, nome repetido na caixa, CRC e zip cortado são recusados
+  ---
+  duration_ms: 67.5056
+  type: 'test'
+  ...
+# Subtest: pacote .quil dentro de uma pasta única avisa; link simbólico no zip avisa
+ok 41 - pacote .quil dentro de uma pasta única avisa; link simbólico no zip avisa
+  ---
+  duration_ms: 47.8662
+  type: 'test'
+  ...
+# Subtest: relatório de limitações das IAs: válido, vazio, repetido, grande e malformado
+ok 42 - relatório de limitações das IAs: válido, vazio, repetido, grande e malformado
+  ---
+  duration_ms: 480.0155
+  type: 'test'
+  ...
+# Subtest: quil.exports.json: ferramentas de um app para outros apps
+ok 43 - quil.exports.json: ferramentas de um app para outros apps
+  ---
+  duration_ms: 0.5001
+  type: 'test'
+  ...
+# Subtest: tela: os modelos e os exemplos já cumprem a política (sem nenhum aviso de tela)
+ok 44 - tela: os modelos e os exemplos já cumprem a política (sem nenhum aviso de tela)
+  ---
+  duration_ms: 27.7658
+  type: 'test'
+  ...
+# Subtest: tela: um app que cumpre a política não recebe aviso; a mesma página sem a política recebe um por falha
+ok 45 - tela: um app que cumpre a política não recebe aviso; a mesma página sem a política recebe um por falha
+  ---
+  duration_ms: 18.1523
+  type: 'test'
+  ...
+# Subtest: tela: @media (min-width), max-width e width em % não são layout rígido
+ok 46 - tela: @media (min-width), max-width e width em % não são layout rígido
+  ---
+  duration_ms: 3.3975
+  type: 'test'
+  ...
+# Subtest: tela: áreas seguras só valem com viewport-fit=cover, e cover sem env() deixa o conteúdo atrás do recorte
+ok 47 - tela: áreas seguras só valem com viewport-fit=cover, e cover sem env() deixa o conteúdo atrás do recorte
+  ---
+  duration_ms: 11.3137
+  type: 'test'
+  ...
+# Subtest: tela: outline:none com :focus-visible no lugar é aceito; vh junto de dvh também
+ok 48 - tela: outline:none com :focus-visible no lugar é aceito; vh junto de dvh também
+  ---
+  duration_ms: 4.9914
+  type: 'test'
+  ...
+# Subtest: tela: o CSS de um pacote também é lido (arquivo style.css ao lado do index.html)
+ok 49 - tela: o CSS de um pacote também é lido (arquivo style.css ao lado do index.html)
+  ---
+  duration_ms: 20.8832
+  type: 'test'
+  ...
+# Subtest: created: data e hora com fuso passam; o resto vira aviso (o Quil ignora e mostra "desconhecida")
+ok 50 - created: data e hora com fuso passam; o resto vira aviso (o Quil ignora e mostra "desconhecida")
+  ---
+  duration_ms: 127.706
+  type: 'test'
+  ...
+# Subtest: display e zoom: valores conhecidos passam; o resto vira aviso e nunca recusa o app (o Quil ignora e usa o padrão)
+ok 51 - display e zoom: valores conhecidos passam; o resto vira aviso e nunca recusa o app (o Quil ignora e usa o padrão)
+  ---
+  duration_ms: 163.7436
+  type: 'test'
+  ...
+1..51
+# tests 51
+# suites 0
+# pass 51
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 5472.968
+
+OK N4 suíte autônoma extraída
+5 de 5 grupos locais aprovados. Sem teste Android. Verifique também os controles e a cobertura.

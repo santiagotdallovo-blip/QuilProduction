@@ -1,0 +1,44 @@
+QUIL V5  •  D  |  CONEXOES
+
+A referência para esta ordem é o build 62 e a árvore mais recente disponível. Trate registros anteriores como contexto. Verifique o estado real antes de editar.
+
+[09 · P0] Endereços locais e fixos
+Implementar — Resolver separadamente conteúdo interno, loopback, serviço da VM, LAN, HTTPS externo e domínio estável. Retornar URL observada, alcance, porta efetiva, estado TLS, validade, teste de saúde e ação Parar. Usar porta reservada ou alternativa explícita. Oferecer domínio próprio, DNS, túnel autenticado, SSH reverso e Cloudflare conforme credenciais.
+Aceite — Com porta ocupada, Wi-Fi trocado, rede móvel, IPv6 e reinício, nunca copiar endereço inválido como ativo. Testar local no host, LAN por segundo aparelho e público por outra rede. Proteger dados com autenticação e revogar o link.
+
+[12 · P0] Login nativo sem servidor próprio
+Implementar — Separar identidade de autorização. Oferecer seletor do Android, Credential Manager quando adequado, AuthorizationClient para dados Google e OAuth/OIDC com PKCE e retorno seguro para provedores compatíveis. Configuração única do host e consentimento incremental. Tokens no cofre, handles por app, escopo e conta. Para identidade só local oferecer perfil com biometria.
+Aceite — Migrar Órbita Drive mantendo br.orbita.drive e dados. Validar uma conta Google real com APK assinado registrado, listar, baixar, enviar, exportar documento, cancelar, revogar e trocar conta. Distinguir drive.file da leitura da unidade. Sem segredo no HTML, sem coletar senha em WebView e sem conector manual no caminho nativo.
+
+[H14 · P1] Agent Studio e chat
+Implementar — Configuração só em Ajustes, pílula sob os apps só quando configurado. LM Studio, Ollama, Unsloth Studio quando oferecer API compatível, provedores OpenAI-compatible e motor local. Seleção de modelo, endpoint, contexto, streaming, visão, ferramentas, custo, cancelamento. Projetos multifile, conversa, edição, prévia dinâmica, inspeção, testes e instalação por escolha.
+Aceite — Criar, visualizar, tocar na prévia autorizada, corrigir, empacotar e atualizar app sem computador. Tratar endpoint indisponível, modelo sem visão e falta de memória. Desativar configuração remove pílula e encerra sessões.
+
+[H15 · P1] MCP e automações
+Implementar — Criar cliente e servidor opcional desligado por padrão, ferramentas, recursos e prompts, negociação, transporte local ou autenticado, escopos, expiração e auditoria. Fluxos por evento, condição, ação, fila offline, webhook assinado, repetição idempotente, agendas e notificações. Tratar instruções de arquivos como dados.
+Aceite — Provar descoberta e chamada autorizada, revogar durante uso e recusar replay. Uma descrição maliciosa não amplia privilégios. Repetir webhook e obter um único efeito. Revogar cliente sem afetar outros.
+
+[H16 · P1] APIs e conectores
+Implementar — Conectores versionados para REST, OpenAPI, GraphQL, gRPC, SOAP, webhooks, Google Drive, Maps, Gmail, Agenda, Microsoft Graph, e-mail de terceiros, armazenamento, automação e comércio. Expor paginação, upload retomável, cache, limites, custos e conflitos. Proteger ações externas com consentimento adequado.
+Aceite — Provar leitura e escrita com conta de teste e recuperação de 401, 403, 429 e queda de rede. Distinguir simulação de validação real, chave, verificação de provedor, cobrança e backend obrigatório. Nunca compartilhar segredo entre apps.
+
+[H17 · P1] Rede e publicação
+Implementar — HTTP(S), WebSocket, TCP, TLS, UDP, MQTT, mDNS, downloads retomáveis, SSH/SFTP, proxy reverso e compartilhamento temporário. Controlar destinos e resolução após redirecionamento, origem, CORS, limites, CSRF e sessão. Autorizar publicação separadamente de servir local.
+Aceite — Testar eco local e LAN, TLS válido e inválido, interrupção, redirecionamento para destino não permitido, DNS alterado e porta encerrada. Não expor diretório privado, depurador nem credencial por padrão.
+
+[F06 · P1] Horizon e continuidade
+Implementar — Transferir projeto e sessão serializável entre telefone, tablet, TV e estação de desenvolvimento por pacote ou pareamento autorizado. Prévia em tela externa, teclado, mouse, controle, perfil por tela, sincronização com conflitos e operação desconectada. Sem exigir outro APK para cada app.
+Aceite — Criar no telefone, continuar em outro perfil de tela e restaurar em hardware menos potente. Mostrar recursos ausentes, recalcular rota e não transferir concessões. Resolver edição concorrente sem descartar versões.
+
+[F07 · P1] Interoperabilidade sem engessar a criação
+Implementar — Adaptar manifestos web e conceitos MiniApp como metadados opcionais. Comparar registro de serviços, pontes de DroidScript, execução interna de Dweb Browser, SoifGo e iappyxOS, launcher, ciclo de vida e SDKs. Preservar formato livre e recursos exclusivos do Quil. Ter guia de extensão sem copiar código sem licença.
+Aceite — Importar app mínimo sem metadados novos, bundle rico e exemplo de manifesto web convertido. Cada incompatibilidade fica explícita. Registrar decisão de reutilização, licença, custo e evidência. Nenhuma etapa exige gerar APK de app.
+
+5.6  •  Resolução de URLs que uma IA pode realmente usar
+
+a) Conteúdo interno — origem segura exclusiva por app e caminhos relativos apropriados. Não expor servidor de rede para mostrar arquivos locais. Nunca usar acesso universal a file:// como solução de compatibilidade.
+b) Loopback — 127.0.0.1 é do ambiente onde a conexão nasce. No telefone não representa o PC do LM Studio. Na VM, o serviço precisa de publicação explícita da porta do convidado. Distinguir localhost, IPv4 e IPv6. network.loopback não substitui network.local.
+c) LAN — detectar interfaces ativas, escolher endereço roteável que corresponda ao ouvinte e testar com segundo dispositivo. 0.0.0.0 e :: são endereços de escuta, não links para copiar. Explicar VPN, hotspot, isolamento Wi-Fi, firewall e IP alterado. Um nome mDNS só é solução quando o cliente resolve esse nome.
+d) Público — mostrar URL informada pelo provedor, expiração e disponibilidade do processo. Endereço temporário é diferente de domínio fixo. Para permanência, exigir domínio e rota persistentes sob controle do usuário ou serviço que forneça reserva estável. Para disponibilidade com telefone desligado, publicar artefato em infraestrutura autorizada ou explicar a indisponibilidade. URL estável não implica serviço sempre ligado.
+e) No SDK, partir de Quil.server.start, srv.urls, srv.port, srv.info(), Quil.linux.expose e Quil.tunnel.start quando compatíveis. Entregar um assistente com alcance, teste de saúde, autorização, TLS, copiar, compartilhar, QR e encerrar. O token de sessão não vai para logs ou URL permanente. Usar pareamento curto de uso único quando apropriado. lanOnly não autentica visitantes por túnel. Provar renovação e revogação sem reabrir origem errada.
+f) Endereço fixo de API externa — preservar caminho base, porta, query, codificação, barras e regras de resolução de URL. Distinguir base /v1 de rota final. Não duplicar /v1, não remover caminho de proxy. Validar certificado e domínio antes de anexar credenciais e revalidar em redirects. Distinguir erro CORS, DNS, TLS, 401, 403, 404, limite, offline e serviço indisponível. Nunca desativar validação TLS globalmente.

@@ -1,0 +1,17 @@
+{
+ "skill": "quil-app-builder",
+ "sdk": "4.13.0",
+ "apk": {
+  "versionName": "4.13.0",
+  "versionCode": 65
+ },
+ "minSdk": 26,
+ "targetSdk": 36,
+ "abis": [
+  "arm64-v8a",
+  "armeabi-v7a",
+  "x86_64",
+  "x86"
+ ],
+ "apiSha256": "d202aad20d0e2abdf6b56679a8a691fd043c03b0b5350c5ba72a79d02be22b9f"
+}

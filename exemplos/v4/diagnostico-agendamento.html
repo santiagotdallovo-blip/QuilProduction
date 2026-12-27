@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Diagnóstico de agendamento</title>
+<script type="quil+json">
+{
+  "id": "com.quil.diagnostico-agendamento",
+  "name": "Diagnóstico Agendamento",
+  "version": "4.0.0",
+  "minQuil": "3.5.0",
+  "description": "Agenda um script para daqui a alguns minutos; reinicie o aparelho e confira se ele rodou.",
+  "permissions": ["schedule", "notifications"]
+}
+</script>
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; padding: 16px; background: #10131b; color: #e6e8ef; font: 16px/1.5 system-ui, sans-serif; }
+  button { font: inherit; min-height: 48px; padding: 0 16px; border-radius: 12px; border: 1px solid #3a4052; background: #1a1e29; color: inherit; margin: 0 8px 8px 0; }
+  pre { white-space: pre-wrap; }
+</style>
+</head>
+<body>
+<h1 style="font-size:20px">Agendamento após reinício</h1>
+<button id="agendar">Agendar para 4 min</button><button id="conferir">Conferir resultado</button>
+<pre id="out" aria-live="polite"></pre>
+<script>
+'use strict';
+function show(v) { document.getElementById('out').textContent = typeof v === 'string' ? v : JSON.stringify(v, null, 2); return v; }
+if (!window.Quil) show('Abra este arquivo no Quil.');
+window.agendar = async function (minutos) {
+  try {
+    var r = await Quil.scheduler.set('reinicio', {
+      inMs: (minutos || 4) * 60000,
+      script: { code: 'return { rodouEm: input.now, notify: { title: "Quil", body: "Script agendado rodou" } };' }
+    });
+    return show({ agendado: r.id, para: r.at, agora: Date.now() });
+  } catch (e) { return show({ erro: e.code, mensagem: e.message }); }
+};
+window.conferir = async function () {
+  try { return show({ resultado: await Quil.scheduler.result('reinicio'), pendentes: await Quil.scheduler.list(), agora: Date.now() }); }
+  catch (e) { return show({ erro: e.code, mensagem: e.message }); }
+};
+document.getElementById('agendar').onclick = function () { window.agendar(4); };
+document.getElementById('conferir').onclick = function () { window.conferir(); };
+</script>
+</body>
+</html>

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.App.Abertura" parent="Theme.App">
+        <item name="android:windowBackground">@drawable/janela_abertura</item>
+        <item name="android:windowSplashScreenBackground">@color/abertura</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/anel_abertura</item>
+    </style>
+    <!-- Para quem escolheu um tema fixo em Ajustes: a primeira imagem da janela é do Android, e só assim ela obedece ao Quil. -->
+    <style name="Abertura.Clara" parent="android:Theme.Material.Light.NoActionBar"><item name="android:windowSplashScreenBackground">#F4F3F8</item></style>
+    <style name="Abertura.Escura" parent="android:Theme.Material.NoActionBar"><item name="android:windowSplashScreenBackground">#13121A</item></style>
+    <style name="Abertura.Preta" parent="android:Theme.Material.NoActionBar"><item name="android:windowSplashScreenBackground">#000000</item></style>
+</resources>

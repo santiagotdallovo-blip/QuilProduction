@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Diagnóstico de hardware</title>
+<script type="quil+json">
+{
+  "id": "com.quil.diagnostico-hardware",
+  "name": "Diagnóstico de hardware",
+  "version": "1.0.0",
+  "minQuil": "3.0.0",
+  "description": "Testa Bluetooth LE e clássico, USB/serial, NFC e MIDI num aparelho real. Use com os programas para ESP32 da pasta exemplos/v3/hardware.",
+  "permissions": ["bluetooth", "usb", "nfc", "midi", "clipboard"]
+}
+</script>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 14px 14px 40px; background: #10131b; color: #e6e8ef; font: 15px/1.45 system-ui, sans-serif; }
+  h2 { font-size: 16px; margin: 18px 0 6px; }
+  button { font: inherit; min-height: 48px; padding: 0 14px; border-radius: 12px; border: 1px solid #3a4052; background: #1a1e29; color: inherit; margin: 4px 4px 0 0; }
+  .item { display: block; width: 100%; text-align: left; }
+  #log { margin-top: 14px; font: 12px/1.5 ui-monospace, monospace; white-space: pre-wrap; word-break: break-all; }
+  .ok { color: #6fdc8c; } .bad { color: #ff7b7b; } .d { color: #9aa3c0; font-size: 13px; }
+</style>
+</head>
+<body>
+<h1 style="font-size:20px">Diagnóstico de hardware</h1>
+<p class="d">Toque em cada teste e, no fim, em "Copiar relatório" para enviar o resultado.</p>
+
+<h2>Bluetooth LE</h2>
+<p class="d">ESP32 com <b>esp32-quil-ble</b> (aparece como QuilBLE) ou qualquer sensor BLE.</p>
+<button data-run="bleScan">Procurar</button>
+<div id="ble"></div>
+
+<h2>Bluetooth clássico (serial)</h2>
+<p class="d">ESP32 clássico com <b>esp32-quil-serial</b> pareado como QuilSPP, ou módulo HC-05.</p>
+<button data-run="sppList">Listar pareados</button>
+<div id="spp"></div>
+
+<h2>USB e serial</h2>
+<p class="d">ESP32/Arduino com <b>esp32-quil-serial</b> ligado por cabo OTG.</p>
+<button data-run="usbList">Listar USB</button>
+<div id="usb"></div>
+
+<h2>NFC</h2>
+<p class="d">Etiqueta NTAG regravável. O teste de escrita apaga o conteúdo dela.</p>
+<button data-run="nfcRead">Ler etiqueta</button>
+<button data-run="nfcWrite">Gravar e reler</button>
+
+<h2>MIDI</h2>
+<p class="d">Teclado ou controlador por USB/Bluetooth.</p>
+<button data-run="midiList">Listar MIDI</button>
+<div id="midi"></div>
+
+<h2>Relatório</h2>
+<button data-run="copy">Copiar relatório</button>
+<div id="log" aria-live="polite"></div>
+
+<script>
+'use strict';
+var report = [];
+function log(text, kind) {
+  report.push(new Date().toLocaleTimeString() + ' ' + (kind === 'bad' ? 'FALHA ' : kind === 'ok' ? 'OK ' : '') + text);
+  var d = document.createElement('div'); d.className = kind || ''; d.textContent = report[report.length - 1];
+  document.getElementById('log').prepend(d);
+}
+function fail(where, e) { log(where + ': ' + (e.code || '') + ' ' + (e.message || e), 'bad'); }
+function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+function text(bytes) { return new TextDecoder().decode(bytes); }
+function item(box, label, onClick) {
+  var b = document.createElement('button'); b.className = 'item'; b.textContent = label;
+  b.onclick = function () { onClick().catch(function (e) { fail(label, e); }); };
+  document.getElementById(box).appendChild(b);
+}
+function clear(box) { document.getElementById(box).textContent = ''; }
+
+var S = '12345678-1234-5678-1234-56789abcdef0', W = '12345678-1234-5678-1234-56789abcdef1', N = '12345678-1234-5678-1234-56789abcdef2';
+
+async function bleTest(d) {
+  var c = await Quil.bluetooth.connect(d.address);
+  try {
+    log('BLE conectado a ' + (d.name || d.address) + ': ' + c.services.length + ' serviço(s)', 'ok');
+    log('MTU: ' + await c.requestMtu(100) + ' · RSSI: ' + await c.rssi());
+    var ids = c.services.map(function (s) { return s.uuid; });
+    if (ids.indexOf(S) < 0) { log('Sem o serviço de teste; serviços: ' + ids.join(', ')); return; }
+    var level = (await c.read('180f', '2a19'))[0];
+    log('Leitura da bateria: ' + level, 'ok');
+    var echo = null;
+    await c.subscribe(S, N, function (b) { echo = text(b); });
+    await c.write(S, W, 'olá do Quil');
+    for (var i = 0; i < 50 && echo === null; i++) await wait(100);
+    log('Escrita e notificação: ' + echo, echo === 'eco:olá do Quil' ? 'ok' : 'bad');
+  } finally { await c.disconnect(); }
+}
+
+async function serialTest(label, channel) {
+  var got = '';
+  channel.on('data', function (b) { got += text(b); });
+  await channel.write('ola quil\n');
+  for (var i = 0; i < 30 && got.indexOf('eco:ola quil') < 0; i++) await wait(100);
+  log(label + ' respondeu: ' + (got.trim() || '(nada)'), got.indexOf('eco:ola quil') >= 0 ? 'ok' : 'bad');
+  await channel.close();
+}
+
+var actions = {
+  bleScan: async function () {
+    clear('ble');
+    var status = await Quil.bluetooth.status();
+    log('Bluetooth: ' + JSON.stringify(status));
+    if (!status.enabled) await Quil.bluetooth.enable();
+    var seen = {};
+    var scan = await Quil.bluetooth.scan({ mode: 'le', timeout: 10000 }, function (d) {
+      if (seen[d.address] || !(d.name || (d.services || []).length)) return;
+      seen[d.address] = true;
+      item('ble', (d.name || 'sem nome') + ' · ' + d.address + ' · ' + d.rssi + ' dBm', function () { return bleTest(d); });
+    });
+    await scan.done;
+    log('Busca terminada: ' + Object.keys(seen).length + ' aparelho(s)', 'ok');
+  },
+  sppList: async function () {
+    clear('spp');
+    var list = await Quil.bluetooth.paired();
+    log(list.length + ' aparelho(s) pareado(s)');
+    list.forEach(function (d) { item('spp', (d.name || d.address) + ' · ' + d.address, async function () { await serialTest('Serial Bluetooth', await Quil.bluetooth.openSerial(d.address)); }); });
+  },
+  usbList: async function () {
+    clear('usb');
+    var devices = await Quil.usb.list();
+    log('USB: ' + (devices.length ? JSON.stringify(devices) : 'nenhum aparelho (confira o cabo OTG)'));
+    var ports = await Quil.serial.list();
+    ports.forEach(function (p) {
+      item('usb', 'Serial: ' + (p.product || p.name) + ' (' + p.serialDriver + ')', async function () {
+        var c = await Quil.serial.open(p.name, { baudRate: 115200 });
+        log('Porta aberta com o driver ' + c.driver, 'ok');
+        await wait(1500); // muitas placas reiniciam ao abrir a porta
+        await serialTest('Serial USB', c);
+      });
+    });
+    if (devices.length && !ports.length) log('Há aparelho USB, mas nenhum conversor serial conhecido.');
+  },
+  nfcRead: async function () {
+    var status = await Quil.nfc.status();
+    log('NFC: ' + JSON.stringify(status));
+    var done = false;
+    var s = await Quil.nfc.read(function (tag) { if (!done) { done = true; log('Etiqueta lida: ' + JSON.stringify(tag).slice(0, 600), 'ok'); s.stop(); } });
+    log('Encoste a etiqueta (30 s)…');
+    setTimeout(function () { if (!done) { done = true; s.stop(); log('Nenhuma etiqueta em 30 s', 'bad'); } }, 30000);
+  },
+  nfcWrite: async function () {
+    log('Encoste a etiqueta para GRAVAR…');
+    var r = await Quil.nfc.write([{ text: 'Quil NFC ' + new Date().toISOString() }], { timeout: 30000 });
+    log('Gravada: ' + JSON.stringify(r), 'ok');
+    await actions.nfcRead();
+  },
+  midiList: async function () {
+    clear('midi');
+    var list = await Quil.midi.list();
+    log('MIDI: ' + list.length + ' aparelho(s)');
+    list.forEach(function (d) {
+      item('midi', d.name + ' (' + d.type + ')', async function () {
+        var m = await Quil.midi.open(d.id), n = 0;
+        m.on('message', function (b) { if (n++ < 20) log('MIDI recebido: ' + Array.from(b).join(' '), 'ok'); });
+        log('Aberto. Toque algumas teclas (15 s)…');
+        if (m.canSend) { await m.noteOn(60, 90); await wait(300); await m.noteOff(60); log('Nota enviada ao aparelho'); }
+        await wait(15000);
+        await m.close();
+        log(n + ' mensagem(ns) recebida(s)', n ? 'ok' : '');
+      });
+    });
+  },
+  copy: async function () {
+    var info = await Quil.device.info();
+    await Quil.clipboard.write('Diagnóstico de hardware\n' + JSON.stringify(info) + '\n' + report.join('\n'));
+    log('Relatório copiado', 'ok');
+  }
+};
+document.querySelectorAll('button[data-run]').forEach(function (b) {
+  b.onclick = function () { actions[b.dataset.run]().catch(function (e) { fail(b.textContent, e); }); };
+});
+if (!window.Quil) log('Abra este arquivo no Quil Production.', 'bad');
+</script>
+</body>
+</html>

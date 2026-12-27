@@ -1,0 +1,446 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Órbita Drive</title>
+<script type="quil+json">
+{
+  "id": "com.quil.referencia.orbita-drive",
+  "name": "Órbita Drive",
+  "version": "1.0.0",
+  "minQuil": "4.7.0",
+  "display": "immersive",
+  "description": "Google Drive pelo Quil: consentimento explícito, lista de arquivos, exportação local e troca de conta sem segredos no código.",
+  "permissions": [
+    "network.internet",
+    "storage.files"
+  ]
+}
+</script>
+<!-- Notas desta versão para a central Feedback e Erros (e para a próxima IA que mexer no app). -->
+<script type="application/quil-dev+json">
+{
+  "appVersion": "1.0.0",
+  "changes": [
+    "primeira versão da app de referência V5"
+  ],
+  "pending": [],
+  "limitations": [
+    "Google real: O módulo Quil.google.drive é declarado no SDK como não verificado com o Google; o fluxo só foi conferido pelo validador.",
+    "Escopo drive.file: Com drive.file o app só vê arquivos que ele criou ou que o usuário abriu com ele; arquivos antigos do Drive não aparecem."
+  ],
+  "testsDone": [
+    "validador da skill (scripts/validate.mjs): 0 erros e 0 avisos"
+  ],
+  "testsNotDone": [
+    "aparelho Android físico",
+    "emulador Android",
+    "conta Google real (OAuth/Play services)",
+    "código exato do erro do caso negativo"
+  ],
+  "fixedIssues": []
+}
+</script>
+<!-- Limitações conhecidas (o Quil mostra em Detalhes do app). -->
+<script type="application/quil-limitations+json">
+{
+  "schemaVersion": 1,
+  "items": [
+    {
+      "id": "google.nao-verificado",
+      "feature": "Google real",
+      "summary": "O módulo Quil.google.drive é declarado no SDK como não verificado com o Google; o fluxo só foi conferido pelo validador.",
+      "impact": "medium",
+      "evidence": "API do Quil 4.11.0 (scripts/api.json)",
+      "kind": "account",
+      "confidence": "reported"
+    },
+    {
+      "id": "drive.escopo-minimo",
+      "feature": "Escopo drive.file",
+      "summary": "Com drive.file o app só vê arquivos que ele criou ou que o usuário abriu com ele; arquivos antigos do Drive não aparecem.",
+      "impact": "low",
+      "evidence": "API do Quil 4.11.0 (scripts/api.json)",
+      "kind": "configuration",
+      "confidence": "reported"
+    }
+  ]
+}
+</script>
+<style>
+  :root { color-scheme: dark; --fundo: #10131b; --cartao: #171b26; --borda: #343b4f; --texto: #e6e8ef; --suave: #a3abc6; --foco: #7aa2ff;
+    --ok: #4cc38a; --falha: #ff6b6b; --recusa: #f0b84a; --info: #7aa2ff; }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  /* Tela cheia sem esconder nada: as áreas seguras entram UMA vez, aqui na raiz. */
+  body { margin: 0; min-height: 100vh; min-height: 100dvh; background: var(--fundo); color: var(--texto); font: 1rem/1.5 system-ui, sans-serif;
+    padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); }
+  main { max-width: 46rem; margin: 0 auto; }
+  h1 { font-size: 1.45rem; margin: 0; }
+  h2 { font-size: 1.1rem; margin: 0 0 8px; }
+  h3 { font-size: 1rem; margin: 12px 0 6px; }
+  .topo { display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; margin-bottom: 8px; }
+  .intro { color: var(--suave); margin: 4px 0 12px; }
+  .card { background: var(--cartao); border: 1px solid var(--borda); border-radius: 16px; padding: 14px; margin: 12px 0; }
+  .linha { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 8px 0; }
+  :focus-visible { outline: 3px solid var(--foco); outline-offset: 2px; }
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
+  button, input, select, textarea { font: inherit; min-height: 48px; border-radius: 12px; border: 1px solid var(--borda); background: #1f2433; color: inherit; padding: 0 14px; }
+  textarea { padding: 10px 14px; width: 100%; min-height: 96px; resize: vertical; }
+  input, select { max-width: 100%; }
+  input[type="checkbox"], input[type="radio"] { min-height: 24px; width: 24px; height: 24px; }
+  label.opcao { display: inline-flex; align-items: center; gap: 8px; min-height: 48px; }
+  button { cursor: pointer; min-width: 48px; }
+  button.principal { background: #2b4fb3; border-color: #3f66d6; }
+  button.perigo { border-color: var(--falha); }
+  button:disabled { opacity: .55; cursor: default; }
+  button[aria-busy="true"]::after { content: " …"; }
+  .estado { margin: 8px 0; padding: 8px 12px; border-radius: 10px; border-left: 4px solid var(--borda); color: var(--suave); white-space: pre-wrap; overflow-wrap: anywhere; }
+  .estado:empty { display: none; }
+  .estado[data-tipo="carregando"] { border-color: var(--info); color: var(--texto); }
+  .estado[data-tipo="ok"] { border-color: var(--ok); color: var(--texto); }
+  .estado[data-tipo="vazio"] { border-color: var(--borda); }
+  .estado[data-tipo="recusa"] { border-color: var(--recusa); color: var(--texto); }
+  .estado[data-tipo="falha"] { border-color: var(--falha); color: var(--texto); }
+  .estado[data-tipo="info"] { border-color: var(--info); }
+  .aviso { background: #3a2c12; border: 1px solid var(--recusa); border-radius: 12px; padding: 10px 12px; }
+  ul.itens { list-style: none; padding: 0; margin: 8px 0; }
+  ul.itens li { padding: 8px 10px; border-bottom: 1px solid var(--borda); overflow-wrap: anywhere; }
+  ul.itens li.vazio { color: var(--suave); font-style: italic; }
+  ul.itens li button { margin: 4px 4px 0 0; }
+  pre { background: #0b0e14; border: 1px solid var(--borda); border-radius: 10px; padding: 10px; overflow: auto; max-height: 18rem; white-space: pre-wrap; overflow-wrap: anywhere; font: .85rem/1.4 ui-monospace, monospace; }
+  pre:empty { display: none; }
+  .neg { border-color: var(--recusa); }
+  .lacunas li { color: var(--suave); }
+  code { font: .9em ui-monospace, monospace; }
+  canvas { max-width: 100%; border-radius: 10px; background: #0b0e14; }
+  .medidor { height: 12px; background: #0b0e14; border-radius: 6px; overflow: hidden; border: 1px solid var(--borda); }
+  .medidor > span { display: block; height: 100%; background: var(--info); width: 0; }
+</style>
+</head>
+<body>
+<main>
+<header class="topo"><h1>Órbita Drive</h1><button id="feedback" type="button">Enviar feedback</button></header>
+<p id="aviso-quil" class="aviso" role="alert" hidden></p>
+<p class="intro">Conecta uma conta Google só para este app (escopo mínimo <code>drive.file</code>), lista e envia arquivos, exporta para o aparelho e troca de conta. O token nunca chega ao app: o Quil o injeta nas chamadas.</p>
+<section class="card" aria-labelledby="cons-t">
+  <h2 id="cons-t">1. Consentimento</h2>
+  <p>Ao conectar, o Órbita pede ao Google <strong>somente</strong> o escopo <code>drive.file</code>: ver e mudar os arquivos que este app criar ou que você abrir com ele. Nada mais do seu Drive é lido. Você pode liberar ou revogar a conta a qualquer momento aqui ou em Detalhes do app.</p>
+  <label class="opcao"><input id="concordo" type="checkbox"> Entendi e quero conectar</label>
+  <div class="linha">
+    <button id="conectar" class="principal" type="button">Conectar conta Google</button>
+  </div>
+  <p id="cons-estado" class="estado" role="status"></p>
+</section>
+<section class="card" aria-labelledby="contas-t">
+  <h2 id="contas-t">2. Contas deste app (trocar conta)</h2>
+  <div class="linha">
+    <label for="conta">Conta ativa</label>
+    <select id="conta"></select>
+    <button id="atualizar-contas" type="button">Atualizar</button>
+  </div>
+  <div class="linha">
+    <button id="outra" type="button">Conectar outra conta</button>
+    <button id="liberar" type="button">Liberar conta ativa</button>
+    <button id="desconectar" class="perigo" type="button">Desconectar e revogar</button>
+    <button id="cota" type="button">Ver cota</button>
+  </div>
+  <p id="contas-estado" class="estado" role="status" data-tipo="vazio">Nenhuma conta conectada.</p>
+</section>
+<section class="card" aria-labelledby="arq-t">
+  <h2 id="arq-t">3. Arquivos</h2>
+  <div class="linha">
+    <button id="listar" class="principal" type="button">Listar arquivos</button>
+    <button id="mais" type="button">Carregar mais</button>
+    <button id="enviar" type="button">Enviar arquivo de exemplo</button>
+  </div>
+  <p id="arq-estado" class="estado" role="status" data-tipo="vazio">Conecte uma conta e toque em "Listar arquivos".</p>
+  <ul id="arq-lista" class="itens"></ul>
+</section>
+<section class="card neg" aria-labelledby="neg-t">
+  <h2 id="neg-t">Caso negativo</h2>
+  <p>Chamar o Drive com o identificador de uma conta que este app NÃO conectou (<code>conta-de-outro-app</code>).</p>
+  <p><strong>Resultado esperado:</strong> recusa (<code>not_found</code>, <code>disconnected</code> ou <code>permission_denied</code>): uma conta de outro app nunca é usada.</p>
+  <button id="neg-rodar" type="button">Executar caso negativo</button>
+  <p id="neg-saida" class="estado" role="status"></p>
+</section>
+<section class="card lacunas" aria-labelledby="lac-t"><h2 id="lac-t">Limitações declaradas</h2><ul class="itens"><li><strong>Google real</strong> — O módulo Quil.google.drive é declarado no SDK como não verificado com o Google; o fluxo só foi conferido pelo validador.</li><li><strong>Escopo drive.file</strong> — Com drive.file o app só vê arquivos que ele criou ou que o usuário abriu com ele; arquivos antigos do Drive não aparecem.</li></ul></section>
+</main>
+<script>
+// Base comum das apps de referência V5 (igual em todas): estados visíveis, erros com e.code e e.message,
+// aviso fora do Quil, botão de feedback, caso negativo executável e navegação por teclado/controle (setas).
+window.UI = (function () {
+  'use strict';
+  const $ = (id) => document.getElementById(id);
+  const temQuil = typeof window.Quil === 'object' && window.Quil !== null;
+
+  /** Mostra um estado visível: carregando | vazio | recusa | falha | ok | info. */
+  function status(id, tipo, texto) {
+    const el = $(id);
+    if (!el) return;
+    el.dataset.tipo = tipo;
+    el.textContent = texto;
+  }
+  /** Sempre "código: mensagem", para quem lê o erro saber o que aconteceu. */
+  function erroTexto(e) {
+    if (!e) return 'erro: desconhecido';
+    return (e.code || e.name || 'erro') + ': ' + (e.message || String(e));
+  }
+  const RECUSAS = ['permission_denied', 'android_permission_denied', 'android_special_permission_needed', 'not_allowed', 'auth_failed', 'trusted_mode_off'];
+  const ENTRADA = ['not_found', 'bad_args', 'bad_path', 'bad_type'];
+  function tipoDoErro(e) {
+    if (e && e.code === 'cancelled') return 'info';
+    // entrada que não existe ou não serve (arquivo, modelo, argumento): o usuário corrige; não é defeito do app
+    if (e && ENTRADA.includes(e.code)) return 'entrada';
+    return e && RECUSAS.includes(e.code) ? 'recusa' : 'falha';
+  }
+  /** Falha tratada: estado na tela + registro na central Feedback e Erros (menos cancelamento e recusa). */
+  function falha(id, e, onde) {
+    const tipo = tipoDoErro(e);
+    const dica = tipo === 'recusa' ? ' — permita em Detalhes do app, no Quil, e toque de novo.'
+      : tipo === 'info' ? ' — nada foi alterado.' : tipo === 'entrada' ? ' — confira o que foi informado; nada foi alterado.' : ' — toque de novo para tentar outra vez.';
+    status(id, tipo === 'entrada' ? 'recusa' : tipo, (tipo === 'recusa' ? 'Recusado: ' : tipo === 'info' ? 'Cancelado: ' : tipo === 'entrada' ? 'Não deu: ' : 'Falhou: ') + erroTexto(e) + dica);
+    if (temQuil && Quil.errors && tipo === 'falha') Quil.errors.report(e, { code: onde || 'app' }).catch(() => {});
+    return tipo;
+  }
+  /** Liga um botão a uma ação assíncrona; desativa enquanto roda (evita toque duplo). */
+  function liga(id, fn) {
+    const b = $(id);
+    if (!b) return;
+    b.addEventListener('click', async () => {
+      if (b.disabled) return;
+      b.disabled = true;
+      b.setAttribute('aria-busy', 'true');
+      try { await fn(); } catch (e) { console.error(e); } finally { b.disabled = false; b.removeAttribute('aria-busy'); }
+    });
+  }
+  /** Preenche uma lista; sem itens mostra o estado vazio. fmt(item, li) pode devolver texto ou montar o li. */
+  function lista(id, itens, vazio, fmt) {
+    const ul = $(id);
+    if (!ul) return;
+    ul.textContent = '';
+    if (!itens || !itens.length) {
+      const li = document.createElement('li');
+      li.className = 'vazio';
+      li.textContent = vazio;
+      ul.appendChild(li);
+      return;
+    }
+    for (const it of itens) {
+      const li = document.createElement('li');
+      const r = fmt ? fmt(it, li) : String(it);
+      if (typeof r === 'string') li.textContent = r;
+      ul.appendChild(li);
+    }
+  }
+  /** Botão auxiliar dentro de listas. */
+  function botao(texto, fn, classe) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = texto;
+    if (classe) b.className = classe;
+    b.addEventListener('click', async () => { b.disabled = true; try { await fn(); } finally { b.disabled = false; } });
+    return b;
+  }
+  /**
+   * Caso negativo: fn deve REJEITAR com um dos códigos esperados (ou devolver {passou, obtido}).
+   * O resultado obtido aparece ao lado do esperado.
+   */
+  function negativo(codigos, fn) {
+    liga('neg-rodar', async () => {
+      status('neg-saida', 'carregando', 'Executando o caso negativo…');
+      try {
+        const r = await fn();
+        if (r && typeof r.passou === 'boolean') status('neg-saida', r.passou ? 'ok' : 'falha', (r.passou ? 'CONFERE — ' : 'DIVERGENTE — ') + 'obtido: ' + r.obtido);
+        else status('neg-saida', 'falha', 'DIVERGENTE — a chamada deveria falhar, mas resolveu: ' + JSON.stringify(r));
+      } catch (e) {
+        const confere = !codigos.length || codigos.includes(e.code);
+        status('neg-saida', confere ? 'ok' : 'falha', (confere ? 'CONFERE — recusou como esperado. ' : 'DIVERGENTE — recusou com outro código. ') + 'Obtido: ' + erroTexto(e));
+      }
+    });
+  }
+  /** Lê o manifesto embutido (para comparar minQuil com a versão do Quil). */
+  function manifesto() {
+    try { return JSON.parse(document.querySelector('script[type="quil+json"]').textContent); } catch (e) { return {}; }
+  }
+  function versaoMenor(a, b) {
+    const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number);
+    for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) < (y[i] || 0); }
+    return false;
+  }
+  // Setas (teclado, controle remoto de TV e D-pad de controle) movem o foco entre os controles da página.
+  function focaveis() {
+    return [...document.querySelectorAll('button, input, select, textarea, a[href], [tabindex="0"]')]
+      .filter((el) => !el.disabled && !el.hidden && el.offsetParent !== null);
+  }
+  document.addEventListener('keydown', (ev) => {
+    if (!['ArrowDown', 'ArrowUp'].includes(ev.key)) return;
+    const alvo = document.activeElement;
+    if (alvo && (alvo.tagName === 'TEXTAREA' || alvo.tagName === 'SELECT' || (alvo.tagName === 'INPUT' && alvo.type !== 'checkbox' && alvo.type !== 'radio'))) return;
+    const lista2 = focaveis();
+    if (!lista2.length) return;
+    const i = lista2.indexOf(alvo);
+    const prox = ev.key === 'ArrowDown' ? lista2[Math.min(lista2.length - 1, i + 1)] : lista2[Math.max(0, i - 1)];
+    if (prox) { prox.focus(); ev.preventDefault(); }
+  });
+  function iniciar() {
+    const aviso = $('aviso-quil');
+    const fb = $('feedback');
+    if (!temQuil) {
+      // Fora do Quil (navegador comum): explica e desativa o que depende do Quil; os botões data-livre continuam.
+      aviso.hidden = false;
+      aviso.textContent = 'Este app foi feito para o Quil Production. Fora dele (navegador comum) as funções do Quil não existem: '
+        + 'importe o arquivo no Quil para usar. Os botões que dependem do Quil ficam desativados.';
+      document.querySelectorAll('button:not([data-livre])').forEach((b) => { b.disabled = true; });
+      if (fb) fb.hidden = true;
+      return false;
+    }
+    const m = manifesto();
+    if (m.minQuil && Quil.version && versaoMenor(Quil.version, m.minQuil)) {
+      aviso.hidden = false;
+      aviso.textContent = 'Este app pede o Quil ' + m.minQuil + ' ou mais novo; este é o ' + Quil.version + '. Atualize o Quil: algumas funções vão falhar.';
+    }
+    if (fb) {
+      if (!Quil.feedback) fb.hidden = true;
+      else fb.addEventListener('click', () => Quil.feedback.open({ screen: document.title }).catch((e) => { aviso.hidden = false; falha('aviso-quil', e, 'feedback'); }));
+    }
+    return true;
+  }
+  return { $, temQuil, status, erroTexto, falha, liga, lista, botao, negativo, iniciar };
+})();
+</script>
+<script>
+(function () {
+  'use strict';
+  const { $, status, falha, liga, lista, botao, negativo } = UI;
+  if (!UI.iniciar()) return;
+
+  let contas = [];
+  let arquivos = [];
+  let proxima = null;
+  const conta = () => contas.find((c) => c.id === $('conta').value) || null;
+  const rotulo = (c) => (c.email || c.name || c.id) + ' (' + c.kind + ')';
+
+  async function carregarContas(selecionar) {
+    contas = await Quil.accounts.list();
+    const sel = $('conta');
+    sel.textContent = '';
+    for (const c of contas) {
+      const o = document.createElement('option');
+      o.value = c.id; o.textContent = rotulo(c);
+      sel.appendChild(o);
+    }
+    if (selecionar) sel.value = selecionar;
+    if (!contas.length) status('contas-estado', 'vazio', 'Nenhuma conta conectada a este app.');
+    else status('contas-estado', 'ok', contas.length + ' conta(s) deste app. Ativa: ' + rotulo(conta()) + '. Escopos concedidos: ' + (conta().grantedScopes.join(', ') || 'nenhum'));
+  }
+
+  async function conectar(idEstado) {
+    if (!$('concordo').checked) { status(idEstado, 'recusa', 'Marque "Entendi e quero conectar" antes: sem consentimento o app não pede nada ao Google.'); return; }
+    status(idEstado, 'carregando', 'Abrindo a escolha de conta do Android…');
+    try {
+      const c = await Quil.accounts.connect({ provider: 'google', scopes: ['drive.file'] });
+      await carregarContas(c.id);
+      status(idEstado, 'ok', 'Conectada: ' + rotulo(c) + '.');
+      arquivos = []; proxima = null; mostrarArquivos();
+    } catch (e) { falha(idEstado, e, 'conectar'); }
+  }
+  liga('conectar', () => conectar('cons-estado'));
+  liga('outra', () => conectar('contas-estado'));
+  liga('atualizar-contas', async () => {
+    status('contas-estado', 'carregando', 'Lendo as contas deste app…');
+    try { await carregarContas(); } catch (e) { falha('contas-estado', e, 'contas'); }
+  });
+  $('conta').addEventListener('change', () => { arquivos = []; proxima = null; mostrarArquivos(); carregarContas($('conta').value).catch((e) => falha('contas-estado', e, 'contas')); });
+
+  liga('liberar', async () => {
+    const c = conta();
+    if (!c) { status('contas-estado', 'vazio', 'Nenhuma conta para liberar.'); return; }
+    try { await Quil.accounts.release(c); await carregarContas(); arquivos = []; mostrarArquivos(); }
+    catch (e) { falha('contas-estado', e, 'liberar'); }
+  });
+  liga('desconectar', async () => {
+    const c = conta();
+    if (!c) { status('contas-estado', 'vazio', 'Nenhuma conta para desconectar.'); return; }
+    status('contas-estado', 'carregando', 'Confirme no Quil para revogar o acesso…');
+    try {
+      const r = await Quil.accounts.disconnect(c);
+      await carregarContas();
+      status('contas-estado', 'ok', 'Desconectada. Revogada no Google: ' + (r.revokedAtProvider ? 'sim' : 'não') + (r.note ? ' — ' + r.note : ''));
+      arquivos = []; mostrarArquivos();
+    } catch (e) { falha('contas-estado', e, 'desconectar'); }
+  });
+  liga('cota', async () => {
+    const c = conta();
+    if (!c) { status('contas-estado', 'vazio', 'Conecte uma conta primeiro.'); return; }
+    status('contas-estado', 'carregando', 'Consultando a cota…');
+    try {
+      const a = await Quil.google.drive.about(c);
+      const mb = (v) => (Number(v || 0) / 1048576).toFixed(1) + ' MB';
+      status('contas-estado', 'ok', 'Uso: ' + mb(a.storageQuota.usage) + (a.storageQuota.limit ? ' de ' + mb(a.storageQuota.limit) : ' (sem limite informado)') + '; lixeira: ' + mb(a.storageQuota.usageInDriveTrash));
+    } catch (e) { falha('contas-estado', e, 'cota'); }
+  });
+
+  function mostrarArquivos() {
+    lista('arq-lista', arquivos, 'Nenhum arquivo visível para este app (com drive.file só aparecem os criados ou abertos por ele).', (f, li) => {
+      li.textContent = f.name + ' — ' + f.mimeType + (f.size ? ' — ' + f.size + ' bytes' : '') + ' ';
+      li.appendChild(botao('Exportar para o aparelho', () => exportar(f)));
+      li.appendChild(botao('Mover para a lixeira', () => lixeira(f), 'perigo'));
+    });
+    $('mais').disabled = !proxima;
+  }
+  async function listar(continuar) {
+    const c = conta();
+    if (!c) { status('arq-estado', 'vazio', 'Conecte uma conta primeiro.'); return; }
+    status('arq-estado', 'carregando', 'Listando arquivos…');
+    try {
+      const r = await Quil.google.drive.list(c, { q: 'trashed = false', pageSize: 20, orderBy: 'modifiedTime desc', pageToken: continuar ? proxima : undefined });
+      arquivos = continuar ? arquivos.concat(r.files) : r.files;
+      proxima = r.nextPageToken || null;
+      mostrarArquivos();
+      status('arq-estado', arquivos.length ? 'ok' : 'vazio', arquivos.length ? arquivos.length + ' arquivo(s).' + (proxima ? ' Há mais: toque em "Carregar mais".' : '') : 'Lista vazia.');
+    } catch (e) { falha('arq-estado', e, 'listar'); }
+  }
+  liga('listar', () => listar(false));
+  liga('mais', () => listar(true));
+  $('mais').disabled = true;
+
+  liga('enviar', async () => {
+    const c = conta();
+    if (!c) { status('arq-estado', 'vazio', 'Conecte uma conta primeiro.'); return; }
+    status('arq-estado', 'carregando', 'Enviando o arquivo de exemplo…');
+    try {
+      // conteúdo fictício
+      const texto = 'Órbita Drive — arquivo de exemplo\nCriado em ' + new Date().toISOString() + '\nPlaneta: Kepler-Fictício 9\n';
+      const f = await Quil.google.drive.upload(c, 'orbita-exemplo.txt', texto, { mimeType: 'text/plain' });
+      status('arq-estado', 'ok', 'Enviado: ' + f.name + ' (id ' + f.id + ').');
+      await listar(false);
+    } catch (e) { falha('arq-estado', e, 'enviar'); }
+  });
+
+  async function exportar(f) {
+    status('arq-estado', 'carregando', 'Baixando "' + f.name + '"…');
+    try {
+      const doGoogle = f.mimeType.startsWith('application/vnd.google-apps.');
+      // Documentos do Google não têm bytes: exporta como PDF; os demais baixam como estão
+      const dados = doGoogle ? await Quil.google.drive.exportAs(conta(), f.id, 'application/pdf') : await Quil.google.drive.download(conta(), f.id);
+      const nome = doGoogle ? f.name + '.pdf' : f.name;
+      const r = await Quil.files.save(dados, { name: nome, mime: doGoogle ? 'application/pdf' : f.mimeType });
+      status('arq-estado', 'ok', 'Exportado: ' + (r.path || nome) + ' (' + dados.length + ' bytes).');
+    } catch (e) { falha('arq-estado', e, 'exportar'); }
+  }
+  async function lixeira(f) {
+    status('arq-estado', 'carregando', 'Movendo para a lixeira…');
+    try { await Quil.google.drive.trash(conta(), f.id); await listar(false); }
+    catch (e) { falha('arq-estado', e, 'lixeira'); }
+  }
+
+  negativo(['not_found', 'disconnected', 'permission_denied', 'bad_args'], () => Quil.google.drive.about('conta-de-outro-app'));
+
+  carregarContas().catch((e) => falha('contas-estado', e, 'contas'));
+  mostrarArquivos();
+})();
+</script>
+</body>
+</html>

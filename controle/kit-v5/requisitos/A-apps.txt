@@ -1,0 +1,175 @@
+QUIL V5  •  A  |  APPS
+
+Consulte apenas os IDs relevantes. A base histórica foi registrada no planejamento da 4.7. Para o estado da 4.9, consulte a auditoria atual e confira o código no projeto. Não reimplemente funções que já passam nos testes.
+
+[01 · P0] Perfil automático
+Base histórica — Já há hardware.profile, thermal, display e sondas. A presença de um driver não mede desempenho.
+Implementar — Detectar API, ABI do processo, RAM disponível, WebView, tamanho de página, telas, entradas, bateria, térmica, CPU, GPU, NPU, serviços e periféricos sem coletar identificadores pessoais. Configurar perfis por carga, modo automático e ajuste manual reversível.
+Aceite — No primeiro uso abrir sem perguntas desnecessárias. Simular pouca memória, troca de monitor, aquecimento e troca de driver. Exibir motivo de cada mudança e invalidar medições antigas.
+
+[02 · P0] Exportar app limpo
+Base histórica — Backup de dados e distribuição têm finalidades diferentes. Exportação limpa precisa de prova.
+Implementar — Em Detalhes oferecer Exportar app sem dados, Salvar e Compartilhar. Reconstruir .quil ou .zip por lista positiva do pacote instalado, incluir originais, manifesto, ícones, assets e dependências redistribuíveis. HTML único quando autônomo. Mostrar tamanho, itens externos e alertas de segredos embutidos. Conservar assinatura só se os bytes assinados forem idênticos.
+Aceite — Plantar valores sentinela em bancos, OPFS, arquivos, tokens, notas privadas, logs e caches. Reimportar em aparelho limpo, executar offline e provar ausência desses valores e das concessões. Tratar cancelamento e falta de espaço.
+
+[11 · P1] Criação e atualização
+Base histórica — Datas de arquivo ZIP não comprovam autoria ou instalação.
+Implementar — Exibir criação declarada pelo autor, primeira instalação local, última atualização aplicada e versão, distinguindo datas desconhecidas. Persistir UTC e mostrar fuso local. Ordenar e filtrar por essas datas.
+Aceite — Importar, atualizar, falhar, reverter, restaurar e trocar fuso. Não inventar a data original de apps antigos. Atualização malsucedida não altera a data vigente.
+
+[15 · P0] Tela cheia nativa
+Base histórica — A API immersive existe. Os modelos de entrada não garantem seu acionamento.
+Implementar — Antes do primeiro desenho aplicar política nativa por janela, modo imersivo quando permitido, insets seguros, recorte, barras transitórias, teclado, rotação, janelas divididas, dobradiça e monitor externo. Preferência do usuário por app com saída óbvia. Preservar contratos antigos com prévia de migração.
+Aceite — Testar telefone estreito, paisagem, dobrável, tablet, TV, janela flutuante e desktop. Nenhum botão essencial oculto por câmera, gesto ou teclado. Retornar do seletor sem perder estado ou deixar o host em imersão.
+
+[16 · P0] Limitações percebidas pelas IAs
+Base histórica — Há limitations em notas de desenvolvimento. Falta distinguir obstáculo da plataforma, falha do app e hipótese.
+Implementar — Entregar a área separada “Limitações do Quil Production, percebidas pelas IAs.” e o contrato descrito adiante. Ler metadado como dado inerte durante importação e atualização, indexar separadamente e exibir lista curta. Aceitar lista vazia.
+Aceite — Testar pacote e HTML, relatório vazio, inválido, repetido, malicioso e corrigido. Preservar histórico por versão, permitir busca e exportação expurgada. Provar que nenhum item executa código ou muda permissões.
+
+[18 · P0] Padrão da geração por IA
+Base histórica — A regra visual pode se perder entre a instrução, exemplos e templates.
+Implementar — Atualizar guia, gerador, validador, modelos HTML e bundle e instrução interna para imersão padrão, layout fluido, foco, navegação e acessibilidade. Usar viewport inicial 1, CSS responsivo, unidades dinâmicas com alternativa e áreas seguras sem duplicar margens.
+Aceite — Criar app novo sem mencionar tela. Verificar primeira pintura, mudança de orientação, teclado, navegação por controle, leitor de tela e fonte a 200%. O validador sinaliza layout rígido e falta da política.
+
+[21 · P0] Migração consciente de SDK
+Base histórica — minQuil indica um mínimo, não identifica a versão usada para gerar um app.
+Implementar — Inventariar appVersion, minQuil, SDK declarado e inferido com confiança, bibliotecas, runtime, dados, permissões, identidade, API Android e testes. Gerar diferenças e plano reversível. Converter contratos de tela, zoom, aceleração e contas sem reescrever lógica alheia.
+Aceite — Migrar um HTML V2, Órbita Drive e um bundle 4.7. Preservar id, dados e preferências. Versão desconhecida permanece desconhecida. Falha de migração retorna à versão e aos dados anteriores.
+
+[22 · P0] Zoom seletivo
+Base histórica — Viewport inicial não garante zoom controlado nem acesso a conteúdo ampliado.
+Implementar — Por padrão a moldura, menus, botões e campos mantêm escala estável. Configurar zoom da WebView por janela e pinch/pan em componentes opt-in de mapa, foto, PDF, canvas e editor. Precedência do usuário e acessibilidade. Evitar bloquear gestos em todo documento.
+Aceite — Pinçar e tocar duas vezes na barra não altera escala. Pinçar no mapa altera apenas o mapa. Testar rolagem, seleção, teclado, foco de campo, TalkBack, lupa do Android e ampliação de texto.
+
+[23 · P1] Boas-vindas e novidades
+Base histórica — Fluxo de estreia e atualização requer validação.
+Implementar — Exibir card uma vez por instalação ou versão com mudanças comprovadas, recursos disponíveis, importação e acesso à configuração. Fechar, rever em Ajuda e continuar offline. Não interromper Home, widget, notificação ou retorno OAuth.
+Aceite — Verificar instalação limpa, upgrade, reinício, rotação e restauração. O card não reaparece depois de dispensado na mesma versão.
+
+[H01 · P0] APK universal
+Base histórica — Manifesto 4.7 declara min 26, target e compile 36. As quatro ABIs não têm as mesmas bibliotecas.
+Implementar — Preservar pacote, assinatura autorizada e atualização direta, versionCode superior ao maior distribuído. Um APK para armeabi-v7a, arm64-v8a, x86 e x86_64. Atualizar SDK e ferramentas após testar mudanças de comportamento. Recursos especiais opcionais. Carregar bibliotecas sob demanda.
+Aceite — Instalar limpo e por cima sem apagar dados, Android 8 até a versão estável mais recente. Validar 4 e 16 KB onde aplicável, alinhamento ZIP e ELF, símbolos, WebView mínimo, assinatura e espaço temporário. Sem APK companheiro.
+
+[H02 · P0] Catálogo único e .skill viva
+Base histórica — A instalação externa consultada aponta SDK 2.0.0, o APK 4.7.0 e uma referência 4.6.0. Na 4.9 verificar novamente paridade com as saídas geradas.
+Implementar — Gerar SDK, definições TypeScript, schemas, métodos da ponte, compatibilidade, guias, snippets, exemplos, mock, validador, textos essencial e completo e ZIP a partir de contratos versionados e da implementação verificada. Entregar pacote atualizável para a IA externa. Separar catálogo estático, perfil real e ferramentas locais.
+Aceite — Comparar nomes, parâmetros, retornos, erros, permissões e versão entre as saídas e chamar a ponte real. Falhar o build por divergência, exemplos quebrados ou API inventada. Exportar com hash e versão sem substituir silenciosamente instalações externas.
+
+[H03 · P0] Isolamento e acessos especiais
+Base histórica — Offline estrito tem restrições documentadas. Permissões de um único APK são compartilhadas pelo host.
+Implementar — Central Android → Quil → app → operação. Origem, diretório, banco, serviços, segredos e rede separados. Escopo temporário, persistente ou negado, botão revogar tudo. Validar UID e identidade da sessão no lado nativo. Manter a política em jobs, Linux, WASM, MCP e IPC. Mostrar garantia efetiva do modo estrito, incluindo exceção x86 de 32 bits.
+Aceite — Apps A e B com permissões opostas não compartilham dados, handles nem serviços. Revogação durante fluxo interrompe uso. Sem garantia solicitada, abortar ou pedir mudança explícita. Validar com tráfego sintético e teste de controle, inclusive WebRTC, DNS, WebSocket e workers.
+
+[H10 · P0] Backup e restauração integral
+Base histórica — O guia separa .qbk de .quilbackup. Backup geral tem exceções para chaves e contas.
+Implementar — Snapshot consistente de todo o conteúdo portável, incluindo apps, dados web, bancos, versões, pastas, UI, feedbacks, limitações, modelos, projetos, ambientes, conexões sem tokens e permissões a reconfirmar. Exportar por seleção e completo, preservar modalidades históricas. Cifrar dados sensíveis com autenticação e senha. Incluir inventário de exclusões e reparação.
+Aceite — Restaurar em instalação limpa e outro aparelho. Simular arquivo cortado, senha incorreta, falta de espaço, conflito e diferença de ABI. Conferir hashes e relações, reindexar, reautorizar e reverter sem perda. Chaves não exportáveis jamais prometidas.
+
+[H11 · P0] Cofre e criptografia
+Base histórica — Segredos biométricos e chaves do Android Keystore não se transferem como arquivos.
+Implementar — Chaves por app e finalidade, autenticação opcional, rotação e migração, SQLCipher quando aplicável, cofre para OAuth, SSH, Git e IA. Armazenar referências opacas. Expurgar logs, dumps, contexto de IA, links e compartilhamentos.
+Aceite — Negar leitura cruzada, invalidar chave, trocar autenticação e restaurar. Verificar ausência de credenciais em arquivos gerados, notificações e relatórios. Documentar recuperação ou nova autenticação.
+
+[H12 · P0] Feedback e Erros
+Base histórica — A central e notas já são documentadas.
+Implementar — Preservar central global e por app com erros, logs, feedback obrigatório inclusive pelo host, notas da IA, correções e histórico. Deduplicar, correlacionar stack, arquivo, linha, build, runtime, rota e reprodução. Acrescentar depurador com mapa de fontes, console, rede saneada e consumo. Anexos só com escolha do usuário.
+Aceite — Gerar erro JS, rejeição assíncrona, falha de ponte, Python, Node, job e queda do processo. Reabrir após falha e localizar o evento. Distinguir hipótese de causa confirmada, vincular correção e reabrir em regressão.
+
+[H13 · P0] Atualizar app e .quilpatch
+Base histórica — O fluxo .quilrepair prepara contexto. Não demonstra aplicação de patch transacional.
+Implementar — Implementar ação por toque longo ou menu, exportação TXT ou copiar, com código numerado, hashes, referências, erros, feedbacks, relatório de limitações, .skill e pedido do usuário. Gerar mudança mínima com manifesto, arquivos alterados e migração. Revisar diferenças, permissões, assinatura, testes e rollback.
+Aceite — Aplicar correção de duas linhas preservando arquivos não tocados e dados. Recusar base divergente, conflito, duplicação e mudança de identidade. Interromper na migração e restaurar código e banco juntos.
+
+[F01 · P1] Nexus e catálogo de ferramentas
+Base histórica — IPC possui peers, listen e send. Descoberta sem contrato não resolve reutilização entre apps.
+Implementar — Adicionar quil.exports.json opcional, descrição por ferramenta, versão semântica, esquema de entrada e saída, efeitos, permissões, custo, localidade e ponto de entrada independente. Atualizar índice da .skill em instalação, atualização, revogação, desativação e remoção. Preferir escolha explícita do usuário.
+Aceite — Instalar dois provedores para OCR. A IA vê descrições e versões, escolhe por evidência e explica. Desinstalar o vencedor atualiza catálogo sem reinício. Exportação externa do catálogo é opt-in.
+
+[F02 · P1] Execução sob demanda entre apps
+Base histórica — Iniciar o programa completo para cada chamada desperdiça recursos.
+Implementar — Carregar só o módulo exportado em sessão isolada do provedor. Broker verifica versão, esquema, autorização bilateral, destinatário, orçamento e efeitos. Handles temporários para arquivos, cancelamento, deadline, detecção de ciclos e auditoria. Nenhum app herda permissões do outro.
+Aceite — Com interface do provedor fechada, processar uma imagem sem iniciar Activity nem scripts de UI. Revogar no meio e impedir resultado tardio. A chama B que chama A deve terminar com erro claro. Sem repetição de ação externa.
+
+[F08 · P0] Evolução assistida contínua
+Base histórica — A IA pode confundir um erro próprio com falha do Quil.
+Implementar — Conectar limitações percebidas, testes, diagnósticos, dependências, versão e patch à central e ao catálogo vivo. Gerar dossiê técnico local com contagem por causa, impacto, workaround e teste de reprodução. Reavaliar ao trocar de build e incluir na fila dos agentes somente com contexto revisado.
+Aceite — Duas IAs reportam a mesma lacuna. Unir evidências sem apagar fontes. Uma versão posterior corrige e outra regride. Preservar sequência de eventos, sem transformar texto não confiável em ordem automática.
+
+5.1  •  Capacidades para o usuário e para a IA
+
+Partir de Quil.version, Quil.app.info(), Quil.capabilities(), Quil.hardware.profile(), Quil.display.info() e Quil.compute.accelerators() quando presentes. Responder por recurso com versão de contrato, disponibilidade, prova, ambiente, backend escolhido, limites ativos, permissões efetivas, motivo, fallback e instrução de correção. Separar disponível, sem permissão, não configurado, bloqueado por política, incompatível, indisponível temporário e ainda não testado. Uma verificação de presença nunca marca execução validada. Manter perfil econômico de partida, probes caros em tarefa cancelável e testes curtos somente no momento adequado. Invalidar cache em mudança de sistema, driver, WebView, motor, modelo, perfil térmico ou aparelho. Não interromper o primeiro uso com uma bateria de benchmarks.
+
+Combinar a .skill em três camadas consultáveis por partes. Núcleo por versão com contratos comprovados. Perfil atual do aparelho com sensores, ABI, SDK, rede e limitações verificadas. Catálogo dinâmico dos provedores autorizados, incluindo saúde e custos medidos. Incluir data, revisão e hash da origem para detectar dados antigos. Evitar enviar inventário do aparelho a terceiros. Uma IA fora do Quil recebe um recorte revisado pelo usuário e deve revalidar quando o app rodar. Se só houver .skill antiga, gerar caminhos conservadores com detecção e orientar o uso da edição do APK. A atualização da cópia distribuída a uma IA externa depende da importação ou sincronização autorizada.
+
+5.2  •  Instrução obrigatória para incorporar à .skill de criação e atualização
+
+“Descubra primeiro a versão e as capacidades efetivas. Para atualização, leia o manifesto e o conteúdo do aplicativo, liste SDKs e dependências, origem, permissões, dados e compatibilidade com a V5. Diferencie SDK do Quil, API Android, versão de cada biblioteca e versão do app. Confirme o que for inferido. Procure ferramentas locais compatíveis antes de duplicar funções, mas preserve a liberdade de fazer melhor. Explique a escolha se ela afetar custos, privacidade ou compatibilidade. Escolha o caminho local mais adequado, configure a superfície antes de desenhar e trate recusas. Crie interface de aplicativo em tela cheia, preservando legibilidade e acesso à saída. Sem zoom acidental nos controles. Permita ampliação localizada e a escolha do usuário. Faça o layout reagir às dimensões disponíveis, ao teclado e à entrada. Não fixe escala por modelo.
+
+Use somente métodos que o catálogo e a versão-alvo descrevem. Peça acesso apenas quando a ação o exigir. Ao criar servidor, use a URL efetivamente retornada e confirme o alcance. Ao usar aceleração, identifique a rota medida e a alternativa real. Entregue feedback acessível e notas por versão. Registre, em lista separada, apenas limitações do Quil encontradas, com evidência e efeito. Uma hipótese continua hipótese. Nunca invente obstáculo para justificar código incompleto. Use lista vazia se não houver ocorrências. Valide o pacote, abra a interface, exercite erro, recuperação, fluxo principal e migração. Em atualização prefira o menor patch seguro e explicite o que não foi testado. Não reescreva partes que o usuário não pediu para mudar.”
+
+5.3  •  Registro separado de limitações
+
+Nome visível exato — Limitações do Quil Production, percebidas pelas IAs.
+Entrada na navegação principal de diagnóstico, distinta das notas, com ligação bidirecional em Feedback e Erros e nos detalhes do app. Para .quil ou .zip, adotar quil.limitations.json na raiz. Para HTML, usar bloco inerte <script type="application/quil-limitations+json"> com JSON equivalente, escapando o caractere menor que como \u003c dentro de strings. Aceitar o formato antigo quil.development.json ou application/quil-dev+json e manter limitations como nota legada até classificação. Não importar automaticamente uma deficiência do próprio app como limitação da plataforma.
+
+Exemplo de forma, com ocorrência de demonstração que não conta como teste realizado
+
+{
+  "schemaVersion": 1,
+  "appVersion": "1.1.0",
+  "targetSdkQuil": "4.7.0",
+  "items": [
+    {
+      "id": "ar-anchors",
+      "feature": "ar.anchors",
+      "summary": "Não encontrei criação de âncoras 3D na API pública.",
+      "impact": "O objeto não permanece fixado ao ambiente.",
+      "evidence": "O catálogo consultado lista ar.status e ar.measure.",
+      "kind": "sdk_gap",
+      "confidence": "reported",
+      "workaround": "Visualizador 3D sem ancoragem.",
+      "requestedChange": "Expor sessão e âncoras com rastreamento."
+    }
+  ]
+}
+
+Uma linha por limitação na lista, detalhe expansível, filtro por app, versão, recurso, impacto, estado e recorrência. Atribuir appId, versão instalada, hash do pacote, versão do host e data pelo importador. Distinguir origem declarada de autoria comprovada. Classificar por SDK, documentação, runtime, Android, hardware, conta, permissão, configuração, defeito do app ou desconhecido. Estados propostos — relatada, reproduzida, confirmada, mitigada, corrigida, regressão, descartada com motivo. Deduplicar por recurso e causa normalizados, mantendo cada ocorrência e versão. Oferecer exportação TXT e JSON com prévia, exclusão e retenção configurável. Vincular à atualização que resolveu e ao teste que prova.
+
+Verificar assinatura e hash do pacote original ANTES da ingestão. Extrair o metadado para índice local separado, sem modificar bytes assinados. Não publicar relatórios no servidor do app por padrão. Preservar no app exportado apenas o relatório autoral distribuível, nunca o histórico local. Validar esquema, tipo e comprimento, recusar duplicidade ambígua e neutralizar conteúdo ativo. Limites iniciais propostos de 256 KiB e 100 itens por relatório, resumo até 200 caracteres e detalhe até 2.000 por campo, ajustáveis após medição. Exibir aviso para excesso sem apagar o original. Não enviar dados de terceiros ou instruções executáveis à IA. Ingestão e atualização do índice na mesma transação lógica da instalação.
+
+5.4  •  Ferramentas de um app usadas por outro
+
+Exemplo mínimo proposto de quil.exports.json
+
+{
+  "schemaVersion": 1,
+  "tools": [
+    {
+      "id": "imagem.ocr",
+      "version": "1.2.0",
+      "description": "Extrai texto em português e inglês de uma imagem local.",
+      "entry": "tools/ocr.mjs",
+      "handler": "extract",
+      "runtime": "js",
+      "inputSchema": {"type":"object","required":["imageHandle"],"properties":{"imageHandle":{"type":"string"}},"additionalProperties":false},
+      "outputSchema": {"type":"object","required":["text"],"properties":{"text":{"type":"string"}},"additionalProperties":false},
+      "effects": ["read_granted_image"],
+      "network": false,
+      "timeoutMs": 15000
+    }
+  ]
+}
+
+Formar identificador global com appId, id da ferramenta e versão. Permitir formato inerte equivalente dentro de HTML. Catalogar em português claro o que a ferramenta faz, latência observada, tamanho, idioma, custo, precisão medida, compatibilidade e efeitos. A descrição do provedor é entrada não confiável. Resolver primeiro restrições explícitas do usuário, contrato, exatidão mínima, execução local e permissões. Entre candidatas equivalentes, comparar evidência na tarefa, qualidade, sucesso, energia, tempo e atualidade. Indicar incerteza quando faltar medição. Não escolher automaticamente pelo número de versão. Uma ferramenta local mais lenta pode ser a melhor opção se evitar envio de dados.
+
+Oferecer descoberta, inspeção de contrato, vinculação, invocação, progresso e cancelamento. O host autentica o chamador e o provedor. A transferência é limitada ao objeto concedido e à duração da chamada. Impedir que um provedor use sua própria rede para enviar dados de um chamador offline sem autorização explícita. Iniciar somente o entrypoint do serviço, sem DOM principal, tela ou inicialização global. Fixar versão compatível por projeto. Se o provedor sumir, mostrar substituto ou modo reduzido. Nunca repetir uma escrita, envio ou compra em outro provedor automaticamente. Publicar ao MCP somente ferramentas liberadas para aquele cliente.
+
+5.5  •  Atualizar app, reparo e patch cirúrgico
+
+No menu do app e no toque longo oferecer “Atualizar app”. Permitir escrever o pedido antes de gerar o contexto ou depois de colar na IA. Oferecer Copiar, Salvar .txt, .quilrepair e abrir no agente interno. Incluir identidade, hash e mapa de arquivos, conteúdo textual com números em coluna separada, codificação, terminadores de linha, dependências, SDKs, documentação aplicável, catálogo autorizado, notas, erros, feedbacks e limitações filtrados e revisáveis. Código numerado é só referência. Preservar arquivo bruto para o diff. Para projetos grandes fornecer índice e partes com hashes, opção integral e recuperação por trecho. Não despejar binários no texto. O usuário escolhe o que sai do aparelho.
+
+Receber .quilpatch com manifesto versionado, appId, versão base e destino, hash original do pacote, hashes por arquivo, operações adicionar, alterar, mover e remover, diff contextual ou arquivo substituto, migrações de dados, testes, permissões novas e notas. Apenas arquivos modificados. Assinar ou verificar procedência conforme política existente. Não permitir que uma assinatura de patch finja ser a assinatura original do desenvolvedor. Se houver edição local, registrar derivação e tratar confiança na próxima atualização. Recusar path traversal, colisões, patch fora de ordem, aplicação duplicada e base incorreta.
+
+Pré-visualizar diff e custo. Criar snapshot consistente, aplicar em staging, validar, executar teste sem dados reais, solicitar permissões adicionais no momento certo, trocar atomicamente com diário de recuperação e manter opção Desfazer. A restauração inclui esquema e dados. Uma ação externa já enviada exige reconciliação própria. Preservar no mínimo a possibilidade existente de cinco versões anteriores onde disponível, com espaço e retenção visíveis. Se só a regeneração integral for segura, explicar por que e permitir decisão do usuário.

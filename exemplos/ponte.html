@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ponte Quil</title>
+<script type="quil+json">
+{
+  "id": "quil.exemplo.ponte",
+  "name": "Ponte Quil",
+  "version": "1.0.0",
+  "description": "Exercita Quil.files, Quil.http.fetch, Quil.camera e Quil.notifications.",
+  "permissions": ["storage.files", "network.internet", "camera", "notifications"]
+}
+</script>
+<style>
+  :root { color-scheme: dark; }
+  body { font: 15px/1.45 system-ui, sans-serif; margin: 0; padding: 16px; background: #10131b; color: #e6e8ef; min-height: 100vh; }
+  h1 { font-size: 20px; margin: 0 0 8px; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
+  button { font: inherit; padding: 12px 14px; border-radius: 10px; border: 1px solid #3a4052; background: #1a1e29; color: inherit; min-height: 48px; }
+  pre { white-space: pre-wrap; word-break: break-word; background: #0b0d12; padding: 12px; border-radius: 10px; font-size: 12.5px; }
+</style>
+</head>
+<body>
+<h1>Ponte Quil</h1>
+<div class="row">
+  <button id="bRun">Rodar testes</button>
+  <button id="bPick">Escolher arquivos</button>
+  <button id="bSaveAs">Salvar como…</button>
+  <button id="bBlob">Baixar blob (3 MB)</button>
+  <button id="bPhoto">Tirar foto</button>
+  <button id="bNotify">Notificar</button>
+</div>
+<pre id="out">carregando…</pre>
+<script>
+(function () {
+  var out = document.getElementById('out');
+  function show(o) { out.textContent = JSON.stringify(o, null, 2); }
+  function log(tag, o) { console.log(tag + ' ' + JSON.stringify(o)); }
+  function tag(p) { return p.then(function (v) { return { ok: true, v: v }; }, function (e) { return { ok: false, code: e && e.code, e: String(e && e.message || e) }; }); }
+
+  async function run() {
+    var r = {};
+    r.viewportUnitsOk = (function () { var d = document.createElement('div'); d.style.cssText = 'position:absolute;width:1px;height:100vh'; document.body.appendChild(d); var h = d.getBoundingClientRect().height; d.remove(); return Math.abs(h - innerHeight) < 2; })();
+    r.sdk = Quil.version;
+    // 1) CORS: o fetch comum da página é barrado; o nativo não.
+    r.webFetchCors = await tag(fetch('https://example.com/').then(function (x) { return x.status; }));
+    var n = await tag(Quil.http.fetch('https://example.com/').then(function (x) { return x.text().then(function (t) { return { status: x.status, ok: x.ok, url: x.url, isExample: t.indexOf('Example Domain') >= 0, ct: x.headers.get('content-type') }; }); }));
+    r.nativeFetch = n;
+    // 2) regras de rede
+    var urls = { http: 'http://example.com/', loopback: 'https://127.0.0.1/', metadata: 'https://169.254.169.254/latest/meta-data', lan: 'https://192.168.0.1/', localhost: 'https://localhost/', decimal: 'https://2130706433/', ipv6: 'https://[::1]/', badUrl: 'ftp://example.com/' };
+    r.netRules = {};
+    for (var k in urls) { var t = await tag(Quil.http.fetch(urls[k])); r.netRules[k] = t.ok ? 'PASSOU(!)' : t.code; }
+    // 3) POST com JSON
+    r.post = await tag(Quil.http.fetch('https://httpbin.org/post', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ a: 1 }), timeout: 20000 }).then(function (x) { return x.json(); }).then(function (j) { return { echoed: j.json }; }));
+    // 4) arquivos: salvar texto e 3 MB (vários pedaços) em Download/<app>/
+    r.saveText = await tag(Quil.files.save('olá, quil\n', { name: 'teste-ponte.txt', mime: 'text/plain' }));
+    var big = new Uint8Array(3 * 1024 * 1024); for (var i = 0; i < big.length; i++) big[i] = i % 251;
+    r.saveBig = await tag(Quil.files.save(big, { name: 'grande-3mb.bin', mime: 'application/octet-stream' }));
+    r.saveTraversal = await tag(Quil.files.save('x', { name: '../../evil.txt' }));
+    // 5) handle forjado
+    r.forgedHandle = await tag(Quil.call('files.read', { handle: 'deadbeef', offset: 0, length: 10 }));
+    // 6) notificações: valida limites (10/min) sem precisar do diálogo se já concedido
+    r.permissions = await tag(Quil.permissions.list());
+    window.__lastBridge = r; show(r); log('QUIL_BRIDGE', r);
+    return r;
+  }
+  window.runBridge = run;
+
+  document.getElementById('bRun').onclick = run;
+  document.getElementById('bPick').onclick = async function () {
+    var picked = await tag(Quil.files.pick({ multiple: true }));
+    if (!picked.ok) { show(picked); log('QUIL_PICK', picked); return; }
+    var res = [];
+    for (var i = 0; i < picked.v.length; i++) {
+      var f = await Quil.files.read(picked.v[i]);
+      var head = (await f.slice(0, 12).text());
+      res.push({ name: f.name, size: f.size, type: f.type, head: head });
+    }
+    show(res); log('QUIL_PICK', res);
+  };
+  document.getElementById('bSaveAs').onclick = async function () {
+    var r = await tag(Quil.files.save('conteúdo salvo pelo diálogo\n', { name: 'salvo-como.txt', mime: 'text/plain', dialog: true }));
+    show(r); log('QUIL_SAVEAS', r);
+  };
+  document.getElementById('bBlob').onclick = function () {
+    var b = new Blob([new Uint8Array(3 * 1024 * 1024).fill(65)], { type: 'application/octet-stream' });
+    var a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'via-anchor.bin';
+    a.click(); show({ anchor: 'clicado' }); log('QUIL_BLOB', { anchor: 'clicado' });
+  };
+  document.getElementById('bPhoto').onclick = async function () {
+    var r = await tag(Quil.camera.takePhoto().then(function (f) { return { name: f.name, size: f.size, type: f.type }; }));
+    show(r); log('QUIL_PHOTO', r);
+  };
+  document.getElementById('bNotify').onclick = async function () {
+    var r = await tag(Quil.notifications.show({ title: 'Olá do app', body: 'Notificação enviada pela ponte Quil', tag: 't1' }));
+    show(r); log('QUIL_NOTIFY', r);
+  };
+  run();
+})();
+</script>
+</body>
+</html>

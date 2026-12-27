@@ -1,0 +1,290 @@
+QUIL PRODUCTION V5 + V5.1
+Complemento de engenharia após a 4.12.0 (63)    |    22 de dezembro de 2026
+
+USO DESTE DOCUMENTO
+
+Integre estas tarefas à matriz existente de 57 requisitos. Use o prefixo AD
+nos novos números para não confundir AD-08, por exemplo, com o requisito 08
+anterior. Vincule itens sobrepostos à mesma implementação e à mesma prova.
+Preserve os 17 controles, N1–N5 e a cobertura da suíte de 58 testes do build 63.
+Não renumere, descarte ou reabra trabalho aprovado sem evidência de regressão.
+
+Trabalhe no projeto real do Android Studio. Preserve os fontes mais recentes,
+a assinatura de atualização, os dados e o APK universal desde API 26. Motores
+podem exigir uma versão ou arquitetura superior. Nesse caso, o host continua
+operante e oferece o melhor caminho compatível, indicando claramente o limite.
+O tamanho pode crescer por necessidade real. Meça também instalação, atualização,
+RAM, dados de jogos, modelos e espaço temporário. Não exija root ou Termux.
+O objetivo é executar no próprio Quil. Um aplicativo externo pode ser opção
+de uso, mas não cumpre o requisito de execução interna.
+
+REFERÊNCIA DA AUDITORIA
+
+APK 4.12.0 (63), SHA-256
+e2fa5972a110fbbd107dc0973f1e3c1066b5302e0330155ca8e37590b13a3d7c
+
+No interpretador assets/runtimes/abridor/lote.js extraído, em Node, funcionaram
+SET /A, FOR /L, IF, escrita e leitura de texto, CALL de sub-rotina e CALL de
+outro CMD em memória. Os comandos powershell.exe, notepad.exe e reg retornaram
+9009, com o mesmo tratamento de executáveis externos do abridor. Nenhum programa
+Windows foi iniciado. Há v86, FreeDOS e recursos DOS empacotados. A execução
+de jogos DOS no telefone requer teste separado. O guia embedded.md distingue
+DOS de Windows. Não encontrei integração Steam nem painel universal de ajustes
+por app no artefato examinado. As propostas abaixo são metas de desenvolvimento.
+
+PRIORIDADE P0    Integridade dos dados, autorização, compatibilidade e prova.
+PRIORIDADE P1    Funcionalidades obrigatórias de produto, após as dependências.
+P0 e P1 definem ordem de execução. Não autorizam eliminar requisitos.
+
+REQUISITOS DO PROPRIETÁRIO
+
+01  P0  Independência integral do Termux
+Substituir bootstrap, receitas, serviços e dependências operacionais exclusivas
+do Termux por cadeia própria reproduzível, com licenças verificadas e pacotes
+de origem rastreável. Preservar aliases necessários aos apps antigos.
+Aceite — instalar do zero sem app nem infraestrutura Termux, compilar e rodar
+um projeto offline, instalar pacote do repositório próprio, restaurar e migrar
+um ambiente antigo em cópia de teste. Auditar dependências transitivas.
+
+02  P0  Computação real por CPU, GPU, NPU e DSP
+Preservar CPU, SIMD, GLES, Vulkan e OpenCL disponível. Qualificar inferência
+via provedores compatíveis, incluindo QNN/HTP em hardware elegível. Priorizar
+por desempenho medido e tolerância de erro. Separar solicitado, disponível,
+carregado, efetivamente executado e recuo. NPU não é acelerador universal de jogos.
+Aceite — modelo real com resultado de referência CPU, perfil por operador,
+memória, latências, temperatura e teste negativo em aparelho sem o provedor.
+
+03  P0  Portabilidade e restauração
+Corrigir em 39-session.js a leitura e a escrita que ignoram falhas. Tratar
+transferência parcial, repetir com segurança e preservar a origem até confirmar.
+Verificar escopo por perfil. Testar o estado do Nexus em .quilbackup e corrigir
+a documentação conforme a exportação e a restauração reais.
+Aceite — dois perfis, dois aparelhos, escrita parcial, quota, arquivo truncado,
+interrupção e retomada. Comparar saves, bancos, arquivos, versões e vínculos.
+Revalidar contas, permissões e segredos não portáveis. Exportar app limpo à parte.
+
+04  P0  Agent Studio, MCP, conectores e Nexus
+O agente usa o catálogo atual, a versão do SDK e o perfil efetivo do aparelho.
+Recomendar provedores por qualidade, compatibilidade, custo e privacidade,
+respeitando a escolha do usuário. Ferramenta isolada sem abrir a tela do provedor.
+MCP autenticado, opcional, com escopos e revogação. Não expor segredos das lojas.
+Aceite — criar, importar, testar, corrigir com .quilpatch e reverter um app.
+Demonstrar dois provedores e um consumidor, chamada MCP, revogação durante uso,
+login real e renovação de conta de teste em conector autorizado.
+
+05  P0  Homologação de produção
+Executar os 25 apps da suíte anterior e acrescentar os casos deste complemento.
+Cobrir Android 8 até o estável atual, ARM64 de fabricantes distintos, pouca RAM,
+32 bits onde aplicável, TV, controle, tablet, dobrável e páginas de 16 KiB.
+Aceite — vincular resultados a revisão, APK, aparelho, ABI e versão do motor.
+Separar teste local, simulação, emulador, aparelho e serviço real. Informar
+explicitamente os casos não executados. Preservar instalação e dados pessoais.
+
+06  P1  Interface moderna e central de controle
+Criar uma central completa dentro do Quil, personalizável via Morph. Incluir
+edição de blocos, mídia, volume, brilho permitido, atalhos do sistema, sessões,
+tarefas, desempenho, rede, notificações, controles de tela e acessibilidade.
+Usar painéis e tiles públicos, launcher e sobreposição consentida fora do host.
+Separar qualquer edição OEM ou de sistema privilegiado da edição Android comum.
+Aceite — operar por toque, controle, mouse, leitor de tela e teclado. Medir
+latência. Perder a permissão deve recolher a sobreposição. Testar recuperação
+nativa se o tema falhar. Declarar quais ações abrem Ajustes, quais controlam
+diretamente o recurso e quais não são acessíveis. Não prometer troca da SystemUI
+em aparelho comum. Não sobrepor nem automatizar telas sensíveis.
+
+07  P0  Componentes adicionais autorizados para avaliação e integração
+O proprietário aceita componentes GPL. Auditar licença da versão exata, arquivos
+de dados, vozes, BIOS, bibliotecas e modificações. Preparar SBOM, avisos,
+fontes correspondentes e instruções de compilação conforme cada licença. Confirmar
+compatibilidade da combinação e do canal de distribuição antes de publicar.
+• Boxedwine — avaliar a rota web ou porte para programas Windows 16/32 bits.
+• js-dos — comparar com v86/FreeDOS, incluindo som, controle, persistência,
+  DOSBox e jogos antigos. Preservar o motor atual quando for melhor.
+• eSpeak NG — fala offline, português brasileiro, fila e cancelamento por app.
+• GeckoView — motor alternativo embarcado. Medir tamanho por ABI, inicialização
+  e atualização. Os 92 MB são uma estimativa a verificar no build do Quil.
+• RAR — usar leitor com distribuição compatível. Avaliar libarchive para RAR
+  e RAR5. Medir suporte a senha, volumes, arquivos sólidos, corrompidos e grandes.
+  Separar extração de criação. Exigir autorização e tecnologia apropriadas para
+  eventual escrita RAR. Não remover a funcionalidade atual de ZIP, TAR e GZ.
+Aceite — rodar exemplos locais com rede desligada e testar falha sem perda
+de dados. Se uma integração for inviável, registrar motivo e validar alternativa.
+
+CONTINUAÇÃO    STEAM, JOGOS E PROGRAMAS DE PC
+
+08  P1  Ajustes > Conexões > Steam
+Implementar vínculo de identidade pelo fluxo oficial aplicável, desconectar,
+trocar conta e consultar o que foi autorizado. Não pedir senha ou código do
+Steam Guard em formulário próprio. Proteger credenciais e chaves de serviço.
+Aceite — testar sucesso, recusa, sessão expirada, revogação e troca de perfil.
+OpenID identifica a conta. As demais operações exigem capacidades próprias.
+
+09  P1  Biblioteca de jogos e aplicativos
+Organizar por AppID, título, loja, instalação, espaço, favoritos, última partida,
+compatibilidade e controles. Tratar privacidade, conteúdo indisponível, dados
+parciais, modo offline, atualização incremental e cache separado por conta.
+Aceite — filtrar e navegar com controle em catálogo de teste de 5.000 registros
+e comparar uma conta real com o conjunto visível autorizado. Dados sintéticos
+só comprovam escala da interface. Não contar catálogo como jogos executados.
+
+10  P0  Aquisição legítima, instalação e atualizações
+Criar camada de instalação separada da consulta de biblioteca. Usar integrações
+autorizadas para cada serviço. Quando indisponíveis, permitir importar arquivos
+locais legitimamente obtidos e compatíveis. Respeitar licenças, DRM e anticheat.
+Aceite — validar integridade, espaço, pausa, retomada, reparo, atualização
+interrompida e desinstalação com opção de conservar saves. Identificar a rota
+efetiva. Não assumir que listar jogos concede capacidade de baixar binários.
+
+11  P1  Execução local Windows x86 e x64 em ARM64
+Comparar soluções como GameNative e Winlator. Avaliar Wine, Box64, FEX ou
+alternativa compatível com o ambiente escolhido. Distinguir arquitetura Windows,
+compatibilidade de API, tradução de CPU e tradução gráfica. Projetar ambiente
+privado por programa com versões fixadas e recursos compartilhados somente leitura.
+Aceite — sem PC, demonstrar ferramentas autorizadas de 32 e 64 bits, instalador,
+persistência de configuração e pelo menos um jogo 3D por caminho anunciado.
+Não pressupor que o Boxedwine sozinho resolva x64. Não incorporar componentes
+do projeto de referência que reintroduzam dependência do Termux.
+
+12  P1  Gráficos para PC
+Comparar WineD3D, DXVK, VKD3D-Proton e rotas GLES ou Vulkan conforme capacidade
+real. Validar tradutores de CPU e drivers por combinação de aparelho e jogo.
+Aceite — cena de referência por API anunciada, captura comparável, som, entrada,
+estabilidade e falha controlada. Preservar cache por versão do driver e invalidar
+quando mudar. Não substituir drivers do sistema.
+
+13  P1  Importação inteligente de .exe, .bat e .cmd
+Um botão Importar. Distinguir DOS, Windows NE/PE32/PE32+, .NET, arquitetura,
+instalador e biblioteca. Evitar classificar só pelo cabeçalho MZ. Para lotes,
+analisar comandos, dependências, codificação, argumentos e caminhos. Preferir o
+interpretador leve quando suficiente. Oferecer ambiente Windows quando suportado.
+Aceite — demonstrar o mesmo .bat simples, um com dependências, .com de DOS,
+.exe de DOS, .exe Windows 32/64, caso incompatível e arquivo de extensão falsa.
+Nunca declarar sucesso se apenas abriu texto, mostrou ícone ou extraiu HTML.
+
+14  P1  Transmissão remota opcional
+Separar Jogar no aparelho de Transmitir do PC. Avaliar integração permitida
+com Steam Link ou cliente de streaming compatível. Identificar explicitamente
+quando houver app externo, PC ligado ou rede necessária.
+Aceite — medir latência ponta a ponta, áudio, imagem, controle, reconexão,
+troca de rede e ausência do computador. Não somar transmissão à compatibilidade local.
+
+15  P0  Saves e conflitos
+Separar backup Quil, saves do ambiente Windows/DOS e Steam Cloud por jogo.
+Sincronizar somente onde houver mecanismo autorizado. Manter histórico local,
+comparação de versões, hash, escolha de conflito e cópia anterior à substituição.
+Aceite — progresso divergente no PC e no telefone, uso offline, troca de conta,
+falha no envio e recuperação. Nenhuma sobrescrita silenciosa.
+
+16  P1  Banco de compatibilidade baseado em evidências
+Registrar app, jogo, versão, loja, GPU, driver, ABI, motor, parâmetros, resultado,
+tempo de teste e falhas. Estados distintos para identificado, instalado, iniciou,
+chegou ao menu, jogável, validado, só remoto, incompatível e não testado.
+Aceite — publicar contagem única por título e modo. Só anunciar milhares de jogos
+quando existir evidência proporcional, com critérios e configurações auditáveis.
+Avaliar adaptadores para GOG, Epic e jogos locais sem exigir novas lojas para a Steam.
+
+CONTINUAÇÃO    DESEMPENHO E EXPERIÊNCIA
+
+17  P1  Painel de desempenho por aplicativo
+Em Detalhes > Desempenho, oferecer Automático, Economia, Equilibrado,
+Desempenho sustentado e Personalizado. Mostrar custo, efeito efetivo e motivo de
+cada ajuste. Prioridade da preferência do usuário sobre recomendações da IA,
+respeitando os limites do sistema. Reverter para perfil seguro após falha.
+Aceite — alternar dois apps com configurações opostas, fechar, reiniciar,
+atualizar e comprovar que cada um manteve o seu perfil.
+
+18  P1  Controles profissionais
+Expor somente opções realizáveis pelo motor. Threads, escalonamento por sugestões
+Android, memória, motor, resolução interna, escala, limite de FPS, texturas,
+shaders, tradução de CPU, áudio, cache e parâmetros de inferência. Distinguir
+kernel computacional de GPU do kernel do Android. Não exigir privilégios para a
+edição normal nem prometer clocks fixos, overclock ou alteração de kernel global.
+Aceite — demonstrar diferença mensurável, recuo fundamentado e opção de restaurar.
+Opção ignorada é defeito. Exibir motivo quando um controle não for aplicável.
+
+19  P1  Ajuste automático por carga e aparelho
+Combinar hardware.tier, benchmark, disponibilidade real dos motores, memória,
+bateria, temperatura e comportamento recente. Usar APIs como ADPF quando disponíveis.
+Aceite — aquecer em carga controlada, reduzir trabalho gradualmente e recuperar
+sem alternância excessiva. Invalidar perfil após mudança relevante de driver ou motor.
+
+20  P1  Monitor e laboratório de desempenho
+HUD opcional de FPS, tempos de quadro, RAM, CPU, GPU quando legível, energia,
+temperatura disponível, latência e backend efetivo. Para IA, tokens/s, primeiro
+token, memória de pico e qualidade. Mostrar indisponível quando não houver leitura.
+Aceite — comparar mesma cena e aparelho, frio e quente, mediana e p95, 30 amostras
+para cenários curtos e 20 minutos de carga sustentada nos críticos. Medir também
+o custo do próprio monitor. Investigar regressões acima de 10%.
+
+21  P1  Entrada, acessibilidade e modo console
+Perfis de controles Xbox, PlayStation e genéricos, toque virtual, teclado, mouse,
+vibração, giroscópio e TV. Tratar desconexão. Preservar Select + Start quando
+o botão Guia ficar reservado pelo sistema. Nunca exigir o botão Xbox como única saída.
+Aceite — usar sem touchscreen, alternar jogos e retornar à biblioteca com foco correto.
+
+22  P1  Seleção de navegador e compatibilidade de sites
+Oferecer WebView e GeckoView por app após teste. Preservar identidade, ponte,
+permissões, zoom seletivo, downloads, arquivos e origem isolada. Definir migração
+de dados entre motores. Não prometer transferência automática de cookies de login.
+Aceite — executar o mesmo conjunto em ambos, incluindo site antigo, 3D, acesso
+negado e tela cheia. Reverter se o segundo motor falhar.
+
+23  P1  Central de arquivos, voz e acessibilidade
+Oferecer listar, testar e extrair RAR pelo SDK e pela UI. Impor limites de
+extração, validar destinos e manter arquivos privados por app. Adicionar leitura
+de texto offline via eSpeak NG com idioma, velocidade, fila, interrupção e volume.
+Aceite — extrair um conjunto de teste comparando hashes e ler um texto em pt-BR
+em modo avião. Testar arquivo danificado e cancelamento sem saídas parciais.
+
+24  P0  Segurança dos programas importados
+Isolar ambiente, arquivos, rede, área de transferência, conta e processos por
+app. Nunca executar programa desconhecido no momento da seleção. Após identificação,
+explicar efeitos e obter aprovação quando necessária. Limitar subprocessos e
+oferecer parada de emergência. Não usar PRoot sozinho como barreira de segurança.
+Aceite — um app não autorizado não recebe arquivos, saves, tokens nem comandos
+do outro. Confirmar interrupção e limpeza ao fechar, revogar e reiniciar.
+
+25  P1  SDK e .skill atualizados junto de cada recurso
+O gerador deve consultar o catálogo real de motores, perfis de desempenho,
+compatibilidade e permissões. Ensinar a IA a diferenciar local, remoto, simulado
+e indisponível. Não inventar APIs Quil.steam ou Quil.performance no catálogo antes
+da respectiva implementação. Documentar custos, versão mínima e alternativa.
+Aceite — uma IA sem acesso ao repositório cria um gerenciador de biblioteca, um
+painel por app e uma ferramenta de voz usando apenas a skill exportada do APK.
+
+26  P0  Fechamento e evidências
+Iniciar em paralelo a correção de transferência, o protótipo Windows ARM64,
+a integração autorizada de conta e o painel de desempenho. Usar cada fluxo
+completo antes de ampliar as variantes. Não pausar o projeto por um driver ausente.
+Entregar APK assinado, fontes reproduzíveis, inventário e licenças dos motores,
+perfis testados, catálogo de compatibilidade, casos negativos, logs sem segredos,
+relatórios por aparelho e matriz consolidada com os 57 critérios anteriores.
+Distinguir protótipo, implementado, validado no escopo e bloqueado.
+O resultado de referência é importar um título autorizado, escolher o motor,
+rodar localmente, ajustar desempenho, salvar, encerrar, reabrir e recuperar em
+outro aparelho compatível. Repetir com conta privada e hardware incompatível,
+explicando os limites. Não classificar a V5 como liberada com bloqueio crítico.
+
+FONTES PRIMÁRIAS PARA OS AGENTES REVALIDAREM NA VERSÃO ESCOLHIDA
+
+Steam e execução de PC
+https://partner.steamgames.com/doc/features/auth
+https://partner.steamgames.com/doc/webapi/iplayerservice
+https://partner.steamgames.com/doc/features/cloud
+https://store.steampowered.com/remoteplay
+https://partner.steamgames.com/doc/steamhardware/proton
+https://github.com/utkarshdalal/GameNative
+https://gamenative.app/compatibility/
+https://github.com/brunodev85/winlator
+
+Motores e bibliotecas
+https://github.com/danoon2/Boxedwine
+https://github.com/caiiiycuk/js-dos
+https://github.com/espeak-ng/espeak-ng
+https://mozilla.github.io/geckoview/consumer/docs/geckoview-quick-start
+https://github.com/libarchive/libarchive
+https://www.rarlab.com/license.htm
+
+Android
+https://developer.android.com/games/optimize/adpf
+https://developer.android.com/reference/android/view/WindowManager.LayoutParams#TYPE_APPLICATION_OVERLAY

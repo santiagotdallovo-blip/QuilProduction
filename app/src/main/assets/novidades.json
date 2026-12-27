@@ -1,0 +1,63 @@
+{
+ "format": "quil-novidades/1",
+ "versionName": "4.13.0",
+ "versionCode": 65,
+ "titulo": "Quil Production 4.13.0",
+ "intro": "O Quil roda apps feitos por IA e quase qualquer arquivo no seu aparelho, sem servidor e sem conta.",
+ "recursos": [
+  {
+   "titulo": "Importar",
+   "texto": "Um botão para qualquer arquivo. O Quil reconhece o conteúdo e mostra o que ele pede antes de instalar."
+  },
+  {
+   "titulo": "Permissões por app",
+   "texto": "Cada app só acessa o que você permitir. Em Ajustes → Segurança você vê e revoga tudo."
+  },
+  {
+   "titulo": "Criar com IA",
+   "texto": "Em Criar está a skill que ensina uma IA a fazer apps que o Quil roda."
+  }
+ ],
+ "novidades": [
+  {
+   "titulo": "Interface nova",
+   "texto": "Interface nova em todas as telas, com cinco áreas: Início, Jogos, Criar, Ferramentas e Ajustes.",
+   "fonte": "CHANGELOG 4.13.0 — Interface nova"
+  },
+  {
+   "titulo": "Programas do Windows",
+   "texto": "Programas do Windows de 16, 32 e 64 bits, .NET e instaladores .msi abrem pelo botão Importar. Os de 64 bits baixam o Wine na primeira vez.",
+   "fonte": "CHANGELOG 4.13.0 — Programas do Windows"
+  },
+  {
+   "titulo": "Jogos",
+   "texto": "Jogos: biblioteca com capas, conexão com a Steam, instalação com pausa e progresso guardado.",
+   "fonte": "CHANGELOG 4.13.0 — Jogos"
+  },
+  {
+   "titulo": "Controles",
+   "texto": "Controles Xbox, PlayStation e genéricos, com perfil por app, controles na tela e modo console.",
+   "fonte": "CHANGELOG 4.13.0 — Controles"
+  },
+  {
+   "titulo": "Desempenho por app",
+   "texto": "Desempenho por app: escolha um modo e veja quadros por segundo, memória e calor na tela.",
+   "fonte": "CHANGELOG 4.13.0 — Desempenho por app"
+  },
+  {
+   "titulo": "Linux do Quil",
+   "texto": "O Linux nativo agora é do próprio Quil, com Python, Git e Node no APK. O ambiente antigo fica guardado até você decidir.",
+   "fonte": "CHANGELOG 4.13.0 — O Linux nativo agora é do Quil"
+  },
+  {
+   "titulo": "Arquivos e voz",
+   "texto": "Central de arquivos com RAR e 7z, e leitura em voz alta sem internet.",
+   "fonte": "CHANGELOG 4.13.0 — Arquivos e voz"
+  },
+  {
+   "titulo": "IA medida no aparelho",
+   "texto": "IA local: o Quil mede o seu modelo neste aparelho e usa o caminho mais rápido.",
+   "fonte": "CHANGELOG 4.13.0 — IA medida neste aparelho"
+  }
+ ]
+}

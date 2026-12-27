@@ -1,0 +1,156 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://quil.local/schemas/quil.exports.schema.json",
+  "title": "quil.exports.json — ferramentas que um app do Quil oferece a outros apps (Nexus, Quil 4.11.0)",
+  "description": "Mesmas regras do validador (scripts/validate.mjs parseExports) e do Quil (NexusContractParser). O Quil só anuncia uma ferramenta depois de conferir que o arquivo de entry, o runtime e o handler existem no pacote.",
+  "type": "object",
+  "required": [
+    "schemaVersion",
+    "tools"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": 1
+    },
+    "tools": {
+      "type": "array",
+      "maxItems": 64,
+      "items": {
+        "$ref": "#/definitions/tool"
+      }
+    }
+  },
+  "definitions": {
+    "tool": {
+      "type": "object",
+      "required": [
+        "id",
+        "version",
+        "description",
+        "entry",
+        "handler",
+        "runtime",
+        "inputSchema",
+        "outputSchema",
+        "effects",
+        "network",
+        "timeoutMs"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_-]*(\\.[a-z][a-z0-9_-]*)+$",
+          "description": "ex.: imagem.ocr; dois apps com o mesmo id oferecem a mesma ferramenta (o usuário escolhe quem atende)"
+        },
+        "version": {
+          "type": "string",
+          "pattern": "^\\d+\\.\\d+\\.\\d+(?:[-+][0-9A-Za-z.+-]+)?$",
+          "description": "versionamento semântico; uma mudança de MAIOR obriga o usuário a confirmar a escolha de novo"
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "entry": {
+          "type": "string",
+          "description": "arquivo do pacote (ex.: tools/ocr.mjs) ou #id de um <script type=\"application/quil-tool\" id=\"id\"> no HTML"
+        },
+        "handler": {
+          "type": "string",
+          "pattern": "^[A-Za-z_$][\\w$]{0,63}$",
+          "description": "função exportada: handler(input, ctx)"
+        },
+        "runtime": {
+          "enum": [
+            "js",
+            "wasm",
+            "python",
+            "node",
+            "shell"
+          ],
+          "description": "o Quil 4.12.0 executa node, python, js, wasm (ABI quil-wasm/1) e shell (/system/bin/sh), todos em processo isolado e só em 64 bits; wasm e shell sem rede"
+        },
+        "inputSchema": {
+          "type": "object",
+          "description": "JSON Schema (subconjunto: type, properties, required, additionalProperties, items, enum, const, mínimos e máximos, anyOf/oneOf/allOf; sem $ref nem pattern)"
+        },
+        "outputSchema": {
+          "type": "object"
+        },
+        "effects": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "read_*, write_private e compute* não mudam nada fora da ferramenta; qualquer outro efeito vale como externo: nunca é repetido nem trocado de provedor sozinho"
+        },
+        "network": {
+          "type": "boolean"
+        },
+        "timeoutMs": {
+          "type": "integer",
+          "minimum": 100,
+          "maximum": 600000
+        },
+        "permissions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "permissões do Quil que o PROVEDOR precisa ter em Permitir; o Quil não pergunta no meio da chamada"
+        },
+        "cost": {
+          "type": "object",
+          "required": [
+            "kind"
+          ],
+          "properties": {
+            "kind": {
+              "enum": [
+                "local",
+                "network",
+                "paid"
+              ]
+            },
+            "estimatedMs": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 3600000
+            },
+            "memoryMb": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 4096
+            },
+            "notes": {
+              "type": "string",
+              "maxLength": 200
+            }
+          }
+        },
+        "locality": {
+          "enum": [
+            "device",
+            "lan",
+            "internet"
+          ],
+          "description": "para onde vão os dados do chamador"
+        },
+        "languages": {
+          "type": "array",
+          "maxItems": 16,
+          "items": {
+            "type": "string"
+          }
+        },
+        "idempotent": {
+          "type": "boolean"
+        }
+      }
+    }
+  }
+}

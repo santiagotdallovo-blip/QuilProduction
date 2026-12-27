@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Site histórico</title>
+<!-- Notas desta versão para a central Feedback e Erros (e para a próxima IA que mexer no app). -->
+<script type="application/quil-dev+json">
+{
+  "appVersion": "1.0.0",
+  "changes": [
+    "primeira versão da app de referência V5"
+  ],
+  "pending": [],
+  "limitations": [],
+  "testsDone": [
+    "validador da skill (scripts/validate.mjs): 0 erros e 0 avisos"
+  ],
+  "testsNotDone": [
+    "aparelho Android físico",
+    "emulador Android",
+    "importação da pasta compactada como .zip/.quil com nomes acentuados no Quil"
+  ],
+  "fixedIssues": []
+}
+</script>
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<main>
+<header class="topo"><h1>Site histórico</h1><button id="feedback" type="button">Enviar feedback</button></header>
+<p id="aviso-quil" class="aviso" role="alert" hidden></p>
+<p class="intro">Pacote com páginas antigas de nomes acentuados, uma SPA (rotas por <code>#</code>), redirecionamento de links do site antigo, teste de ZIP com nomes acentuados e verificação de que nada vem da internet. Dados fictícios.</p>
+<nav class="card" aria-label="Seções do site">
+  <div class="linha">
+    <a class="botao" href="#/">Início</a>
+    <a class="botao" href="#/linha-do-tempo">Linha do tempo</a>
+    <a class="botao" href="#/acervo">Acervo</a>
+    <a class="botao" href="páginas/história.html">História (página antiga)</a>
+  </div>
+</nav>
+<section class="card" aria-labelledby="vista-t" aria-live="polite">
+  <h2 id="vista-t">Carregando…</h2>
+  <div id="vista"></div>
+</section>
+<section class="card" aria-labelledby="antigo-t">
+  <h2 id="antigo-t">Links antigos</h2>
+  <p>Cole um endereço do site antigo (ex.: <code>noticias.asp?id=12</code>, <code>historia.html</code>, <code>acervo/fotos.htm</code>). O mapa de redirecionamento leva ao endereço novo.</p>
+  <div class="linha"><label for="antigo">Endereço antigo</label><input id="antigo" value="noticias.asp?id=12"></div>
+  <div class="linha"><button id="abrir-antigo" type="button" data-livre>Abrir</button></div>
+  <p id="antigo-estado" class="estado" role="status"></p>
+  <ul id="mapa" class="itens"></ul>
+</section>
+<section class="card" aria-labelledby="zip-t">
+  <h2 id="zip-t">ZIP com acentos</h2>
+  <p>Cria arquivos com nomes acentuados (Ç, ã, é, ñ, travessão), compacta, lista e extrai de volta, conferindo cada nome e conteúdo.</p>
+  <div class="linha">
+    <button id="zip-testar" class="principal" type="button">Criar, compactar e conferir</button>
+    <button id="zip-salvar" type="button">Salvar o ZIP no aparelho</button>
+  </div>
+  <p id="zip-estado" class="estado" role="status"></p>
+  <ul id="zip-lista" class="itens"></ul>
+</section>
+<section class="card" aria-labelledby="off-t">
+  <h2 id="off-t">Offline</h2>
+  <div class="linha"><button id="off-verificar" type="button" data-livre>Verificar recursos externos</button></div>
+  <p id="off-estado" class="estado" role="status"></p>
+</section>
+<section class="card neg" aria-labelledby="neg-t">
+  <h2 id="neg-t">Caso negativo</h2>
+  <p>Listar um ZIP que não existe (<code>exportacao/arquivo-que-nunca-existiu.zip</code>). Extra: o endereço <code>#/antigo/pagina-removida.htm</code> mostra a página 404 histórica.</p>
+  <p><strong>Resultado esperado:</strong> recusa com <code>not_found</code> (ou <code>bad_archive</code>), sem travar a SPA.</p>
+  <button id="neg-rodar" type="button">Executar caso negativo</button>
+  <p id="neg-saida" class="estado" role="status"></p>
+</section>
+
+</main>
+<script src="js/base.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

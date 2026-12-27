@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Estúdio Linux</title>
+<script type="quil+json">
+{
+  "id": "com.exemplo.estudio-linux",
+  "name": "Estúdio Linux",
+  "version": "1.0.1",
+  "minQuil": "4.0.0",
+  "display": "immersive",
+  "description": "Back-end em Python dentro do Linux interno, com tela web e terminal real. Sem Termux.",
+  "permissions": ["linux", "network.internet"]
+}
+</script>
+<script type="application/quil-dev+json">
+{
+ "appVersion": "1.0.1",
+ "changes": [
+  "botão Enviar feedback (Quil.feedback.open) e estas notas da versão, como o padrão da skill pede"
+ ],
+ "pending": [
+  "Linux interno instalado na primeira abertura"
+ ],
+ "limitations": [
+  "o primeiro preparo baixa pacotes e depende de rede"
+ ],
+ "testsDone": [
+  "validador da skill sem erro nem aviso"
+ ],
+ "testsNotDone": [
+  "aparelho físico"
+ ],
+ "fixedIssues": []
+}
+</script>
+<script type="application/quil-limitations+json">
+{ "schemaVersion": 1, "items": [] }
+</script>
+<link rel="stylesheet" href="/_quil/linux/xterm.css">
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100dvh; display: flex; flex-direction: column; gap: 10px; padding: 14px; background: #10131b; color: #e6e8ef; font: 16px/1.45 system-ui, sans-serif; }
+  h1 { margin: 0; font-size: 20px; }
+  button, input { font: inherit; min-height: 48px; border-radius: 12px; border: 1px solid #3a4052; background: #1a1e29; color: inherit; padding: 0 14px; }
+  button:disabled { opacity: .5; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; }
+  #status { color: #9aa3c0; font-size: 13px; }
+  #res { white-space: pre-wrap; background: #1a1e29; border-radius: 10px; padding: 10px; min-height: 52px; }
+  #term { flex: 1; min-height: 240px; background: #000; border-radius: 10px; padding: 4px; }
+</style>
+</head>
+<body>
+<main>
+<h1>Estúdio Linux</h1>
+  <button id="feedback-app" type="button">Enviar feedback</button>
+<div id="status" aria-live="polite">Toque em Ligar. O primeiro início leva cerca de meio minuto.</div>
+<div class="row"><button id="ligar">Ligar</button><button id="abrirTerm" disabled>Terminal</button></div>
+<div class="row"><input id="texto" value="o rato roeu a roupa do rei de roma" aria-label="Texto para analisar" style="flex:1"><button id="analisar" disabled>Analisar no Python</button></div>
+<div id="res"></div>
+<div id="term" hidden></div>
+<script>
+(function () {
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const status = t => { $('status').textContent = t; };
+  if (!window.Quil) { status('Abra este arquivo no Quil 4.0 ou mais novo.'); $('ligar').disabled = true; return; }
+
+  // O "back-end": um servidor HTTP em Python, só com a biblioteca padrão, atendendo dentro do Linux.
+  const SERVER = [
+    'import json, collections, http.server',
+    'class H(http.server.BaseHTTPRequestHandler):',
+    '    def do_POST(self):',
+    '        text = self.rfile.read(int(self.headers.get("Content-Length", 0))).decode()',
+    '        words = text.lower().split()',
+    '        out = {"palavras": len(words), "maisComuns": collections.Counter(words).most_common(5)}',
+    '        body = json.dumps(out).encode()',
+    '        self.send_response(200); self.send_header("Content-Type", "application/json"); self.end_headers(); self.wfile.write(body)',
+    '    def log_message(self, *a): pass',
+    'http.server.ThreadingHTTPServer(("127.0.0.1", 8077), H).serve_forever()'
+  ].join('\n');
+
+  async function esperarServidor() {
+    for (let i = 0; i < 60; i++) {
+      try { return await Quil.linux.http(8077, { method: 'POST', body: 'ok' }); } catch (e) { await new Promise(r => setTimeout(r, 500)); }
+    }
+    throw new Error('o servidor não respondeu');
+  }
+
+  Quil.linux.on('state', s => status('Linux: ' + s));
+
+  $('ligar').onclick = async () => {
+    $('ligar').disabled = true;
+    try {
+      const info = await Quil.linux.start();
+      status('Linux ligado em ' + (info.bootMs / 1000).toFixed(0) + ' s. Iniciando o back-end…');
+      await Quil.linux.writeFile('/root/estudio/server.py', SERVER);
+      await Quil.linux.services.start('estudio', 'exec python3 /root/estudio/server.py');
+      await esperarServidor();
+      status('Pronto: back-end Python no ar (Python ' + info.python + ').');
+      $('analisar').disabled = false;
+      $('abrirTerm').disabled = false;
+    } catch (e) {
+      $('ligar').disabled = false;
+      status(e.code === 'permission_denied' ? 'Permita "Linux interno" nos detalhes do app.' : 'Falhou: ' + e.message);
+    }
+  };
+
+  $('analisar').onclick = async () => {
+    $('analisar').disabled = true;
+    try {
+      const r = await Quil.linux.http(8077, { method: 'POST', body: $('texto').value });
+      const d = await r.json();
+      $('res').textContent = d.palavras + ' palavras\n' + d.maisComuns.map(p => p[0] + ': ' + p[1]).join('\n');
+    } catch (e) { $('res').textContent = e.message; }
+    $('analisar').disabled = false;
+  };
+
+  function carregar(src) {
+    return new Promise((ok, erro) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = erro; document.head.appendChild(s); });
+  }
+
+  $('abrirTerm').onclick = async () => {
+    $('abrirTerm').disabled = true;
+    try {
+      await carregar('/_quil/linux/xterm.js');
+      await carregar('/_quil/linux/addon-fit.js');
+      $('term').hidden = false;
+      const term = new window.Terminal({ fontSize: 13, cursorBlink: true });
+      const fit = new window.FitAddon.FitAddon();
+      term.loadAddon(fit);
+      term.open($('term'));
+      fit.fit();
+      const shell = await Quil.terminal.open({ cols: term.cols, rows: term.rows });
+      shell.on('data', d => term.write(d));
+      term.onData(s => shell.write(s));
+      term.onResize(({ cols, rows }) => shell.resize(cols, rows));
+      window.addEventListener('resize', () => fit.fit());
+      shell.on('exit', () => term.write('\r\n[sessão encerrada]\r\n'));
+      window.estudio = { term, shell };
+    } catch (e) { status('Terminal: ' + e.message); $('abrirTerm').disabled = false; }
+  };
+})();
+</script>
+</main>
+<script>
+// Feedback do app (Quil 4.4.0 ou mais novo): o Quil guarda a mensagem com a versão e os erros recentes; fora do Quil o botão some
+(function () {
+  var b = document.getElementById('feedback-app');
+  if (!b) return;
+  if (!window.Quil || !window.Quil.feedback) { b.hidden = true; return; }
+  b.onclick = function () {
+    Quil.feedback.open({ screen: 'inicio' }).catch(function (e) { b.textContent = 'Feedback indisponível (' + (e.code || e.message) + ')'; });
+  };
+})();
+</script>
+</body>
+</html>

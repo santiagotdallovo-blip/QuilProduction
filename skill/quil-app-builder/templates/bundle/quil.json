@@ -1,0 +1,9 @@
+{
+  "id": "com.exemplo.pacote",
+  "name": "Pacote Base",
+  "version": "1.0.0",
+  "minQuil": "3.0.0",
+  "display": "immersive",
+  "description": "Pacote .quil com módulos, banco e Web Worker.",
+  "permissions": []
+}

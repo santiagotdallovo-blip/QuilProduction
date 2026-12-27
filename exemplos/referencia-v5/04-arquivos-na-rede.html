@@ -1,0 +1,418 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Arquivos na rede</title>
+<script type="quil+json">
+{
+  "id": "com.quil.referencia.arquivos-na-rede",
+  "name": "Arquivos na rede",
+  "version": "1.0.0",
+  "minQuil": "4.4.0",
+  "display": "immersive",
+  "description": "Serve uma pasta do app na rede local com token, anuncia na LAN, mostra quem acessou e revoga o link.",
+  "permissions": [
+    "network.server",
+    "network.local",
+    "network.loopback",
+    "storage.files"
+  ]
+}
+</script>
+<!-- Notas desta versão para a central Feedback e Erros (e para a próxima IA que mexer no app). -->
+<script type="application/quil-dev+json">
+{
+  "appVersion": "1.0.0",
+  "changes": [
+    "primeira versão da app de referência V5"
+  ],
+  "pending": [],
+  "limitations": [],
+  "testsDone": [
+    "validador da skill (scripts/validate.mjs): 0 erros e 0 avisos"
+  ],
+  "testsNotDone": [
+    "aparelho Android físico",
+    "emulador Android",
+    "acesso a partir de um segundo aparelho na mesma rede",
+    "descoberta mDNS por outro aparelho"
+  ],
+  "fixedIssues": []
+}
+</script>
+<style>
+  :root { color-scheme: dark; --fundo: #10131b; --cartao: #171b26; --borda: #343b4f; --texto: #e6e8ef; --suave: #a3abc6; --foco: #7aa2ff;
+    --ok: #4cc38a; --falha: #ff6b6b; --recusa: #f0b84a; --info: #7aa2ff; }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  /* Tela cheia sem esconder nada: as áreas seguras entram UMA vez, aqui na raiz. */
+  body { margin: 0; min-height: 100vh; min-height: 100dvh; background: var(--fundo); color: var(--texto); font: 1rem/1.5 system-ui, sans-serif;
+    padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); }
+  main { max-width: 46rem; margin: 0 auto; }
+  h1 { font-size: 1.45rem; margin: 0; }
+  h2 { font-size: 1.1rem; margin: 0 0 8px; }
+  h3 { font-size: 1rem; margin: 12px 0 6px; }
+  .topo { display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; margin-bottom: 8px; }
+  .intro { color: var(--suave); margin: 4px 0 12px; }
+  .card { background: var(--cartao); border: 1px solid var(--borda); border-radius: 16px; padding: 14px; margin: 12px 0; }
+  .linha { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 8px 0; }
+  :focus-visible { outline: 3px solid var(--foco); outline-offset: 2px; }
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
+  button, input, select, textarea { font: inherit; min-height: 48px; border-radius: 12px; border: 1px solid var(--borda); background: #1f2433; color: inherit; padding: 0 14px; }
+  textarea { padding: 10px 14px; width: 100%; min-height: 96px; resize: vertical; }
+  input, select { max-width: 100%; }
+  input[type="checkbox"], input[type="radio"] { min-height: 24px; width: 24px; height: 24px; }
+  label.opcao { display: inline-flex; align-items: center; gap: 8px; min-height: 48px; }
+  button { cursor: pointer; min-width: 48px; }
+  button.principal { background: #2b4fb3; border-color: #3f66d6; }
+  button.perigo { border-color: var(--falha); }
+  button:disabled { opacity: .55; cursor: default; }
+  button[aria-busy="true"]::after { content: " …"; }
+  .estado { margin: 8px 0; padding: 8px 12px; border-radius: 10px; border-left: 4px solid var(--borda); color: var(--suave); white-space: pre-wrap; overflow-wrap: anywhere; }
+  .estado:empty { display: none; }
+  .estado[data-tipo="carregando"] { border-color: var(--info); color: var(--texto); }
+  .estado[data-tipo="ok"] { border-color: var(--ok); color: var(--texto); }
+  .estado[data-tipo="vazio"] { border-color: var(--borda); }
+  .estado[data-tipo="recusa"] { border-color: var(--recusa); color: var(--texto); }
+  .estado[data-tipo="falha"] { border-color: var(--falha); color: var(--texto); }
+  .estado[data-tipo="info"] { border-color: var(--info); }
+  .aviso { background: #3a2c12; border: 1px solid var(--recusa); border-radius: 12px; padding: 10px 12px; }
+  ul.itens { list-style: none; padding: 0; margin: 8px 0; }
+  ul.itens li { padding: 8px 10px; border-bottom: 1px solid var(--borda); overflow-wrap: anywhere; }
+  ul.itens li.vazio { color: var(--suave); font-style: italic; }
+  ul.itens li button { margin: 4px 4px 0 0; }
+  pre { background: #0b0e14; border: 1px solid var(--borda); border-radius: 10px; padding: 10px; overflow: auto; max-height: 18rem; white-space: pre-wrap; overflow-wrap: anywhere; font: .85rem/1.4 ui-monospace, monospace; }
+  pre:empty { display: none; }
+  .neg { border-color: var(--recusa); }
+  .lacunas li { color: var(--suave); }
+  code { font: .9em ui-monospace, monospace; }
+  canvas { max-width: 100%; border-radius: 10px; background: #0b0e14; }
+  .medidor { height: 12px; background: #0b0e14; border-radius: 6px; overflow: hidden; border: 1px solid var(--borda); }
+  .medidor > span { display: block; height: 100%; background: var(--info); width: 0; }
+</style>
+</head>
+<body>
+<main>
+<header class="topo"><h1>Arquivos na rede</h1><button id="feedback" type="button">Enviar feedback</button></header>
+<p id="aviso-quil" class="aviso" role="alert" hidden></p>
+<p class="intro">Escolha arquivos, ligue o servidor e compartilhe o link com quem está no mesmo Wi-Fi. Todo acesso exige o token do link; "Revogar" desliga o servidor e troca o token, e o link antigo para de funcionar.</p>
+<section class="card" aria-labelledby="pasta-t">
+  <h2 id="pasta-t">1. Pasta compartilhada</h2>
+  <div class="linha">
+    <button id="exemplos" type="button">Criar arquivos de exemplo</button>
+    <button id="adicionar" type="button">Adicionar arquivo do aparelho</button>
+  </div>
+  <p id="pasta-estado" class="estado" role="status"></p>
+  <ul id="pasta-lista" class="itens"></ul>
+</section>
+<section class="card" aria-labelledby="srv-t">
+  <h2 id="srv-t">2. Servir e autenticar</h2>
+  <div class="linha">
+    <button id="ligar" class="principal" type="button">Ligar servidor</button>
+    <button id="revogar" class="perigo" type="button">Revogar (desligar e trocar token)</button>
+  </div>
+  <p id="srv-estado" class="estado" role="status" data-tipo="vazio">Servidor desligado.</p>
+  <ul id="links" class="itens"></ul>
+</section>
+<section class="card" aria-labelledby="lan-t">
+  <h2 id="lan-t">3. Compartilhar na rede local</h2>
+  <div class="linha">
+    <button id="anunciar" type="button">Anunciar na rede (mDNS)</button>
+    <button id="compartilhar" type="button">Enviar link</button>
+    <button id="acessos" type="button">Ver acessos</button>
+  </div>
+  <p id="lan-estado" class="estado" role="status"></p>
+  <ul id="acessos-lista" class="itens"></ul>
+</section>
+<section class="card neg" aria-labelledby="neg-t">
+  <h2 id="neg-t">Caso negativo</h2>
+  <p>Pedir a lista de arquivos ao próprio servidor SEM o token (pelo endereço local 127.0.0.1).</p>
+  <p><strong>Resultado esperado:</strong> o servidor responde <code>HTTP 401</code> (ou 403) e não entrega nenhum arquivo.</p>
+  <button id="neg-rodar" type="button">Executar caso negativo</button>
+  <p id="neg-saida" class="estado" role="status"></p>
+</section>
+
+</main>
+<script>
+// Base comum das apps de referência V5 (igual em todas): estados visíveis, erros com e.code e e.message,
+// aviso fora do Quil, botão de feedback, caso negativo executável e navegação por teclado/controle (setas).
+window.UI = (function () {
+  'use strict';
+  const $ = (id) => document.getElementById(id);
+  const temQuil = typeof window.Quil === 'object' && window.Quil !== null;
+
+  /** Mostra um estado visível: carregando | vazio | recusa | falha | ok | info. */
+  function status(id, tipo, texto) {
+    const el = $(id);
+    if (!el) return;
+    el.dataset.tipo = tipo;
+    el.textContent = texto;
+  }
+  /** Sempre "código: mensagem", para quem lê o erro saber o que aconteceu. */
+  function erroTexto(e) {
+    if (!e) return 'erro: desconhecido';
+    return (e.code || e.name || 'erro') + ': ' + (e.message || String(e));
+  }
+  const RECUSAS = ['permission_denied', 'android_permission_denied', 'android_special_permission_needed', 'not_allowed', 'auth_failed', 'trusted_mode_off'];
+  const ENTRADA = ['not_found', 'bad_args', 'bad_path', 'bad_type'];
+  function tipoDoErro(e) {
+    if (e && e.code === 'cancelled') return 'info';
+    // entrada que não existe ou não serve (arquivo, modelo, argumento): o usuário corrige; não é defeito do app
+    if (e && ENTRADA.includes(e.code)) return 'entrada';
+    return e && RECUSAS.includes(e.code) ? 'recusa' : 'falha';
+  }
+  /** Falha tratada: estado na tela + registro na central Feedback e Erros (menos cancelamento e recusa). */
+  function falha(id, e, onde) {
+    const tipo = tipoDoErro(e);
+    const dica = tipo === 'recusa' ? ' — permita em Detalhes do app, no Quil, e toque de novo.'
+      : tipo === 'info' ? ' — nada foi alterado.' : tipo === 'entrada' ? ' — confira o que foi informado; nada foi alterado.' : ' — toque de novo para tentar outra vez.';
+    status(id, tipo === 'entrada' ? 'recusa' : tipo, (tipo === 'recusa' ? 'Recusado: ' : tipo === 'info' ? 'Cancelado: ' : tipo === 'entrada' ? 'Não deu: ' : 'Falhou: ') + erroTexto(e) + dica);
+    if (temQuil && Quil.errors && tipo === 'falha') Quil.errors.report(e, { code: onde || 'app' }).catch(() => {});
+    return tipo;
+  }
+  /** Liga um botão a uma ação assíncrona; desativa enquanto roda (evita toque duplo). */
+  function liga(id, fn) {
+    const b = $(id);
+    if (!b) return;
+    b.addEventListener('click', async () => {
+      if (b.disabled) return;
+      b.disabled = true;
+      b.setAttribute('aria-busy', 'true');
+      try { await fn(); } catch (e) { console.error(e); } finally { b.disabled = false; b.removeAttribute('aria-busy'); }
+    });
+  }
+  /** Preenche uma lista; sem itens mostra o estado vazio. fmt(item, li) pode devolver texto ou montar o li. */
+  function lista(id, itens, vazio, fmt) {
+    const ul = $(id);
+    if (!ul) return;
+    ul.textContent = '';
+    if (!itens || !itens.length) {
+      const li = document.createElement('li');
+      li.className = 'vazio';
+      li.textContent = vazio;
+      ul.appendChild(li);
+      return;
+    }
+    for (const it of itens) {
+      const li = document.createElement('li');
+      const r = fmt ? fmt(it, li) : String(it);
+      if (typeof r === 'string') li.textContent = r;
+      ul.appendChild(li);
+    }
+  }
+  /** Botão auxiliar dentro de listas. */
+  function botao(texto, fn, classe) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = texto;
+    if (classe) b.className = classe;
+    b.addEventListener('click', async () => { b.disabled = true; try { await fn(); } finally { b.disabled = false; } });
+    return b;
+  }
+  /**
+   * Caso negativo: fn deve REJEITAR com um dos códigos esperados (ou devolver {passou, obtido}).
+   * O resultado obtido aparece ao lado do esperado.
+   */
+  function negativo(codigos, fn) {
+    liga('neg-rodar', async () => {
+      status('neg-saida', 'carregando', 'Executando o caso negativo…');
+      try {
+        const r = await fn();
+        if (r && typeof r.passou === 'boolean') status('neg-saida', r.passou ? 'ok' : 'falha', (r.passou ? 'CONFERE — ' : 'DIVERGENTE — ') + 'obtido: ' + r.obtido);
+        else status('neg-saida', 'falha', 'DIVERGENTE — a chamada deveria falhar, mas resolveu: ' + JSON.stringify(r));
+      } catch (e) {
+        const confere = !codigos.length || codigos.includes(e.code);
+        status('neg-saida', confere ? 'ok' : 'falha', (confere ? 'CONFERE — recusou como esperado. ' : 'DIVERGENTE — recusou com outro código. ') + 'Obtido: ' + erroTexto(e));
+      }
+    });
+  }
+  /** Lê o manifesto embutido (para comparar minQuil com a versão do Quil). */
+  function manifesto() {
+    try { return JSON.parse(document.querySelector('script[type="quil+json"]').textContent); } catch (e) { return {}; }
+  }
+  function versaoMenor(a, b) {
+    const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number);
+    for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) < (y[i] || 0); }
+    return false;
+  }
+  // Setas (teclado, controle remoto de TV e D-pad de controle) movem o foco entre os controles da página.
+  function focaveis() {
+    return [...document.querySelectorAll('button, input, select, textarea, a[href], [tabindex="0"]')]
+      .filter((el) => !el.disabled && !el.hidden && el.offsetParent !== null);
+  }
+  document.addEventListener('keydown', (ev) => {
+    if (!['ArrowDown', 'ArrowUp'].includes(ev.key)) return;
+    const alvo = document.activeElement;
+    if (alvo && (alvo.tagName === 'TEXTAREA' || alvo.tagName === 'SELECT' || (alvo.tagName === 'INPUT' && alvo.type !== 'checkbox' && alvo.type !== 'radio'))) return;
+    const lista2 = focaveis();
+    if (!lista2.length) return;
+    const i = lista2.indexOf(alvo);
+    const prox = ev.key === 'ArrowDown' ? lista2[Math.min(lista2.length - 1, i + 1)] : lista2[Math.max(0, i - 1)];
+    if (prox) { prox.focus(); ev.preventDefault(); }
+  });
+  function iniciar() {
+    const aviso = $('aviso-quil');
+    const fb = $('feedback');
+    if (!temQuil) {
+      // Fora do Quil (navegador comum): explica e desativa o que depende do Quil; os botões data-livre continuam.
+      aviso.hidden = false;
+      aviso.textContent = 'Este app foi feito para o Quil Production. Fora dele (navegador comum) as funções do Quil não existem: '
+        + 'importe o arquivo no Quil para usar. Os botões que dependem do Quil ficam desativados.';
+      document.querySelectorAll('button:not([data-livre])').forEach((b) => { b.disabled = true; });
+      if (fb) fb.hidden = true;
+      return false;
+    }
+    const m = manifesto();
+    if (m.minQuil && Quil.version && versaoMenor(Quil.version, m.minQuil)) {
+      aviso.hidden = false;
+      aviso.textContent = 'Este app pede o Quil ' + m.minQuil + ' ou mais novo; este é o ' + Quil.version + '. Atualize o Quil: algumas funções vão falhar.';
+    }
+    if (fb) {
+      if (!Quil.feedback) fb.hidden = true;
+      else fb.addEventListener('click', () => Quil.feedback.open({ screen: document.title }).catch((e) => { aviso.hidden = false; falha('aviso-quil', e, 'feedback'); }));
+    }
+    return true;
+  }
+  return { $, temQuil, status, erroTexto, falha, liga, lista, botao, negativo, iniciar };
+})();
+</script>
+<script>
+(function () {
+  'use strict';
+  const { $, status, falha, liga, lista, botao, negativo } = UI;
+  if (!UI.iniciar()) return;
+
+  const PASTA = 'compartilhados';
+  const NOME_OK = /^[\w .()-]{1,80}$/;
+  let srv = null;
+  let anuncio = null;
+  let token = null;
+
+  const novoToken = () => Array.from(Quil.crypto.randomBytes(18), (b) => b.toString(16).padStart(2, '0')).join('');
+  const escHtml = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+  async function arquivos() {
+    if (!(await Quil.fs.exists(PASTA))) return [];
+    return (await Quil.fs.list(PASTA)).entries.filter((e) => !e.isDir);
+  }
+  async function mostrarPasta() {
+    const itens = await arquivos();
+    lista('pasta-lista', itens, 'Pasta vazia: crie os exemplos ou adicione um arquivo.', (f, li) => {
+      li.textContent = f.name + ' — ' + f.size + ' bytes ';
+      li.appendChild(botao('Remover', async () => {
+        try { await Quil.fs.remove(PASTA + '/' + f.name); await mostrarPasta(); } catch (e) { falha('pasta-estado', e, 'remover'); }
+      }, 'perigo'));
+    });
+  }
+  liga('exemplos', async () => {
+    try {
+      await Quil.fs.mkdir(PASTA);
+      await Quil.fs.writeText(PASTA + '/lista-de-compras.txt', 'arroz\nfeijão\ncafé\n');
+      await Quil.fs.writeText(PASTA + '/receita-fictícia.md', '# Bolo de cenoura fictício\n3 cenouras, 4 ovos, 2 xícaras de farinha.\n');
+      await Quil.fs.writeJSON(PASTA + '/placar.json', { timeAzul: 3, timeVerde: 2 });
+      status('pasta-estado', 'ok', 'Três arquivos fictícios criados.');
+      await mostrarPasta();
+    } catch (e) { falha('pasta-estado', e, 'exemplos'); }
+  });
+  liga('adicionar', async () => {
+    status('pasta-estado', 'carregando', 'Abrindo o seletor…');
+    try {
+      const escolhidos = await Quil.files.pick({ multiple: true });
+      if (!escolhidos.length) { status('pasta-estado', 'info', 'Nada escolhido.'); return; }
+      await Quil.fs.mkdir(PASTA);
+      for (const info of escolhidos) {
+        const nome = (info.name || 'arquivo').replace(/[^\w .()-]/g, '_').slice(0, 80);
+        const f = await Quil.files.read(info);
+        await Quil.fs.writeFile(PASTA + '/' + nome, new Uint8Array(await f.arrayBuffer()));
+      }
+      status('pasta-estado', 'ok', escolhidos.length + ' arquivo(s) copiados para a pasta compartilhada.');
+      await mostrarPasta();
+    } catch (e) { falha('pasta-estado', e, 'adicionar'); }
+  });
+
+  async function pagina(res) {
+    const itens = await arquivos();
+    const linhas = itens.map((f) => '<li><a href="/f/' + encodeURIComponent(f.name) + '">' + escHtml(f.name) + '</a> (' + f.size + ' bytes)</li>').join('');
+    return res.html('<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Arquivos do Quil</title><h1>Arquivos compartilhados</h1><ul>' + (linhas || '<li>Pasta vazia.</li>') + '</ul>');
+  }
+
+  async function ligar() {
+    token = (await Quil.secrets.get('token-servidor')) || novoToken();
+    await Quil.secrets.set('token-servidor', token);
+    srv = await Quil.server.start({
+      port: 0, lanOnly: true, token,
+      // o Quil confere o token (Bearer, X-Quil-Token ou ?token=) ANTES de chamar onrequest
+      onrequest: async (req, res) => {
+        if (req.method !== 'GET') return res.status(405).json({ erro: 'só GET' });
+        if (req.path === '/' ) return pagina(res);
+        if (req.path === '/api/lista') return res.json((await arquivos()).map((f) => ({ nome: f.name, bytes: f.size })));
+        if (req.path.startsWith('/f/')) {
+          const nome = decodeURIComponent(req.path.slice(3));
+          if (!NOME_OK.test(nome) || nome.includes('..')) return res.status(400).json({ erro: 'nome inválido' });
+          if (!(await Quil.fs.exists(PASTA + '/' + nome))) return res.status(404).json({ erro: 'não encontrado' });
+          return res.file(PASTA + '/' + nome);
+        }
+        return res.status(404).json({ erro: 'não encontrado' });
+      },
+    });
+    mostrarLinks();
+  }
+  function mostrarLinks() {
+    const urls = srv ? srv.urls.map((u) => u.replace(/\/$/, '') + '/?token=' + token) : [];
+    lista('links', urls, 'Sem links ativos.');
+    if (srv) status('srv-estado', 'ok', 'Servidor ligado na porta ' + srv.port + ' (só rede local). Quem tiver o link entra; sem o token, recebe 401.');
+  }
+  liga('ligar', async () => {
+    if (srv) { status('srv-estado', 'info', 'O servidor já está ligado.'); return; }
+    status('srv-estado', 'carregando', 'Ligando o servidor…');
+    try { await ligar(); } catch (e) { srv = null; falha('srv-estado', e, 'ligar'); }
+  });
+  liga('revogar', async () => {
+    try {
+      if (anuncio) { await anuncio.stop(); anuncio = null; }
+      if (srv) { await srv.stop(); srv = null; }
+      await Quil.secrets.delete('token-servidor');
+      token = null;
+      mostrarLinks();
+      status('srv-estado', 'ok', 'Revogado: servidor desligado e token descartado. Ao religar, um link novo é gerado e o antigo não vale mais.');
+    } catch (e) { falha('srv-estado', e, 'revogar'); }
+  });
+
+  liga('anunciar', async () => {
+    if (!srv) { status('lan-estado', 'vazio', 'Ligue o servidor primeiro.'); return; }
+    if (anuncio) { status('lan-estado', 'info', 'Já anunciado como "' + anuncio.name + '".'); return; }
+    try {
+      anuncio = await Quil.discovery.advertise({ type: '_http._tcp', port: srv.port, name: 'Arquivos do Quil', attributes: { auth: 'token' } });
+      status('lan-estado', 'ok', 'Anunciado na rede como "' + anuncio.name + '" (o token NÃO vai no anúncio).');
+    } catch (e) { falha('lan-estado', e, 'anunciar'); }
+  });
+  liga('compartilhar', async () => {
+    if (!srv) { status('lan-estado', 'vazio', 'Ligue o servidor primeiro.'); return; }
+    try {
+      const r = await Quil.share.text('Arquivos no meu aparelho (mesmo Wi-Fi)', srv.urls[0].replace(/\/$/, '') + '/?token=' + token);
+      status('lan-estado', r.shown ? 'ok' : 'info', r.shown ? 'Folha de compartilhamento aberta.' : 'O Android não mostrou a folha de compartilhamento.');
+    } catch (e) { falha('lan-estado', e, 'compartilhar'); }
+  });
+  liga('acessos', async () => {
+    if (!srv) { status('lan-estado', 'vazio', 'Servidor desligado: nenhum acesso.'); return; }
+    try {
+      const i = await srv.info();
+      lista('acessos-lista', i.requests.slice(-30).reverse(), 'Ninguém acessou ainda.', (r) => new Date(r.t).toLocaleTimeString() + ' — ' + r.remote + ' ' + r.method + ' ' + r.path + ' → ' + r.status);
+      status('lan-estado', 'ok', i.requests.length + ' pedido(s) registrados (401 = sem token).');
+    } catch (e) { falha('lan-estado', e, 'acessos'); }
+  });
+  lista('acessos-lista', [], 'Ninguém acessou ainda.');
+
+  negativo([], async () => {
+    if (!srv) await ligar();
+    const r = await Quil.http.fetch('http://127.0.0.1:' + srv.port + '/api/lista');
+    return { passou: r.status === 401 || r.status === 403, obtido: 'HTTP ' + r.status + (r.status === 401 || r.status === 403 ? ' (recusado sem token)' : ' — o servidor entregou dados sem token!') };
+  });
+
+  mostrarPasta().catch((e) => falha('pasta-estado', e, 'pasta'));
+  lista('links', [], 'Sem links ativos.');
+})();
+</script>
+</body>
+</html>

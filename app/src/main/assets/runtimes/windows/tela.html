@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>Programa do Windows</title>
+<style>
+html, body { margin: 0; height: 100%; background: #000; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; }
+#palco { position: absolute; left: 50%; top: 50%; transform-origin: 0 0; }
+#palco canvas { display: block; position: absolute; left: 0; top: 0; outline: 0; image-rendering: auto; }
+#palco.nitido canvas { image-rendering: pixelated; }
+</style>
+<!-- A tela 0 recebe os quadros prontos (GDI); a de baixo é a do motor, que recebe teclado, mouse e o WebGL dos jogos -->
+<div id="palco"><canvas id="canvas" tabindex="0" aria-label="Tela do programa do Windows"></canvas><canvas id="boxedwine-webgl-canvas-0" style="display:none;pointer-events:none"></canvas></div>
+<script src="casca.js"></script>
+</html>

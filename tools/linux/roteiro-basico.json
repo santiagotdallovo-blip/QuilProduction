@@ -1,0 +1,17 @@
+[
+  {"nome": "disco de dados em /root", "cmd": "df -h /root | tail -1; blkid /dev/sdb; command -v python", "espera": "quildados"},
+  {"nome": "arquivo binario de 1 MB pela pasta compartilhada", "arquivo": 1048576, "espera": "iguais"},
+  {"nome": "boot: marcos", "cmd": "dmesg | grep -E 'sr0|Run /init|recovery' | cut -c1-80 | head -5; cat /run/boot.log /var/log/agente.log | tail -6"},
+  {"nome": "versoes", "cmd": "uname -sm; cat /etc/alpine-release; bash --version | head -1; python3 --version; git --version", "espera": "Linux i686[\\s\\S]*3\\.24[\\s\\S]*Python 3"},
+  {"nome": "bash: pipeline e redirecionamento", "cmd": "seq 1 100 | awk '{s+=$1} END {print s}' > /tmp/s; cat /tmp/s", "espera": "^5050"},
+  {"nome": "python: calculo", "cmd": "python3 -c 'import hashlib,json; print(json.dumps({\"h\": hashlib.sha256(b\"quil\"*1000).hexdigest()[:16], \"soma\": sum(range(10**6))}))'", "espera": "499999500000"},
+  {"nome": "git: commit local", "cmd": "cd /root && rm -rf r && git init -q r && cd r && git config user.email a@b && git config user.name q && echo oi > a && git add a && git commit -qm um && git log --oneline | wc -l", "espera": "^1"},
+  {"nome": "entrada padrao", "cmd": "wc -c; echo fim", "stdin": "abcdefghij", "espera": "10[\\s\\S]*fim"},
+  {"nome": "codigo de saida e stderr", "cmd": "echo erro >&2; exit 3", "codigo": 3, "espera": "erro"},
+  {"nome": "tempo limite mata o processo", "cmd": "sleep 30; echo nao-devia", "timeout": 3000, "codigo": 143},
+  {"nome": "terminal PTY", "cmd": "tty; stty size", "pty": true, "espera": "/dev/pts/[0-9]+[\\s\\S]*24 80"},
+  {"nome": "processo em segundo plano nao prende a resposta", "cmd": "sleep 60 & echo voltou", "espera": "voltou"},
+  {"nome": "rede: apk update", "cmd": "apk update 2>&1 | tail -2", "timeout": 180000, "espera": "OK: [0-9]+ distinct packages"},
+  {"nome": "rede: instalar e rodar Lua", "cmd": "apk add --no-progress lua5.4 >/dev/null 2>&1 && lua5.4 -e 'print(\"lua\", 6*7)'", "timeout": 180000, "espera": "lua\\s+42"},
+  {"nome": "HTTPS de saida", "cmd": "curl -sS -o /dev/null -w '%{http_code} %{ssl_verify_result}' https://dl-cdn.alpinelinux.org/alpine/", "timeout": 90000, "espera": "^200 0"}
+]

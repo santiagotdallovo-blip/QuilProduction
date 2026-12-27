@@ -1,0 +1,14 @@
+COMO O wine.zip DO QUIL É FEITO
+
+app/src/main/assets/runtimes/windows/wine.zip é o sistema de arquivos TinyCore 15 + Wine 11.0 do Boxedwine 26R2 (pacote Web oficial, build 28,
+github.com/danoon2/Boxedwine), arrumado para abrir mais depressa. O conteúdo dos programas não muda; mudam só:
+
+1. 123 arquivos que o Wine relê muitas vezes na abertura (lista em relidos.txt) ficam guardados SEM compressão. Comprimidos, o motor descompactava
+   333 MB só para mostrar a primeira janela (win32u.so 58 vezes). A abertura caiu de 18-21 s para 14 s no tradutor e para 7,6 s no interpretador.
+2. Os serviços Eventlog, PlugPlay e winebth ficam desligados no registro (Start=4): nenhum programa do Quil os usa e cada um atrasava a abertura.
+
+Refazer:
+    python -I tools/windows-wine/preparar_wine.py <TinyCore15Wine11.0-web.zip oficial> tools/windows-wine/relidos.txt <saida.zip>
+
+Origem: Boxedwine-26R2-Web.zip, 117.544.325 bytes, SHA-256 começa em 92c72598e456c97494e0. O zip oficial de dentro dele tem 96.729.347 bytes; o preparado,
+124.159.184. Licenças: Boxedwine GPL-2.0+; Wine LGPL-2.1+; TinyCore, a de cada pacote. Fontes correspondentes: ver licenses/ e o SBOM da entrega.

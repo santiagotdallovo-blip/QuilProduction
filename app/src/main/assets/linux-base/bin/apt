@@ -1,0 +1,55 @@
+#!/bin/sh
+# pkg, apt e apt-get no Linux do Quil: os comandos que os apps antigos usam, feitos pelo apk da Alpine.
+# Primeiro o repositório que veio no Quil (sem internet); o que não estiver nele vem do servidor da Alpine.
+eu=${0##*/}; c=''; L=''; pula=''; exato=''
+diz() { echo "$eu: $*" >&2; }
+traduz() { # nome (com ou sem =versão) -> os nomes da Alpine em $L
+  if [ -n "$exato" ]; then L="$L $1"; return; fi
+  n=${1%%=*}; v=''; case "$1" in *=*) v=${1#*=} ;; esac
+  case "$n" in
+    -*) return ;;
+    x11-repo|root-repo|tur-repo|science-repo|game-repo|unstable-repo|termux-*) diz "$n não é necessário aqui"; return ;;
+  esac
+  t=$(awk -v n="$n" '$1 == n { $1 = ""; print; exit }' /opt/quil/nomes.txt)
+  if [ -z "$t" ]; then case "$n" in python-*) t="py3-${n#python-}" ;; *) t=$n ;; esac; fi
+  if [ -n "$v" ]; then
+    case "$v" in *-r[0-9]*) [ "$t" = "$n" ] && t="$n=$v" ;; *) diz "a versão $v é de outro repositório: vai a atual de$( [ "$t" = "$n" ] && echo " $n" || echo "$t")" ;; esac
+  fi
+  L="$L $t"
+}
+for a in "$@"; do
+  if [ -n "$pula" ]; then pula=''; continue; fi
+  case "$a" in
+    -o|-t|-c) pula=1 ;;
+    --installed) c=list-installed ;;
+    --exato) exato=1 ;; # nomes e versões da própria Alpine (restaurar um lock): sem tradução nem troca de versão
+    -*) ;;
+    *) if [ -z "$c" ]; then c=$a; else case "$c" in install|in|add|remove|rm|uninstall|purge|autoremove|reinstall|show|info|files|policy) traduz "$a" ;; *) L="$L $a" ;; esac; fi ;;
+  esac
+done
+instala() {
+  [ -n "$L" ] || return 0
+  apk add --no-progress --no-network --repositories-file /opt/quil/local.txt $L >/tmp/.pkg.$$ 2>&1; r=$?
+  if [ $r -eq 0 ]; then cat /tmp/.pkg.$$; rm -f /tmp/.pkg.$$; return 0; fi
+  rm -f /tmp/.pkg.$$
+  apk add --no-progress $L && return 0
+  r=$?; diz "procure o nome certo com: $eu search <parte do nome>"; return $r
+}
+case "$c" in
+  install|in|add) instala ;;
+  remove|rm|uninstall|purge) [ -n "$L" ] && exec apk del --no-progress $L ;;
+  reinstall) exec apk fix --no-progress --reinstall $L ;;
+  update|up) apk update --no-progress && { [ "$eu" != pkg ] || apk upgrade --no-progress; } ;;
+  upgrade|full-upgrade|dist-upgrade) [ -z "$L" ] || { exec apk add --no-progress -U -u $L; }; exec apk upgrade --no-progress -U ;;
+  search|se) exec apk search -v $L ;;
+  list-installed) apk info -v | sort ;;
+  list|list-all) exec apk list $L ;;
+  show|info) exec apk info -a $L ;;
+  files) exec apk info -L $L ;;
+  policy) exec apk policy $L ;;
+  clean|autoclean) rm -rf /var/cache/apk/* ;;
+  autoremove) ;; # o apk já tira o que ficou sem uso
+  check) exec apk fix --simulate --no-network ;;
+  ''|help) echo "uso: $eu install|remove|update|upgrade|search|show|files|list-installed <pacotes>   (também aceita apk ...)" ;;
+  *) diz "comando sem equivalente: $c"; exit 2 ;;
+esac

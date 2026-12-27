@@ -1,0 +1,464 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Interface alternativa</title>
+<script type="quil+json">
+{
+  "id": "com.quil.referencia.interface-alternativa",
+  "name": "Interface alternativa",
+  "version": "1.0.0",
+  "minQuil": "4.5.1",
+  "display": "immersive",
+  "description": "Interface trocável: visual igual ao do Quil ou temas próprios, navegação por controle, três telas alternativas e restauração segura do padrão.",
+  "permissions": []
+}
+</script>
+<!-- Notas desta versão para a central Feedback e Erros (e para a próxima IA que mexer no app). -->
+<script type="application/quil-dev+json">
+{
+  "appVersion": "1.0.0",
+  "changes": [
+    "primeira versão da app de referência V5"
+  ],
+  "pending": [],
+  "limitations": [
+    "Visual do Quil: Quil.customization só lê o tema e aplica as cores na própria página; não existe função para mudar a interface do próprio Quil (telas, barra, lista de apps)."
+  ],
+  "testsDone": [
+    "validador da skill (scripts/validate.mjs): 0 erros e 0 avisos",
+    "fórmula de contraste WCAG 2.x conferida com os valores de referência (preto/branco = 21:1)"
+  ],
+  "testsNotDone": [
+    "aparelho Android físico",
+    "emulador Android",
+    "controle físico",
+    "Android TV",
+    "tema dinâmico (Material You) real"
+  ],
+  "fixedIssues": []
+}
+</script>
+<!-- Limitações conhecidas (o Quil mostra em Detalhes do app). -->
+<script type="application/quil-limitations+json">
+{
+  "schemaVersion": 1,
+  "items": [
+    {
+      "id": "tema.quil-somente-leitura",
+      "feature": "Visual do Quil",
+      "summary": "Quil.customization só lê o tema e aplica as cores na própria página; não existe função para mudar a interface do próprio Quil (telas, barra, lista de apps).",
+      "impact": "medium",
+      "evidence": "API do Quil 4.11.0 (scripts/api.json)",
+      "kind": "sdk_gap",
+      "confidence": "reported"
+    }
+  ]
+}
+</script>
+<style>
+  :root { color-scheme: dark; --fundo: #10131b; --cartao: #171b26; --borda: #343b4f; --texto: #e6e8ef; --suave: #a3abc6; --foco: #7aa2ff;
+    --ok: #4cc38a; --falha: #ff6b6b; --recusa: #f0b84a; --info: #7aa2ff; }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  /* Tela cheia sem esconder nada: as áreas seguras entram UMA vez, aqui na raiz. */
+  body { margin: 0; min-height: 100vh; min-height: 100dvh; background: var(--fundo); color: var(--texto); font: 1rem/1.5 system-ui, sans-serif;
+    padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); }
+  main { max-width: 46rem; margin: 0 auto; }
+  h1 { font-size: 1.45rem; margin: 0; }
+  h2 { font-size: 1.1rem; margin: 0 0 8px; }
+  h3 { font-size: 1rem; margin: 12px 0 6px; }
+  .topo { display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; margin-bottom: 8px; }
+  .intro { color: var(--suave); margin: 4px 0 12px; }
+  .card { background: var(--cartao); border: 1px solid var(--borda); border-radius: 16px; padding: 14px; margin: 12px 0; }
+  .linha { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 8px 0; }
+  :focus-visible { outline: 3px solid var(--foco); outline-offset: 2px; }
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
+  button, input, select, textarea { font: inherit; min-height: 48px; border-radius: 12px; border: 1px solid var(--borda); background: #1f2433; color: inherit; padding: 0 14px; }
+  textarea { padding: 10px 14px; width: 100%; min-height: 96px; resize: vertical; }
+  input, select { max-width: 100%; }
+  input[type="checkbox"], input[type="radio"] { min-height: 24px; width: 24px; height: 24px; }
+  label.opcao { display: inline-flex; align-items: center; gap: 8px; min-height: 48px; }
+  button { cursor: pointer; min-width: 48px; }
+  button.principal { background: #2b4fb3; border-color: #3f66d6; }
+  button.perigo { border-color: var(--falha); }
+  button:disabled { opacity: .55; cursor: default; }
+  button[aria-busy="true"]::after { content: " …"; }
+  .estado { margin: 8px 0; padding: 8px 12px; border-radius: 10px; border-left: 4px solid var(--borda); color: var(--suave); white-space: pre-wrap; overflow-wrap: anywhere; }
+  .estado:empty { display: none; }
+  .estado[data-tipo="carregando"] { border-color: var(--info); color: var(--texto); }
+  .estado[data-tipo="ok"] { border-color: var(--ok); color: var(--texto); }
+  .estado[data-tipo="vazio"] { border-color: var(--borda); }
+  .estado[data-tipo="recusa"] { border-color: var(--recusa); color: var(--texto); }
+  .estado[data-tipo="falha"] { border-color: var(--falha); color: var(--texto); }
+  .estado[data-tipo="info"] { border-color: var(--info); }
+  .aviso { background: #3a2c12; border: 1px solid var(--recusa); border-radius: 12px; padding: 10px 12px; }
+  ul.itens { list-style: none; padding: 0; margin: 8px 0; }
+  ul.itens li { padding: 8px 10px; border-bottom: 1px solid var(--borda); overflow-wrap: anywhere; }
+  ul.itens li.vazio { color: var(--suave); font-style: italic; }
+  ul.itens li button { margin: 4px 4px 0 0; }
+  pre { background: #0b0e14; border: 1px solid var(--borda); border-radius: 10px; padding: 10px; overflow: auto; max-height: 18rem; white-space: pre-wrap; overflow-wrap: anywhere; font: .85rem/1.4 ui-monospace, monospace; }
+  pre:empty { display: none; }
+  .neg { border-color: var(--recusa); }
+  .lacunas li { color: var(--suave); }
+  code { font: .9em ui-monospace, monospace; }
+  canvas { max-width: 100%; border-radius: 10px; background: #0b0e14; }
+  .medidor { height: 12px; background: #0b0e14; border-radius: 6px; overflow: hidden; border: 1px solid var(--borda); }
+  .medidor > span { display: block; height: 100%; background: var(--info); width: 0; }
+  body { background: var(--fundo, #10131b); color: var(--texto, #e6e8ef); }
+  .card { background: var(--cartao, #161a24); border-color: var(--borda-alt, #2a3040); }
+  .vistas .item { display: flex; align-items: center; justify-content: center; min-height: 64px; border-radius: 12px; padding: 8px; text-align: center; }
+  .vistas.lista .item { justify-content: flex-start; }
+  .vistas.grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr)); gap: 8px; }
+  .vistas.lista { display: flex; flex-direction: column; gap: 6px; }
+  .vistas.carrossel { display: flex; gap: 8px; overflow-x: auto; scroll-snap-type: x mandatory; }
+  .vistas.carrossel .item { flex: 0 0 70%; min-height: 140px; scroll-snap-align: center; font-size: 1.3rem; }
+  .contagem { font-weight: 700; }
+</style>
+</head>
+<body>
+<main>
+<header class="topo"><h1>Interface alternativa</h1><button id="feedback" type="button">Enviar feedback</button></header>
+<p id="aviso-quil" class="aviso" role="alert" hidden></p>
+<p class="intro">Uma mesma lista fictícia de atalhos em três telas diferentes (lista, grade, carrossel), com temas trocáveis — inclusive o visual do Quil, lido do tema do Android. Todo tema novo passa por um teste de contraste e volta sozinho ao anterior se você não confirmar em 10 s.</p>
+<section class="card" aria-labelledby="tl-t">
+  <h2 id="tl-t">1. Telas alternativas</h2>
+  <div class="linha" role="group" aria-label="Escolher a tela">
+    <button id="v-lista" type="button" data-livre>Lista</button>
+    <button id="v-grade" type="button" data-livre>Grade</button>
+    <button id="v-carrossel" type="button" data-livre>Carrossel</button>
+  </div>
+  <div id="vistas" class="vistas grade" role="list" aria-label="Atalhos fictícios"></div>
+  <p id="tl-estado" class="estado" role="status"></p>
+</section>
+<section class="card" aria-labelledby="tema-t">
+  <h2 id="tema-t">2. Visual</h2>
+  <div class="linha" role="group" aria-label="Temas">
+    <button id="t-quil" type="button">Visual do Quil (tema do Android)</button>
+    <button id="t-contraste" type="button" data-livre>Alto contraste</button>
+    <button id="t-retro" type="button" data-livre>Retrô âmbar</button>
+    <button id="t-claro" type="button" data-livre>Claro</button>
+  </div>
+  <div class="linha">
+    <label for="c-texto">Texto</label><input id="c-texto" type="color" value="#e6e8ef">
+    <label for="c-fundo">Fundo</label><input id="c-fundo" type="color" value="#10131b">
+    <button id="t-meu" type="button" data-livre>Aplicar minhas cores</button>
+  </div>
+  <div id="confirmar" class="aviso" hidden>
+    <p>Manter este visual? Volta ao anterior em <span id="contagem" class="contagem">10</span> s.</p>
+    <div class="linha"><button id="manter" class="principal" type="button" data-livre>Manter</button><button id="voltar" type="button" data-livre>Voltar agora</button></div>
+  </div>
+  <p id="tema-estado" class="estado" role="status"></p>
+</section>
+<section class="card" aria-labelledby="ct-t">
+  <h2 id="ct-t">3. Controle e tela</h2>
+  <div class="linha">
+    <button id="ct-controle" class="principal" type="button">Usar controle</button>
+    <button id="ct-tela-cheia" type="button">Alternar tela cheia</button>
+    <button id="ct-paisagem" type="button">Travar em paisagem</button>
+  </div>
+  <p id="ct-estado" class="estado" role="status"></p>
+</section>
+<section class="card" aria-labelledby="rs-t">
+  <h2 id="rs-t">4. Restaurar</h2>
+  <div class="linha"><button id="restaurar" class="perigo" type="button" data-livre>Restaurar tudo ao padrão</button></div>
+  <p id="rs-estado" class="estado" role="status"></p>
+</section>
+<section class="card neg" aria-labelledby="neg-t">
+  <h2 id="neg-t">Caso negativo</h2>
+  <p>Aplicar um tema com texto cinza (<code>#777777</code>) sobre fundo cinza (<code>#888888</code>).</p>
+  <p><strong>Resultado esperado:</strong> recusa com <code>contraste_insuficiente</code> (razão abaixo de 4,5:1); o tema atual continua.</p>
+  <button id="neg-rodar" type="button" data-livre>Executar caso negativo</button>
+  <p id="neg-saida" class="estado" role="status"></p>
+</section>
+<section class="card lacunas" aria-labelledby="lac-t"><h2 id="lac-t">Limitações declaradas</h2><ul class="itens"><li><strong>Visual do Quil</strong> — Quil.customization só lê o tema e aplica as cores na própria página; não existe função para mudar a interface do próprio Quil (telas, barra, lista de apps).</li></ul></section>
+</main>
+<script>
+// Base comum das apps de referência V5 (igual em todas): estados visíveis, erros com e.code e e.message,
+// aviso fora do Quil, botão de feedback, caso negativo executável e navegação por teclado/controle (setas).
+window.UI = (function () {
+  'use strict';
+  const $ = (id) => document.getElementById(id);
+  const temQuil = typeof window.Quil === 'object' && window.Quil !== null;
+
+  /** Mostra um estado visível: carregando | vazio | recusa | falha | ok | info. */
+  function status(id, tipo, texto) {
+    const el = $(id);
+    if (!el) return;
+    el.dataset.tipo = tipo;
+    el.textContent = texto;
+  }
+  /** Sempre "código: mensagem", para quem lê o erro saber o que aconteceu. */
+  function erroTexto(e) {
+    if (!e) return 'erro: desconhecido';
+    return (e.code || e.name || 'erro') + ': ' + (e.message || String(e));
+  }
+  const RECUSAS = ['permission_denied', 'android_permission_denied', 'android_special_permission_needed', 'not_allowed', 'auth_failed', 'trusted_mode_off'];
+  const ENTRADA = ['not_found', 'bad_args', 'bad_path', 'bad_type'];
+  function tipoDoErro(e) {
+    if (e && e.code === 'cancelled') return 'info';
+    // entrada que não existe ou não serve (arquivo, modelo, argumento): o usuário corrige; não é defeito do app
+    if (e && ENTRADA.includes(e.code)) return 'entrada';
+    return e && RECUSAS.includes(e.code) ? 'recusa' : 'falha';
+  }
+  /** Falha tratada: estado na tela + registro na central Feedback e Erros (menos cancelamento e recusa). */
+  function falha(id, e, onde) {
+    const tipo = tipoDoErro(e);
+    const dica = tipo === 'recusa' ? ' — permita em Detalhes do app, no Quil, e toque de novo.'
+      : tipo === 'info' ? ' — nada foi alterado.' : tipo === 'entrada' ? ' — confira o que foi informado; nada foi alterado.' : ' — toque de novo para tentar outra vez.';
+    status(id, tipo === 'entrada' ? 'recusa' : tipo, (tipo === 'recusa' ? 'Recusado: ' : tipo === 'info' ? 'Cancelado: ' : tipo === 'entrada' ? 'Não deu: ' : 'Falhou: ') + erroTexto(e) + dica);
+    if (temQuil && Quil.errors && tipo === 'falha') Quil.errors.report(e, { code: onde || 'app' }).catch(() => {});
+    return tipo;
+  }
+  /** Liga um botão a uma ação assíncrona; desativa enquanto roda (evita toque duplo). */
+  function liga(id, fn) {
+    const b = $(id);
+    if (!b) return;
+    b.addEventListener('click', async () => {
+      if (b.disabled) return;
+      b.disabled = true;
+      b.setAttribute('aria-busy', 'true');
+      try { await fn(); } catch (e) { console.error(e); } finally { b.disabled = false; b.removeAttribute('aria-busy'); }
+    });
+  }
+  /** Preenche uma lista; sem itens mostra o estado vazio. fmt(item, li) pode devolver texto ou montar o li. */
+  function lista(id, itens, vazio, fmt) {
+    const ul = $(id);
+    if (!ul) return;
+    ul.textContent = '';
+    if (!itens || !itens.length) {
+      const li = document.createElement('li');
+      li.className = 'vazio';
+      li.textContent = vazio;
+      ul.appendChild(li);
+      return;
+    }
+    for (const it of itens) {
+      const li = document.createElement('li');
+      const r = fmt ? fmt(it, li) : String(it);
+      if (typeof r === 'string') li.textContent = r;
+      ul.appendChild(li);
+    }
+  }
+  /** Botão auxiliar dentro de listas. */
+  function botao(texto, fn, classe) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = texto;
+    if (classe) b.className = classe;
+    b.addEventListener('click', async () => { b.disabled = true; try { await fn(); } finally { b.disabled = false; } });
+    return b;
+  }
+  /**
+   * Caso negativo: fn deve REJEITAR com um dos códigos esperados (ou devolver {passou, obtido}).
+   * O resultado obtido aparece ao lado do esperado.
+   */
+  function negativo(codigos, fn) {
+    liga('neg-rodar', async () => {
+      status('neg-saida', 'carregando', 'Executando o caso negativo…');
+      try {
+        const r = await fn();
+        if (r && typeof r.passou === 'boolean') status('neg-saida', r.passou ? 'ok' : 'falha', (r.passou ? 'CONFERE — ' : 'DIVERGENTE — ') + 'obtido: ' + r.obtido);
+        else status('neg-saida', 'falha', 'DIVERGENTE — a chamada deveria falhar, mas resolveu: ' + JSON.stringify(r));
+      } catch (e) {
+        const confere = !codigos.length || codigos.includes(e.code);
+        status('neg-saida', confere ? 'ok' : 'falha', (confere ? 'CONFERE — recusou como esperado. ' : 'DIVERGENTE — recusou com outro código. ') + 'Obtido: ' + erroTexto(e));
+      }
+    });
+  }
+  /** Lê o manifesto embutido (para comparar minQuil com a versão do Quil). */
+  function manifesto() {
+    try { return JSON.parse(document.querySelector('script[type="quil+json"]').textContent); } catch (e) { return {}; }
+  }
+  function versaoMenor(a, b) {
+    const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number);
+    for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) < (y[i] || 0); }
+    return false;
+  }
+  // Setas (teclado, controle remoto de TV e D-pad de controle) movem o foco entre os controles da página.
+  function focaveis() {
+    return [...document.querySelectorAll('button, input, select, textarea, a[href], [tabindex="0"]')]
+      .filter((el) => !el.disabled && !el.hidden && el.offsetParent !== null);
+  }
+  document.addEventListener('keydown', (ev) => {
+    if (!['ArrowDown', 'ArrowUp'].includes(ev.key)) return;
+    const alvo = document.activeElement;
+    if (alvo && (alvo.tagName === 'TEXTAREA' || alvo.tagName === 'SELECT' || (alvo.tagName === 'INPUT' && alvo.type !== 'checkbox' && alvo.type !== 'radio'))) return;
+    const lista2 = focaveis();
+    if (!lista2.length) return;
+    const i = lista2.indexOf(alvo);
+    const prox = ev.key === 'ArrowDown' ? lista2[Math.min(lista2.length - 1, i + 1)] : lista2[Math.max(0, i - 1)];
+    if (prox) { prox.focus(); ev.preventDefault(); }
+  });
+  function iniciar() {
+    const aviso = $('aviso-quil');
+    const fb = $('feedback');
+    if (!temQuil) {
+      // Fora do Quil (navegador comum): explica e desativa o que depende do Quil; os botões data-livre continuam.
+      aviso.hidden = false;
+      aviso.textContent = 'Este app foi feito para o Quil Production. Fora dele (navegador comum) as funções do Quil não existem: '
+        + 'importe o arquivo no Quil para usar. Os botões que dependem do Quil ficam desativados.';
+      document.querySelectorAll('button:not([data-livre])').forEach((b) => { b.disabled = true; });
+      if (fb) fb.hidden = true;
+      return false;
+    }
+    const m = manifesto();
+    if (m.minQuil && Quil.version && versaoMenor(Quil.version, m.minQuil)) {
+      aviso.hidden = false;
+      aviso.textContent = 'Este app pede o Quil ' + m.minQuil + ' ou mais novo; este é o ' + Quil.version + '. Atualize o Quil: algumas funções vão falhar.';
+    }
+    if (fb) {
+      if (!Quil.feedback) fb.hidden = true;
+      else fb.addEventListener('click', () => Quil.feedback.open({ screen: document.title }).catch((e) => { aviso.hidden = false; falha('aviso-quil', e, 'feedback'); }));
+    }
+    return true;
+  }
+  return { $, temQuil, status, erroTexto, falha, liga, lista, botao, negativo, iniciar };
+})();
+</script>
+<script>
+(function () {
+  'use strict';
+  const { $, status, falha, liga, negativo } = UI;
+  const temQ = !!window.Quil;
+  const ATALHOS = ['Agenda', 'Mensagens', 'Câmera', 'Música', 'Mapas', 'Notas', 'Calculadora', 'Relógio', 'Ajustes', 'Jogos'];
+  const PADRAO = { vista: 'grade', tema: { nome: 'Padrão', texto: '#e6e8ef', fundo: '#10131b', cartao: '#161a24', borda: '#2a3040' } };
+  let estado = JSON.parse(JSON.stringify(PADRAO));
+
+  // ------------------------------------------------------------------ contraste WCAG 2.x
+  function luminancia(hex) { const c = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4))); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; }
+  function contraste(a, b) { const l1 = luminancia(a), l2 = luminancia(b); return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05); }
+  function conferir(t) {
+    if (![t.texto, t.fundo].every((x) => /^#[0-9a-f]{6}$/i.test(x))) throw Object.assign(new Error('cores precisam estar em #RRGGBB'), { code: 'bad_args' });
+    const r = contraste(t.texto, t.fundo);
+    if (r < 4.5) throw Object.assign(new Error('contraste ' + r.toFixed(2) + ':1 entre texto e fundo; o mínimo é 4,5:1'), { code: 'contraste_insuficiente', razao: r });
+    return r;
+  }
+  function mistura(a, b, f) { const x = [1, 3, 5].map((i) => Math.round(parseInt(a.slice(i, i + 2), 16) * (1 - f) + parseInt(b.slice(i, i + 2), 16) * f)); return '#' + x.map((v) => v.toString(16).padStart(2, '0')).join(''); }
+  function pintar(t) {
+    const r = document.documentElement.style;
+    r.setProperty('--fundo', t.fundo); r.setProperty('--texto', t.texto);
+    r.setProperty('--cartao', t.cartao || mistura(t.fundo, t.texto, 0.06)); r.setProperty('--borda-alt', t.borda || mistura(t.fundo, t.texto, 0.2));
+  }
+
+  // ------------------------------------------------------------------ troca de tema com volta automática (como a tela do Android)
+  let anterior = null, relogio = null;
+  function aplicarTema(t, origem) {
+    const r = conferir(t);
+    anterior = anterior || estado.tema; estado.tema = t; pintar(t);
+    $('confirmar').hidden = false; let s = 10; $('contagem').textContent = String(s);
+    clearInterval(relogio);
+    relogio = setInterval(() => { s--; $('contagem').textContent = String(s); if (s <= 0) voltarTema('o tempo acabou'); }, 1000);
+    status('tema-estado', 'info', 'Testando "' + t.nome + '" (' + origem + ', contraste ' + r.toFixed(1) + ':1). Confirme para manter.');
+    $('manter').focus();
+  }
+  function voltarTema(motivo) {
+    clearInterval(relogio); $('confirmar').hidden = true;
+    if (anterior) { estado.tema = anterior; pintar(anterior); anterior = null; }
+    status('tema-estado', 'info', 'Visual anterior restaurado (' + motivo + ').');
+  }
+  liga('manter', async () => { clearInterval(relogio); $('confirmar').hidden = true; anterior = null; await salvar(); status('tema-estado', 'ok', 'Visual "' + estado.tema.nome + '" mantido' + (temQ ? ' e salvo.' : '.')); });
+  liga('voltar', async () => voltarTema('você pediu'));
+  const TEMAS = {
+    't-contraste': { nome: 'Alto contraste', texto: '#ffffff', fundo: '#000000', cartao: '#000000', borda: '#ffffff' },
+    't-retro': { nome: 'Retrô âmbar', texto: '#ffb000', fundo: '#1a1200' },
+    't-claro': { nome: 'Claro', texto: '#1a1d26', fundo: '#f4f5f8', cartao: '#ffffff', borda: '#c9cdd8' },
+  };
+  for (const id of Object.keys(TEMAS)) liga(id, async () => { try { aplicarTema(TEMAS[id], 'tema pronto'); } catch (e) { status('tema-estado', 'falha', UI.erroTexto(e)); } });
+  liga('t-meu', async () => { try { aplicarTema({ nome: 'Minhas cores', texto: $('c-texto').value, fundo: $('c-fundo').value }, 'cores escolhidas'); } catch (e) { status('tema-estado', e.code === 'contraste_insuficiente' ? 'recusa' : 'falha', UI.erroTexto(e)); } });
+
+  // ------------------------------------------------------------------ telas alternativas
+  function desenharVista() {
+    const v = $('vistas'); v.className = 'vistas ' + estado.vista; v.textContent = '';
+    ATALHOS.forEach((a, i) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'item'; b.setAttribute('role', 'listitem'); b.dataset.livre = ''; b.textContent = a; b.addEventListener('click', () => status('tl-estado', 'ok', 'Abriu "' + a + '" (atalho fictício ' + (i + 1) + ').')); v.appendChild(b); });
+    for (const n of ['lista', 'grade', 'carrossel']) $('v-' + n).setAttribute('aria-pressed', String(estado.vista === n));
+    status('tl-estado', 'vazio', 'Tela: ' + estado.vista + '. Use as setas, o controle ou toque.');
+  }
+  for (const n of ['lista', 'grade', 'carrossel']) liga('v-' + n, async () => { estado.vista = n; desenharVista(); history.replaceState(null, '', '#' + n); await salvar(); });
+  // setas esquerda/direita nos itens (cima/baixo já vêm do auxiliar comum)
+  window.addEventListener('keydown', (ev) => {
+    const el = document.activeElement; if (!el || !el.classList.contains('item')) return;
+    const itens = [...document.querySelectorAll('#vistas .item')]; const i = itens.indexOf(el);
+    if (ev.key === 'ArrowRight' && itens[i + 1]) { itens[i + 1].focus(); itens[i + 1].scrollIntoView({ inline: 'center', block: 'nearest' }); ev.preventDefault(); }
+    if (ev.key === 'ArrowLeft' && itens[i - 1]) { itens[i - 1].focus(); itens[i - 1].scrollIntoView({ inline: 'center', block: 'nearest' }); ev.preventDefault(); }
+  });
+
+  // ------------------------------------------------------------------ restaurar tudo
+  async function restaurar() {
+    const feitos = [];
+    clearInterval(relogio); $('confirmar').hidden = true; anterior = null;
+    estado = JSON.parse(JSON.stringify(PADRAO)); pintar(estado.tema); desenharVista(); feitos.push('tema e tela padrão');
+    if (temaQuil) { await temaQuil.close().catch(() => {}); temaQuil = null; }
+    if (temQ) {
+      try { await Quil.screen.orientation('auto'); feitos.push('orientação automática'); } catch (e) { feitos.push('orientação: ' + UI.erroTexto(e)); }
+      try { const w = await Quil.screen.immersive(true); feitos.push('tela cheia como o manifesto (' + (w.immersive ? 'ligada' : 'o usuário escolheu desligada') + ')'); } catch (e) { feitos.push('tela cheia: ' + UI.erroTexto(e)); }
+      if (controle) { await controle.close().catch(() => {}); controle = null; $('ct-controle').textContent = 'Usar controle'; feitos.push('controle liberado'); }
+      await Quil.fs.remove('interface.json').catch(() => {});
+    }
+    status('rs-estado', 'ok', 'Restaurado: ' + feitos.join('; ') + '.');
+  }
+  liga('restaurar', restaurar);
+
+  negativo([], async () => {
+    const antes = JSON.stringify(estado.tema);
+    try { aplicarTema({ nome: 'Cinza', texto: '#777777', fundo: '#888888' }, 'teste'); voltarTema('teste negativo'); return { passou: false, obtido: 'o tema foi aplicado!' }; }
+    catch (e) { return { passou: e.code === 'contraste_insuficiente' && JSON.stringify(estado.tema) === antes, obtido: UI.erroTexto(e) + ' · tema atual intacto: ' + (JSON.stringify(estado.tema) === antes ? 'sim' : 'não') }; }
+  });
+
+  if (/^#(lista|grade|carrossel)$/.test(location.hash)) estado.vista = location.hash.slice(1);
+  desenharVista();
+  let temaQuil = null, controle = null;
+  if (!UI.iniciar()) return;
+
+  async function salvar() { if (!temQ) return; await Quil.fs.writeJSON('interface.json', { vista: estado.vista, tema: estado.tema }).catch((e) => falha('tema-estado', e, 'salvar')); }
+
+  // visual do Quil: as cores do tema do Android que o Quil usa
+  liga('t-quil', async () => {
+    try {
+      const t = await Quil.customization.theme();
+      const tema = { nome: 'Visual do Quil', texto: t.roles.onSurface, fundo: t.roles.background, cartao: t.roles.surface, borda: t.roles.outline || mistura(t.roles.background, t.roles.onSurface, 0.2) };
+      aplicarTema(tema, 'tema do Android, origem ' + t.source);
+      if (!temaQuil) temaQuil = await Quil.customization.onChange((n) => { if (estado.tema.nome === 'Visual do Quil') { const nt = { nome: 'Visual do Quil', texto: n.roles.onSurface, fundo: n.roles.background, cartao: n.roles.surface, borda: n.roles.outline }; try { conferir(nt); estado.tema = nt; pintar(nt); status('tema-estado', 'ok', 'O tema do Android mudou e o visual acompanhou.'); } catch (e) { status('tema-estado', 'recusa', 'O tema novo do Android ficou com pouco contraste aqui: ' + UI.erroTexto(e)); } } });
+    } catch (e) { if (e.code === 'contraste_insuficiente') status('tema-estado', 'recusa', UI.erroTexto(e)); else falha('tema-estado', e, 'tema-quil'); }
+  });
+
+  // controle de jogo: direcional move o foco, A toca, B volta ao início, Start restaura a tela
+  let ultimo = 0;
+  liga('ct-controle', async () => {
+    try {
+      if (controle) { await controle.close(); controle = null; $('ct-controle').textContent = 'Usar controle'; status('ct-estado', 'vazio', 'Controle liberado.'); return; }
+      const mover = (passo) => { const f = [...document.querySelectorAll('button:not([disabled]), input, select')].filter((e) => e.offsetParent !== null); const i = f.indexOf(document.activeElement); const n = f[Math.max(0, Math.min(f.length - 1, i + passo))]; if (n) { n.focus(); n.scrollIntoView({ block: 'nearest', inline: 'center' }); } };
+      controle = await Quil.display.gamepad((tipo, d) => {
+        if (tipo === 'button' && d.pressed) {
+          const b = String(d.button || '').toLowerCase();
+          if (b === 'a' && document.activeElement) document.activeElement.click();
+          else if (b === 'b') { const p = document.querySelector('#vistas .item'); if (p) p.focus(); }
+          else if (b === 'start') restaurar();
+          else if (/(down|right)$/.test(b)) mover(1); else if (/(up|left)$/.test(b)) mover(-1);
+        } else if (tipo === 'axes' && d.axes && Date.now() - ultimo > 200) {
+          const v = d.axes.hatY || d.axes.ly || d.axes.hatX || d.axes.lx || 0;
+          if (Math.abs(v) > 0.6) { ultimo = Date.now(); mover(v > 0 ? 1 : -1); }
+        }
+      });
+      $('ct-controle').textContent = 'Liberar controle';
+      status('ct-estado', 'ok', controle.gamepads.length ? 'Controle: ' + controle.gamepads.map((g) => g.name).join(', ') + '. A toca, B volta aos atalhos, Start restaura tudo.' : 'Nenhum controle conectado; quando conectar, os botões passam a valer.');
+    } catch (e) { falha('ct-estado', e, 'controle'); }
+  });
+  liga('ct-tela-cheia', async () => {
+    try { const i = await Quil.display.info(); const w = await Quil.screen.immersive(!i.window.immersive); status('ct-estado', 'ok', 'Tela cheia ' + (w.immersive ? 'ligada' : 'desligada') + (w.source === 'user' ? ' (a escolha do usuário em Detalhes vence a do app)' : '') + '.'); }
+    catch (e) { falha('ct-estado', e, 'tela-cheia'); }
+  });
+  liga('ct-paisagem', async () => { try { await Quil.screen.orientation('landscape'); status('ct-estado', 'ok', 'Travado em paisagem. "Restaurar" volta ao automático.'); } catch (e) { falha('ct-estado', e, 'orientacao'); } });
+  Quil.display.onChange((i) => { if (i.orientation === 'landscape' && estado.vista === 'lista') status('tl-estado', 'info', 'Paisagem: a grade aproveita melhor a largura.'); }).catch(() => {});
+
+  // recupera a escolha salva (com conferência de contraste: se estiver ruim, volta ao padrão)
+  Quil.fs.exists('interface.json').then((s) => (s ? Quil.fs.readJSON('interface.json') : null)).then((s) => {
+    if (!s) return;
+    try { conferir(s.tema); estado.tema = s.tema; pintar(s.tema); } catch (e) { status('tema-estado', 'recusa', 'O visual salvo foi ignorado: ' + UI.erroTexto(e)); }
+    if (['lista', 'grade', 'carrossel'].includes(s.vista)) { estado.vista = s.vista; desenharVista(); }
+  }).catch((e) => falha('tema-estado', e, 'restaurar-salvo'));
+})();
+</script>
+</body>
+</html>

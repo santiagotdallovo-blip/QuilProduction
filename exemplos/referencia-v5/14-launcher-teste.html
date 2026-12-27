@@ -1,0 +1,462 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Launcher de teste</title>
+<script type="quil+json">
+{
+  "id": "com.quil.referencia.launcher-teste",
+  "name": "Launcher de teste",
+  "version": "1.0.0",
+  "minQuil": "4.5.1",
+  "display": "immersive",
+  "description": "Tela inicial de teste com widget próprio, widget Android de outro app, tema do sistema, papel de parede e recuperação segura.",
+  "permissions": [
+    "widgets",
+    "widgets.host",
+    "wallpaper",
+    "launcher"
+  ]
+}
+</script>
+<!-- Notas desta versão para a central Feedback e Erros (e para a próxima IA que mexer no app). -->
+<script type="application/quil-dev+json">
+{
+  "appVersion": "1.0.0",
+  "changes": [
+    "primeira versão da app de referência V5"
+  ],
+  "pending": [],
+  "limitations": [],
+  "testsDone": [
+    "validador da skill (scripts/validate.mjs): 0 erros e 0 avisos"
+  ],
+  "testsNotDone": [
+    "aparelho Android físico",
+    "emulador Android",
+    "widget de terceiro autorizado pelo Android",
+    "escolha do launcher padrão"
+  ],
+  "fixedIssues": []
+}
+</script>
+<style>
+  :root { color-scheme: dark; --fundo: #10131b; --cartao: #171b26; --borda: #343b4f; --texto: #e6e8ef; --suave: #a3abc6; --foco: #7aa2ff;
+    --ok: #4cc38a; --falha: #ff6b6b; --recusa: #f0b84a; --info: #7aa2ff; }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  /* Tela cheia sem esconder nada: as áreas seguras entram UMA vez, aqui na raiz. */
+  body { margin: 0; min-height: 100vh; min-height: 100dvh; background: var(--fundo); color: var(--texto); font: 1rem/1.5 system-ui, sans-serif;
+    padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); }
+  main { max-width: 46rem; margin: 0 auto; }
+  h1 { font-size: 1.45rem; margin: 0; }
+  h2 { font-size: 1.1rem; margin: 0 0 8px; }
+  h3 { font-size: 1rem; margin: 12px 0 6px; }
+  .topo { display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; margin-bottom: 8px; }
+  .intro { color: var(--suave); margin: 4px 0 12px; }
+  .card { background: var(--cartao); border: 1px solid var(--borda); border-radius: 16px; padding: 14px; margin: 12px 0; }
+  .linha { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 8px 0; }
+  :focus-visible { outline: 3px solid var(--foco); outline-offset: 2px; }
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
+  button, input, select, textarea { font: inherit; min-height: 48px; border-radius: 12px; border: 1px solid var(--borda); background: #1f2433; color: inherit; padding: 0 14px; }
+  textarea { padding: 10px 14px; width: 100%; min-height: 96px; resize: vertical; }
+  input, select { max-width: 100%; }
+  input[type="checkbox"], input[type="radio"] { min-height: 24px; width: 24px; height: 24px; }
+  label.opcao { display: inline-flex; align-items: center; gap: 8px; min-height: 48px; }
+  button { cursor: pointer; min-width: 48px; }
+  button.principal { background: #2b4fb3; border-color: #3f66d6; }
+  button.perigo { border-color: var(--falha); }
+  button:disabled { opacity: .55; cursor: default; }
+  button[aria-busy="true"]::after { content: " …"; }
+  .estado { margin: 8px 0; padding: 8px 12px; border-radius: 10px; border-left: 4px solid var(--borda); color: var(--suave); white-space: pre-wrap; overflow-wrap: anywhere; }
+  .estado:empty { display: none; }
+  .estado[data-tipo="carregando"] { border-color: var(--info); color: var(--texto); }
+  .estado[data-tipo="ok"] { border-color: var(--ok); color: var(--texto); }
+  .estado[data-tipo="vazio"] { border-color: var(--borda); }
+  .estado[data-tipo="recusa"] { border-color: var(--recusa); color: var(--texto); }
+  .estado[data-tipo="falha"] { border-color: var(--falha); color: var(--texto); }
+  .estado[data-tipo="info"] { border-color: var(--info); }
+  .aviso { background: #3a2c12; border: 1px solid var(--recusa); border-radius: 12px; padding: 10px 12px; }
+  ul.itens { list-style: none; padding: 0; margin: 8px 0; }
+  ul.itens li { padding: 8px 10px; border-bottom: 1px solid var(--borda); overflow-wrap: anywhere; }
+  ul.itens li.vazio { color: var(--suave); font-style: italic; }
+  ul.itens li button { margin: 4px 4px 0 0; }
+  pre { background: #0b0e14; border: 1px solid var(--borda); border-radius: 10px; padding: 10px; overflow: auto; max-height: 18rem; white-space: pre-wrap; overflow-wrap: anywhere; font: .85rem/1.4 ui-monospace, monospace; }
+  pre:empty { display: none; }
+  .neg { border-color: var(--recusa); }
+  .lacunas li { color: var(--suave); }
+  code { font: .9em ui-monospace, monospace; }
+  canvas { max-width: 100%; border-radius: 10px; background: #0b0e14; }
+  .medidor { height: 12px; background: #0b0e14; border-radius: 6px; overflow: hidden; border: 1px solid var(--borda); }
+  .medidor > span { display: block; height: 100%; background: var(--info); width: 0; }
+  .vaga { border: 2px dashed var(--borda); border-radius: 12px; min-height: 120px; display: grid; place-items: center; color: var(--suave); margin: 8px 0; }
+  button.principal { background: var(--quil-accent, #2b4fb3); color: var(--quil-on-accent, #fff); }
+  #prev { width: 100%; max-width: 18rem; aspect-ratio: 9 / 16; }
+</style>
+</head>
+<body>
+<main>
+<header class="topo"><h1>Launcher de teste</h1><button id="feedback" type="button">Enviar feedback</button></header>
+<p id="aviso-quil" class="aviso" role="alert" hidden></p>
+<p class="intro">Monta uma tela inicial de teste: fixa o widget deste app, hospeda um widget de verdade de outro app, segue o tema do Android, troca o papel de parede (imagem ou animado) e tem um modo de recuperação que desfaz tudo o que pode quebrar a tela inicial.</p>
+<section class="card" aria-labelledby="w-t">
+  <h2 id="w-t">1. Widget próprio</h2>
+  <div class="linha">
+    <button id="w-info" type="button">Estado</button>
+    <button id="w-fixar" class="principal" type="button">Fixar na tela inicial</button>
+    <button id="w-atualizar" type="button">Atualizar conteúdo</button>
+    <button id="w-limpar" type="button">Limpar</button>
+  </div>
+  <p id="w-estado" class="estado" role="status"></p>
+</section>
+<section class="card" aria-labelledby="t3-t">
+  <h2 id="t3-t">2. Widget Android de outro app</h2>
+  <div class="linha">
+    <button id="t3-listar" type="button">Listar widgets disponíveis</button>
+    <select id="t3-sel" aria-label="Widget a adicionar"></select>
+    <button id="t3-add" class="principal" type="button">Adicionar</button>
+  </div>
+  <div id="vaga" class="vaga">Vaga do widget</div>
+  <p id="t3-estado" class="estado" role="status"></p>
+  <ul id="t3-lista" class="itens"></ul>
+</section>
+<section class="card" aria-labelledby="tema-t">
+  <h2 id="tema-t">3. Tema</h2>
+  <div class="linha">
+    <button id="tema-ler" type="button">Ler tema do sistema</button>
+    <button id="tema-aplicar" class="principal" type="button">Seguir o tema do Android</button>
+  </div>
+  <p id="tema-estado" class="estado" role="status"></p>
+</section>
+<section class="card" aria-labelledby="pp-t">
+  <h2 id="pp-t">4. Papel de parede</h2>
+  <canvas id="prev" width="270" height="480" aria-label="Prévia do papel de parede gerado"></canvas>
+  <div class="linha">
+    <button id="pp-gerar" type="button" data-livre>Gerar imagem fictícia</button>
+    <button id="pp-previa" type="button">Prévia do Android</button>
+    <button id="pp-aplicar" class="principal" type="button">Aplicar na tela inicial</button>
+    <button id="pp-animado" type="button">Papel animado</button>
+    <button id="pp-parar" type="button">Parar animado</button>
+  </div>
+  <p id="pp-estado" class="estado" role="status"></p>
+</section>
+<section class="card" aria-labelledby="rec-t">
+  <h2 id="rec-t">5. Recuperação</h2>
+  <div class="linha">
+    <button id="rec-casa" type="button">Tornar tela inicial</button>
+    <button id="rec-restaurar" class="principal" type="button">Restaurar após reabrir</button>
+    <button id="rec-seguro" class="perigo" type="button">Modo seguro (desfazer tudo)</button>
+    <button id="rec-quil" type="button">Abrir o Quil</button>
+  </div>
+  <p id="rec-estado" class="estado" role="status"></p>
+</section>
+<section class="card neg" aria-labelledby="neg-t">
+  <h2 id="neg-t">Caso negativo</h2>
+  <p>Pedir um papel de parede animado com shader GLSL que não compila.</p>
+  <p><strong>Resultado esperado:</strong> recusa com <code>bad_shader</code> e a mensagem do compilador; o papel de parede atual continua.</p>
+  <button id="neg-rodar" type="button">Executar caso negativo</button>
+  <p id="neg-saida" class="estado" role="status"></p>
+</section>
+
+</main>
+<script>
+// Base comum das apps de referência V5 (igual em todas): estados visíveis, erros com e.code e e.message,
+// aviso fora do Quil, botão de feedback, caso negativo executável e navegação por teclado/controle (setas).
+window.UI = (function () {
+  'use strict';
+  const $ = (id) => document.getElementById(id);
+  const temQuil = typeof window.Quil === 'object' && window.Quil !== null;
+
+  /** Mostra um estado visível: carregando | vazio | recusa | falha | ok | info. */
+  function status(id, tipo, texto) {
+    const el = $(id);
+    if (!el) return;
+    el.dataset.tipo = tipo;
+    el.textContent = texto;
+  }
+  /** Sempre "código: mensagem", para quem lê o erro saber o que aconteceu. */
+  function erroTexto(e) {
+    if (!e) return 'erro: desconhecido';
+    return (e.code || e.name || 'erro') + ': ' + (e.message || String(e));
+  }
+  const RECUSAS = ['permission_denied', 'android_permission_denied', 'android_special_permission_needed', 'not_allowed', 'auth_failed', 'trusted_mode_off'];
+  const ENTRADA = ['not_found', 'bad_args', 'bad_path', 'bad_type'];
+  function tipoDoErro(e) {
+    if (e && e.code === 'cancelled') return 'info';
+    // entrada que não existe ou não serve (arquivo, modelo, argumento): o usuário corrige; não é defeito do app
+    if (e && ENTRADA.includes(e.code)) return 'entrada';
+    return e && RECUSAS.includes(e.code) ? 'recusa' : 'falha';
+  }
+  /** Falha tratada: estado na tela + registro na central Feedback e Erros (menos cancelamento e recusa). */
+  function falha(id, e, onde) {
+    const tipo = tipoDoErro(e);
+    const dica = tipo === 'recusa' ? ' — permita em Detalhes do app, no Quil, e toque de novo.'
+      : tipo === 'info' ? ' — nada foi alterado.' : tipo === 'entrada' ? ' — confira o que foi informado; nada foi alterado.' : ' — toque de novo para tentar outra vez.';
+    status(id, tipo === 'entrada' ? 'recusa' : tipo, (tipo === 'recusa' ? 'Recusado: ' : tipo === 'info' ? 'Cancelado: ' : tipo === 'entrada' ? 'Não deu: ' : 'Falhou: ') + erroTexto(e) + dica);
+    if (temQuil && Quil.errors && tipo === 'falha') Quil.errors.report(e, { code: onde || 'app' }).catch(() => {});
+    return tipo;
+  }
+  /** Liga um botão a uma ação assíncrona; desativa enquanto roda (evita toque duplo). */
+  function liga(id, fn) {
+    const b = $(id);
+    if (!b) return;
+    b.addEventListener('click', async () => {
+      if (b.disabled) return;
+      b.disabled = true;
+      b.setAttribute('aria-busy', 'true');
+      try { await fn(); } catch (e) { console.error(e); } finally { b.disabled = false; b.removeAttribute('aria-busy'); }
+    });
+  }
+  /** Preenche uma lista; sem itens mostra o estado vazio. fmt(item, li) pode devolver texto ou montar o li. */
+  function lista(id, itens, vazio, fmt) {
+    const ul = $(id);
+    if (!ul) return;
+    ul.textContent = '';
+    if (!itens || !itens.length) {
+      const li = document.createElement('li');
+      li.className = 'vazio';
+      li.textContent = vazio;
+      ul.appendChild(li);
+      return;
+    }
+    for (const it of itens) {
+      const li = document.createElement('li');
+      const r = fmt ? fmt(it, li) : String(it);
+      if (typeof r === 'string') li.textContent = r;
+      ul.appendChild(li);
+    }
+  }
+  /** Botão auxiliar dentro de listas. */
+  function botao(texto, fn, classe) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = texto;
+    if (classe) b.className = classe;
+    b.addEventListener('click', async () => { b.disabled = true; try { await fn(); } finally { b.disabled = false; } });
+    return b;
+  }
+  /**
+   * Caso negativo: fn deve REJEITAR com um dos códigos esperados (ou devolver {passou, obtido}).
+   * O resultado obtido aparece ao lado do esperado.
+   */
+  function negativo(codigos, fn) {
+    liga('neg-rodar', async () => {
+      status('neg-saida', 'carregando', 'Executando o caso negativo…');
+      try {
+        const r = await fn();
+        if (r && typeof r.passou === 'boolean') status('neg-saida', r.passou ? 'ok' : 'falha', (r.passou ? 'CONFERE — ' : 'DIVERGENTE — ') + 'obtido: ' + r.obtido);
+        else status('neg-saida', 'falha', 'DIVERGENTE — a chamada deveria falhar, mas resolveu: ' + JSON.stringify(r));
+      } catch (e) {
+        const confere = !codigos.length || codigos.includes(e.code);
+        status('neg-saida', confere ? 'ok' : 'falha', (confere ? 'CONFERE — recusou como esperado. ' : 'DIVERGENTE — recusou com outro código. ') + 'Obtido: ' + erroTexto(e));
+      }
+    });
+  }
+  /** Lê o manifesto embutido (para comparar minQuil com a versão do Quil). */
+  function manifesto() {
+    try { return JSON.parse(document.querySelector('script[type="quil+json"]').textContent); } catch (e) { return {}; }
+  }
+  function versaoMenor(a, b) {
+    const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number);
+    for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) < (y[i] || 0); }
+    return false;
+  }
+  // Setas (teclado, controle remoto de TV e D-pad de controle) movem o foco entre os controles da página.
+  function focaveis() {
+    return [...document.querySelectorAll('button, input, select, textarea, a[href], [tabindex="0"]')]
+      .filter((el) => !el.disabled && !el.hidden && el.offsetParent !== null);
+  }
+  document.addEventListener('keydown', (ev) => {
+    if (!['ArrowDown', 'ArrowUp'].includes(ev.key)) return;
+    const alvo = document.activeElement;
+    if (alvo && (alvo.tagName === 'TEXTAREA' || alvo.tagName === 'SELECT' || (alvo.tagName === 'INPUT' && alvo.type !== 'checkbox' && alvo.type !== 'radio'))) return;
+    const lista2 = focaveis();
+    if (!lista2.length) return;
+    const i = lista2.indexOf(alvo);
+    const prox = ev.key === 'ArrowDown' ? lista2[Math.min(lista2.length - 1, i + 1)] : lista2[Math.max(0, i - 1)];
+    if (prox) { prox.focus(); ev.preventDefault(); }
+  });
+  function iniciar() {
+    const aviso = $('aviso-quil');
+    const fb = $('feedback');
+    if (!temQuil) {
+      // Fora do Quil (navegador comum): explica e desativa o que depende do Quil; os botões data-livre continuam.
+      aviso.hidden = false;
+      aviso.textContent = 'Este app foi feito para o Quil Production. Fora dele (navegador comum) as funções do Quil não existem: '
+        + 'importe o arquivo no Quil para usar. Os botões que dependem do Quil ficam desativados.';
+      document.querySelectorAll('button:not([data-livre])').forEach((b) => { b.disabled = true; });
+      if (fb) fb.hidden = true;
+      return false;
+    }
+    const m = manifesto();
+    if (m.minQuil && Quil.version && versaoMenor(Quil.version, m.minQuil)) {
+      aviso.hidden = false;
+      aviso.textContent = 'Este app pede o Quil ' + m.minQuil + ' ou mais novo; este é o ' + Quil.version + '. Atualize o Quil: algumas funções vão falhar.';
+    }
+    if (fb) {
+      if (!Quil.feedback) fb.hidden = true;
+      else fb.addEventListener('click', () => Quil.feedback.open({ screen: document.title }).catch((e) => { aviso.hidden = false; falha('aviso-quil', e, 'feedback'); }));
+    }
+    return true;
+  }
+  return { $, temQuil, status, erroTexto, falha, liga, lista, botao, negativo, iniciar };
+})();
+</script>
+<script>
+(function () {
+  'use strict';
+  const { $, status, falha, liga, lista, botao, negativo } = UI;
+  const prev = $('prev').getContext('2d');
+  let semente = 1;
+  function gerar() {
+    semente = (semente * 9301 + 49297) % 233280;
+    const h = semente % 360;
+    const g = prev.createLinearGradient(0, 0, 270, 480);
+    g.addColorStop(0, 'hsl(' + h + ',70%,45%)'); g.addColorStop(1, 'hsl(' + ((h + 120) % 360) + ',60%,20%)');
+    prev.fillStyle = g; prev.fillRect(0, 0, 270, 480);
+    prev.fillStyle = 'rgba(255,255,255,.15)';
+    for (let i = 0; i < 12; i++) { prev.beginPath(); prev.arc((i * 53 + semente) % 270, (i * 97 + semente) % 480, 20 + (i % 4) * 12, 0, Math.PI * 2); prev.fill(); }
+    status('pp-estado', 'ok', 'Imagem fictícia gerada (tom ' + h + '°).');
+  }
+  liga('pp-gerar', async () => gerar());
+  gerar();
+  if (!UI.iniciar()) return;
+
+  // ------------------------------------------------------------------ widget próprio
+  let contador = 0;
+  liga('w-info', async () => {
+    try { const i = await Quil.widgets.info(); status('w-estado', 'ok', 'Fixar suportado: ' + (i.pinSupported ? 'sim' : 'não') + ' · widgets deste app na tela: ' + i.widgets); }
+    catch (e) { falha('w-estado', e, 'widget-info'); }
+  });
+  liga('w-fixar', async () => {
+    try { const r = await Quil.widgets.pin(); status('w-estado', r.requested ? 'ok' : 'info', r.requested ? 'Pedido enviado ao launcher: confirme no Android.' : 'O launcher atual não aceita fixar widgets.'); }
+    catch (e) { falha('w-estado', e, 'fixar'); }
+  });
+  liga('w-atualizar', async () => {
+    contador++;
+    try {
+      const r = await Quil.widgets.update({ title: 'Launcher de teste', lines: ['Tarefas fictícias: ' + (3 + contador % 4), 'Atualizado ' + new Date().toLocaleTimeString()], progress: (contador * 20) % 101, action: 'Abrir tarefas' });
+      status('w-estado', r.widgets ? 'ok' : 'vazio', r.widgets ? r.widgets + ' widget(s) atualizados.' : 'Conteúdo guardado, mas nenhum widget está na tela ainda.');
+    } catch (e) { falha('w-estado', e, 'atualizar'); }
+  });
+  liga('w-limpar', async () => { try { await Quil.widgets.clear(); status('w-estado', 'ok', 'Conteúdo do widget limpo.'); } catch (e) { falha('w-estado', e, 'limpar'); } });
+  Quil.app.onLaunch((acao) => status('w-estado', 'ok', 'Aberto pelo widget com a ação "' + acao + '".')).catch((e) => falha('w-estado', e, 'onlaunch'));
+
+  // ------------------------------------------------------------------ widget de terceiro
+  let ligacao = null;
+  async function anexar(id) {
+    if (ligacao) await ligacao.detach().catch(() => {});
+    ligacao = Quil.appWidgets.attach(id, $('vaga'));
+    $('vaga').textContent = '';
+    await Quil.fs.writeJSON('widget-terceiro.json', { widgetId: id });
+  }
+  async function listarHospedados() {
+    const l = await Quil.appWidgets.list();
+    lista('t3-lista', l, 'Nenhum widget de outro app hospedado.', (w, li) => {
+      li.textContent = '#' + w.widgetId + ' — ' + (w.info ? w.info.label + ' (' + w.info.app + ')' : w.provider) + (w.available ? '' : ' — INDISPONÍVEL (app removido?)') + ' ';
+      if (w.available) li.appendChild(botao('Mostrar na vaga', () => anexar(w.widgetId).catch((e) => falha('t3-estado', e, 'anexar'))));
+      li.appendChild(botao('Remover', async () => { try { await Quil.appWidgets.remove(w.widgetId); await listarHospedados(); } catch (e) { falha('t3-estado', e, 'remover'); } }, 'perigo'));
+    });
+    return l;
+  }
+  liga('t3-listar', async () => {
+    status('t3-estado', 'carregando', 'Lendo os widgets oferecidos pelos apps…');
+    try {
+      const p = (await Quil.appWidgets.providers()).sort((a, b) => a.label.localeCompare(b.label));
+      const sel = $('t3-sel'); sel.textContent = '';
+      for (const w of p) { const o = document.createElement('option'); o.value = w.provider; o.textContent = w.label + ' — ' + w.app; sel.appendChild(o); }
+      status('t3-estado', p.length ? 'ok' : 'vazio', p.length ? p.length + ' widgets disponíveis.' : 'Nenhum app oferece widgets.');
+      await listarHospedados();
+    } catch (e) { falha('t3-estado', e, 'providers'); }
+  });
+  liga('t3-add', async () => {
+    const prov = $('t3-sel').value;
+    if (!prov) { status('t3-estado', 'vazio', 'Liste e escolha um widget primeiro.'); return; }
+    status('t3-estado', 'carregando', 'O Android vai pedir autorização…');
+    try {
+      const r = await Quil.appWidgets.add(prov);
+      if (r.info) $('vaga').style.minHeight = Math.max(120, r.info.minHeight) + 'px';
+      await anexar(r.widgetId);
+      status('t3-estado', 'ok', 'Widget #' + r.widgetId + ' hospedado na vaga.');
+      await listarHospedados();
+    } catch (e) { falha('t3-estado', e, 'add'); }
+  });
+
+  // ------------------------------------------------------------------ tema
+  let temaAplicado = null;
+  liga('tema-ler', async () => {
+    try { const t = await Quil.customization.theme(); status('tema-estado', 'ok', (t.dark ? 'Escuro' : 'Claro') + ' · cor principal ' + t.roles.primary + ' · origem ' + t.source + ' · fonte ×' + t.fontScale + (t.reduceMotion ? ' · menos movimento' : '')); }
+    catch (e) { falha('tema-estado', e, 'tema'); }
+  });
+  liga('tema-aplicar', async () => {
+    try {
+      if (temaAplicado) { await temaAplicado.close(); temaAplicado = null; $('tema-aplicar').textContent = 'Seguir o tema do Android'; status('tema-estado', 'vazio', 'Tema do Android desligado (cores próprias do app).'); return; }
+      temaAplicado = await Quil.customization.applyCss({ live: true });
+      $('tema-aplicar').textContent = 'Parar de seguir o tema';
+      status('tema-estado', 'ok', 'Seguindo o tema do Android (cor ' + temaAplicado.theme.roles.primary + '); mudanças no sistema aparecem na hora.');
+      await Quil.fs.writeJSON('tema.json', { seguir: true });
+    } catch (e) { falha('tema-estado', e, 'aplicar-tema'); }
+  });
+
+  // ------------------------------------------------------------------ papel de parede
+  const imagem = () => new Promise((ok) => $('prev').toBlob(ok, 'image/png'));
+  liga('pp-previa', async () => {
+    try { const info = await Quil.wallpaper.info(); if (!info.allowed) { status('pp-estado', 'recusa', 'O Android não permite trocar o papel de parede neste aparelho.'); return; } await Quil.wallpaper.preview(await imagem()); status('pp-estado', 'ok', 'Prévia aberta: ajuste e aplique na tela do Android.'); }
+    catch (e) { falha('pp-estado', e, 'previa'); }
+  });
+  liga('pp-aplicar', async () => {
+    try { const r = await Quil.wallpaper.set(await imagem(), { target: 'home' }); status('pp-estado', 'ok', 'Aplicado em: ' + r.target + '.'); }
+    catch (e) { falha('pp-estado', e, 'aplicar'); }
+  });
+  const SHADER = 'void mainImage(out vec4 cor, in vec2 p) {\n  vec2 uv = p / iResolution.xy;\n  cor = vec4(0.5 + 0.5 * cos(iTime * 0.5 + uv.xyx + vec3(0.0, 2.0, 4.0)), 1.0);\n}';
+  liga('pp-animado', async () => {
+    try { const r = await Quil.wallpaper.live.set({ shader: SHADER, fps: 20 }); status('pp-estado', r.active ? 'ok' : 'info', r.active ? 'Papel animado ativo.' : 'Prévia aberta: aplique na tela do Android.'); }
+    catch (e) { falha('pp-estado', e, 'animado'); }
+  });
+  liga('pp-parar', async () => {
+    try { const s = await Quil.wallpaper.live.status(); if (!s.mine) { status('pp-estado', 'vazio', 'O papel animado ativo não é deste app.'); return; } await Quil.wallpaper.live.clear(); status('pp-estado', 'ok', 'Papel animado parado.'); }
+    catch (e) { falha('pp-estado', e, 'parar'); }
+  });
+
+  // ------------------------------------------------------------------ recuperação
+  liga('rec-casa', async () => {
+    try { const r = await Quil.launcher.setAsHome(); status('rec-estado', r.isHome ? 'ok' : 'info', r.isHome ? 'Agora é a tela inicial (o botão "Abrir o Quil" continua aqui).' : 'Escolha não concluída.'); }
+    catch (e) { falha('rec-estado', e, 'casa'); }
+  });
+  liga('rec-restaurar', async () => {
+    status('rec-estado', 'carregando', 'Restaurando widgets e tema…');
+    try {
+      const msgs = [];
+      const l = await listarHospedados();
+      const salvo = (await Quil.fs.exists('widget-terceiro.json')) ? await Quil.fs.readJSON('widget-terceiro.json') : null;
+      const alvo = salvo && l.find((w) => w.widgetId === salvo.widgetId && w.available);
+      if (alvo) { await anexar(alvo.widgetId); msgs.push('widget #' + alvo.widgetId + ' de volta na vaga'); }
+      else if (salvo) msgs.push('o widget salvo não está mais disponível (remova-o da lista)');
+      const tema = (await Quil.fs.exists('tema.json')) ? await Quil.fs.readJSON('tema.json') : null;
+      if (tema && tema.seguir && !temaAplicado) { temaAplicado = await Quil.customization.applyCss({ live: true }); msgs.push('tema reaplicado'); }
+      status('rec-estado', 'ok', msgs.length ? 'Restaurado: ' + msgs.join('; ') + '.' : 'Nada a restaurar.');
+    } catch (e) { falha('rec-estado', e, 'restaurar'); }
+  });
+  liga('rec-seguro', async () => {
+    status('rec-estado', 'carregando', 'Desfazendo widgets, papel animado, tema e tela inicial…');
+    const feitos = [];
+    try { for (const w of await Quil.appWidgets.list()) { await Quil.appWidgets.remove(w.widgetId); feitos.push('widget #' + w.widgetId + ' removido'); } } catch (e) { feitos.push('widgets: ' + UI.erroTexto(e)); }
+    try { const s = await Quil.wallpaper.live.status(); if (s.mine) { await Quil.wallpaper.live.clear(); feitos.push('papel animado parado'); } } catch (e) { feitos.push('papel animado: ' + UI.erroTexto(e)); }
+    try { if (temaAplicado) { await temaAplicado.close(); temaAplicado = null; } await Quil.fs.remove('tema.json').catch(() => {}); feitos.push('tema desligado'); } catch (e) { feitos.push('tema: ' + UI.erroTexto(e)); }
+    try { await Quil.widgets.clear(); feitos.push('widget próprio limpo'); } catch (e) { feitos.push('widget próprio: ' + UI.erroTexto(e)); }
+    try { if ((await Quil.launcher.status()).isHome) { await Quil.launcher.clearHome(); feitos.push('deixou de ser a tela inicial'); } } catch (e) { feitos.push('tela inicial: ' + UI.erroTexto(e)); }
+    if (ligacao) { await ligacao.detach().catch(() => {}); ligacao = null; }
+    $('vaga').textContent = 'Vaga do widget';
+    lista('t3-lista', [], 'Nenhum widget de outro app hospedado.');
+    status('rec-estado', 'ok', 'Modo seguro: ' + feitos.join('; ') + '.');
+  });
+  liga('rec-quil', async () => { try { await Quil.launcher.openQuil(); } catch (e) { falha('rec-estado', e, 'quil'); } });
+
+  negativo(['bad_shader'], () => Quil.wallpaper.live.set({ shader: 'void mainImage(out vec4 c, in vec2 p) { isto nao compila }' }));
+
+  listarHospedados().catch((e) => falha('t3-estado', e, 'hospedados'));
+})();
+</script>
+</body>
+</html>

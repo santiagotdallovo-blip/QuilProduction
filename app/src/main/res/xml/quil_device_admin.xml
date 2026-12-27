@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Uma única política: bloquear a tela (Quil.lockscreen.lock). Nada de apagar dados, senha ou câmera. -->
+<device-admin>
+    <uses-policies>
+        <force-lock />
+    </uses-policies>
+</device-admin>

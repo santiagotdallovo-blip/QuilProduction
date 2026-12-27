@@ -1,0 +1,226 @@
+QUIL PRODUCTION  -  versao 4.7.0 (versionCode 58)  -  CHECKPOINT 2 DA V5.0 (nao e release)
+
+O que e
+-------
+Um app Android que importa e executa apps web (arquivo .html unico OU pacote .quil). Cada app roda isolado dentro do
+Quil, com origem propria, e usa o SDK window.Quil com as permissoes que o usuario decide: permitir, perguntar na hora
+de usar ou negar. A importacao nunca concede nada sozinha nem executa scripts de instalacao.
+
+O QUE HA NA 4.7.0 (V5.0, checkpoint 2: computacao acelerada e contas conectadas)
+-----------------
+* GPU de verdade para os apps: Vulkan (codigo GLSL compilado no proprio aparelho), OpenGL ES e OpenCL quando o
+  aparelho oferece; tudo num processo isolado. Quil.compute.route() escolhe o melhor e diz por que.
+* NPU/DSP: o Quil lista o que o Android declara e so diz "executou" quando um modelo de teste rodou de verdade.
+* Modelos de linguagem na GPU (Vulkan) com Quil.llm.load(arquivo, { gpu: 'auto' }).
+* Dados grandes entre o app e o Quil vao em binario (sem base64).
+* Contas conectadas (Ajustes): os apps usam suas contas (Google do aparelho ou qualquer OAuth/OpenID) sem nunca ver
+  senha ou token; voce autoriza cada app e pode desconectar e revogar.
+* Orbita Drive (exemplo da skill): Google Drive pela conta do aparelho.
+* Para o Google funcionar e preciso registrar o Quil no Google Cloud (pacote + SHA-1, mostrados em Ajustes > Contas).
+* NAO testado: celular real (decisao: sem aparelho fisico); Google real; Custom Tab do Chrome do emulador.
+
+O QUE HA NA 4.6.0 (V5.0, checkpoint 1: seguranca, agente, backup)
+-----------------
+* O app Termux nunca e usado: o Quil nao procura nem chama o Termux (sem RUN_COMMAND). Quil.termux leva ao Linux do
+  proprio Quil.
+* Modo de codigo confiavel (Ajustes): o Linux nativo (proot + pacotes do Termux) so existe com ele ligado, e so voce
+  liga. Enquanto ligado, aparece um aviso na tela inicial. Desligado, os apps usam a maquina virtual isolada.
+* Modo offline estrito: apps sem permissao de rede abrem num processo que o sistema isola da rede (nem WebRTC sai;
+  medido). Apps novos sem rede ja nascem assim; Detalhes do app liga/desliga.
+* Bloquear a tela sem perder a digital: pela acessibilidade minima do Quil (o administrador do aparelho obriga o PIN;
+  medido). Novo acesso especial "Acessibilidade (so bloquear a tela)".
+* Agente do Quil (Ajustes > Inteligencia artificial e agente, desligado por padrao): conecta a um modelo seu
+  (Unsloth Studio, LM Studio, Ollama, llama-server, OpenAI...), cria, valida e instala apps com a sua confirmacao;
+  servidores MCP com confirmacao por ferramenta.
+* Backup integral (.quilbackup) em Ajustes > Backup e restauracao: tudo o que o Quil guarda, com senha opcional;
+  restauracao conferida antes de trocar, com desfazer.
+* Quil.gnss: satelites por constelacao, NMEA e medicoes brutas do receptor (quando o aparelho oferece).
+* NAO testado: aparelho fisico (o A52 conectado esta "unauthorized"); conversa com o Unsloth Studio (precisa de um
+  modelo carregado nele); Vulkan/OpenCL/NPU, OAuth e Google Drive ainda nao existem. Ver docs\CHANGELOG.md e controle\.
+
+O QUE HA NA 4.5.1 (candidata a release da V4.5)
+-----------------
+* Pacotes reais no Termux interno, sem o app Termux: pkg (python, git, nodejs, clang), pip no ambiente do app e npm na
+  pasta do app, medidos no emulador. Corrigido: programas fora de bin/ (git por https, programas compilados em ~)
+  nao achavam as bibliotecas; variaveis internas do proot vazavam para os programas.
+* Quil.customization: tema do sistema (Material You, modo escuro, fonte) em variaveis CSS, acompanhando as mudancas;
+  gestos de toque. Quil.lockscreen.lock(): bloquear a tela (permissao "Bloquear a tela" + o Quil como administrador do
+  aparelho SO para bloquear; o usuario ativa e desliga na Central de permissoes).
+* Corrigido: a previa do papel de parede abria o seletor "Usar como" em vez do recortador do Android; um app que
+  consultava algo sem o acesso especial abria as Configuracoes a cada chamada (agora no maximo 1 vez por minuto).
+* Testado com toques reais na interface do Android (emulador): escolha do launcher no dialogo, toque no bloco rapido,
+  tela de configuracao de widget, midia de outro app, previa do papel de parede. Exemplo exemplos\v4\tela-inicial.html 2.0.
+* NAO testado: aparelho fisico (Termux interno em ARM, lanterna real, desempenho). Ver docs\V45-LIMITES-MEDIDOS.md (12).
+
+O QUE HA NA 4.5.0 (checkpoint: Termux interno, centrais, launchers, widgets, TV)
+-----------------
+* Termux interno: programas e pacotes do Termux (bash, pkg/apt, terminal real) SEM o app Termux, cada app com a sua
+  pasta. So com a permissao "Linux no Termux" em Permitir e uma confirmacao do risco (os programas rodam com a
+  identidade do Quil). Arquivos: tools\termux\preparar.py (bootstrap oficial e proot, SHA-256 conferido).
+* Menu ... : Processos e Execucao, Central de permissoes (Android -> Quil e Quil -> apps), Telas iniciais.
+* Central de controle dentro dos apps (volume, lanterna, brilho, Nao Perturbe, midia), notificacoes de outros apps,
+  uso dos apps, widgets de outros apps, papel de parede com recorte, previa e animado (shader), Quil.display e
+  controles, Android TV (launcher da TV e controle remoto).
+* Detalhes e limites: docs\CHANGELOG.md, docs\V45-LIMITES-MEDIDOS.md (secoes 10 e 11) e a pasta controle\.
+
+O QUE HA NA 4.4.0 (Feedback e Erros, Node nativo, Termux dispensavel, tela inicial)
+-----------------
+* Central Feedback e Erros (menu ... > Feedback e Erros, e Detalhes do app): erros, falhas, logs e feedbacks de cada
+  app, locais (nada sai do aparelho), com segredos mascarados; "Preparar atualizacao com IA" gera um .quilrepair.
+  SDK: Quil.feedback, Quil.errors, Quil.diagnostics, Quil.logs.write. Os apps novos devem ter botao de feedback.
+* Node.js 24 nativo, isolado, sem permissao, so em 64 bits (Quil.node com engine 'native'). Sem npm.
+* SSH e SFTP nativos (Quil.ssh), sem Termux nem Linux; link publico sem Termux (Quil.tunnel: localhost.run por padrao,
+  pinggy, serveo, servidor proprio, ou cloudflared dentro do Linux interno).
+* Python e Node agendados com o app fechado (Quil.scheduler, script.engine 'python' ou 'node'), sem Termux.
+  Com isso NENHUM recurso do Quil exige o Termux; ele so e usado por apps antigos que pedem "termux" e o tem instalado.
+* Tela inicial: um app do Quil pode ser o launcher do Android; papel de parede, aparecer sobre a tela de bloqueio e
+  blocos nas configuracoes rapidas. A central de controle e a tela de bloqueio segura NAO podem ser substituidas
+  (limite do Android). Exemplo: exemplos\v4\tela-inicial.html.
+* Testado no emulador Android 17 x86_64. NAO testado: aparelho fisico, Node nas bibliotecas ARM64, provedores de
+  tunel alem do localhost.run, a escolha do launcher no dialogo do Android, o toque no bloco rapido.
+* O APK cresceu ~60 MB por causa do Node (ICU completo).
+* Node nativo: os arquivos vem de tools\node\preparar.py (14 pacotes .deb do repositorio do Termux, SHA-256 do indice
+  conferido), gerando app\src\main\jniLibsNode\<abi>\.
+
+O QUE HA NA 4.3.0 (inicio da Fase 2: Python nativo)
+-----------------
+* Python 3.14 nativo (pacote oficial de python.org) num processo isolado, sem permissao, so em 64 bits:
+  Quil.python com engine 'native'; arquivos e internet pelo modulo "quil" dentro do Python. Sem pip.
+  Testado no emulador (x86_64 e ARM64 traduzido); NAO testado em aparelho fisico. Exemplo: exemplos\v4\python-lab.html.
+* ONNX: causa da queda em ARM64 isolada (biblioteca da Microsoft sob o tradutor do emulador); o Quil agora recusa com
+  erro claro nesse caso. Celular real continua sem teste.
+* WebRTC: mais duas barreiras medidas e furadas; registrado como bloqueado (docs\V45-LIMITES-MEDIDOS.md).
+* Proximo trabalho, em ordem: docs\MATRIZ-V45.md, secao "Proximo trabalho".
+* Python nativo: os arquivos vem de tools\python\preparar.py (pacotes de python.org, SHA-256 conferido), gerando
+  app\src\main\jniLibsPython\<abi>\ e native\python\<abi>\include\.
+
+O QUE HA NA 4.2.0 (Fase 1 da especificacao V4.5: fundacao, compatibilidade e isolamento)
+-----------------
+* Um unico APK para Android 8 (API 26) ou mais novo, em arm64-v8a, armeabi-v7a, x86_64 e x86.
+  Testado so no Android 17 (emulador x86_64); Android 8 a 16, 32 bits e aparelho fisico NAO foram testados.
+* Comando de um app no Quil.shell deixou de ser legivel pelo comando isolado de outro app.
+* Token do Git sai do texto puro: fica cifrado no cofre do app.
+* Limite medido e NAO corrigido: WebRTC passa mesmo com a internet negada (docs\V45-LIMITES-MEDIDOS.md).
+* RISCO: ONNX (Quil.models) falhou com as bibliotecas ARM64 no tradutor do emulador. Antes de depender dele num
+  celular, rode exemplos\v4\diagnostico-aparelho.html nele.
+* O resto da V4.5 (aceleracao, hardware, conexoes, backup total, Feedback e Erros...) NAO esta feito:
+  docs\MATRIZ-V45.md.
+
+O QUE HA NA 4.1.0 (fim da dependencia do Termux, menos o link publico)
+-----------------
+* Porta do Linux na rede (Quil.linux.expose): servidores da maquina acessiveis pelo navegador e por outros aparelhos.
+* Servidor SSH no Linux interno (so chave publica).
+* Continuar rodando com o app fechado (Quil.background.keepAlive(true, {afterClose: true}), confirmado pelo usuario).
+* App antigo que pede "termux" funciona sem o Termux instalado (Linux interno, com pkg e caminhos do Termux).
+* Continua so pelo Termux: link publico (Quil.tunnel) e comandos agendados do Termux.
+
+O QUE HA NA 4.0.0
+-----------------
+* Linux interno, sem Termux: Alpine 3.24 (32 bits) numa maquina virtual dentro do proprio app (permissao "linux"):
+  Bash, Python, Git, pacotes (apk), GCC, Node, FFmpeg, servidores e terminal real. Disco separado por app.
+  E emulado: bem mais lento que o processador do celular; CMake e programas SSE4/AVX/64 bits nao rodam.
+* IA no aparelho: modelos de linguagem GGUF (llama.cpp) em processo isolado.
+* Computacao: perfil do aparelho, compute shaders na GPU (OpenGL ES 3.1) em processo isolado, medicao CPU x GPU.
+* Banco de dados cifrado (SQLCipher) em Quil.sql.
+* Tela "Sobre" com licencas e o aviso do ARCore.
+O que NAO ha (NPU, DSP, Vulkan, QEMU, instalacao por partes...): docs\AUDITORIA-V4.md.
+Historico: docs\AUDITORIA-V3.md e docs\legado\LEIA-ME-v2.txt.
+
+DOCUMENTOS
+----------
+docs\MATRIZ-V45.md        pedido da V4.5 item por item: o que existe, o que foi testado, o que falta
+docs\V45-LIMITES-MEDIDOS.md  falhas medidas nesta versao (WebRTC, processos isolados)
+docs\AUDITORIA-V4.md      o que foi testado, o que nao foi, riscos e cobertura do pedido da V4
+docs\AUDITORIA-V3.md      especificacao da V3 item por item
+docs\BENCHMARKS.md        desempenho da V3 medido no emulador
+docs\CATALOGO-APPS.md     o que da para construir
+docs\DEPENDENCIAS.md      bibliotecas, arquivos embutidos e licencas
+skill\quil-app-builder\   a skill para agentes de codigo (tambem dentro do app, na tela "Skill")
+
+COMO ABRIR E RODAR (Android Studio)
+-----------------------------------
+1. File > Open > C:\PROJETOS ANDROID\QuilProduction  (espere o Gradle sincronizar).
+2. Gradle JDK: use o jbr-21 (C:\Users\<voce>\.jdks\jbr-21...). O JBR 25 do Studio recente NAO roda o Gradle 8.13.
+3. SDK: NDK 29.0.14206865 e CMake 3.31.6 (necessarios para o llama.cpp).
+4. Escolha um aparelho/emulador (API 26 ou mais; testado so na API 37) e clique em Run.
+Linha de comando:  gradlew.bat assembleDebug   (JAVA_HOME = JDK 21)
+O build debug usa applicationId com sufixo ".debug": instala AO LADO do release.
+
+LINUX INTERNO: IMAGEM
+---------------------
+app\src\main\assets\linux\ guarda o motor (v86), o kernel e o disco comprimido. Para refazer a imagem (no WSL, como
+root, com o minirootfs e o apk-tools-static baixados):
+  tools\linux\construir_imagem.sh <downloads> <saida>   e copiar a saida para assets\linux\
+Testar fora do Android:  node tools\linux\testar_vm.mjs <pacote-v86> <saida> tools\linux\roteiro-basico.json
+
+TESTES
+------
+Automaticos:     gradlew.bat testDebugUnitTest lintDebug
+Instrumentados:  gradlew.bat assembleDebug assembleDebugAndroidTest, instalar os dois APKs e
+                 adb shell am instrument -w com.santiovox.quilproduction.debug.test/androidx.test.runner.AndroidJUnitRunner
+                 (nao use connectedAndroidTest: ele desinstala o app de teste e apaga os dados)
+Skill:           node --test skill\quil-app-builder\tests\validate.test.mjs
+Paridade:        node tools\sdk-check.mjs ; node tools\dts-check.mjs ; python tools\build-skill.py --check
+No aparelho:     exemplos\v4\diagnostico-aparelho.html (comece por ele); exemplos\v4\ (linux, ia, agendamento) e
+                 exemplos\v3\
+Depois de mudar o SDK: python tools\build-skill.py ; mudou dependencia: tools\deps.py e tools\licencas.py
+
+TERMUX (opcional desde a 4.0)
+-----------------------------
+Apps que declaram so "termux" usam o app Termux se ele estiver instalado (desempenho nativo, tunel publico); sem ele,
+desde a 4.5.0 rodam no Termux interno do Quil (antes: no Linux interno, que continua com backend 'linux'). Apps que
+declaram "linux" usam a maquina virtual e nao precisam de nada instalado.
+
+RELEASE ASSINADO
+----------------
+entrega\QuilProduction-v4.3.0-53-release.apk (instalar direto) e .aab (Google Play), mais INFO-PUBLICACAO.txt.
+Chave: keystore\ + keystore.properties (SENHAS SO LA). FACA BACKUP dos dois em local privado: sem a chave nao ha
+como publicar atualizacoes que instalem por cima. Nunca envie nem versione.
+
+ANTES DE PUBLICAR PARA TERCEIROS
+--------------------------------
+* Na Play Console: declaracoes de saude (Conexao Saude), servico em primeiro plano de captura de tela, VpnService,
+  "Acesso a todos os arquivos" e outras permissoes sensiveis (a politica da Play nao foi analisada por completo).
+  O Linux interno baixa programas dentro de uma maquina virtual (excecao da politica de codigo baixado).
+* Testar num aparelho fisico (exemplos\v3\hardware\LEIA-ME.md).
+
+ESTRUTURA
+---------
+app/src/main/java/com/santiovox/quilproduction/
+  QuilApp, MainActivity, RunnerActivity, CameraActivity, ArActivity, HealthRationaleActivity
+  data/        Room v5 (migracoes 1 a 5), AppRepository, VersionStore, AppRegistry
+  manifest/    ManifestScanner, Compatibility, PackageSignature
+  permissions/ QuilPermission (34 ids)
+  importer/    ImportStager, BundleExtractor
+  runtime/     PermissionGate, QuilBridge, BridgeMethods + um modulo por namespace; LinuxModule, LlmModule,
+               HardwareModule, GpuSandbox, LlmSandbox, SqlEngine, OnnxSandbox, ShellSandbox...
+  ui/          Home, Import, Details, About, PermissionDialog, Runner, DebugPanel, Skill
+app/src/main/cpp/      ponte JNI do llama.cpp (fontes em native\llama.cpp)
+app/src/main/assets/   quil-sdk.js + sdk\, linux\, licencas\, runtimes\, tessdata\, skill\
+tools/linux/           construcao e teste da imagem do Linux
+
+SEGURANCA (resumo)
+------------------
+* Origem isolada por app (https://<id>.invalid/); outro app = bloqueado (teste instrumentado com 28 tentativas).
+* A ponte so aceita a origem do app; o Kotlin sabe quem chama e confere a permissao a cada chamada.
+* Codigo nao confiavel so isolado: shell, WASM, ONNX, modelos de linguagem e GPU em processos isolados; o Linux
+  interno e uma maquina virtual dentro da pagina do app, e a rede dela passa pelas permissoes do app.
+* Termux e um app separado (UID proprio), mas todos os apps com "termux" compartilham esse mesmo ambiente.
+* Rede por destino (internet, rede local, o proprio aparelho), DNS conferido, credenciais nao seguem redirecionamento.
+
+LICOES TECNICAS
+---------------
+* WebView direto em AndroidView do Compose zera vh/dvh: o RunnerScreen o envolve num FrameLayout.
+* Soquete na thread principal lanca NetworkOnMainThreadException: E/S da ponte em Dispatchers.IO.
+* Kotlin toList() em colecao concorrente pode lancar NoSuchElementException: use ArrayList(colecao).
+* Bibliotecas podem trazer provedores que rodam sozinhos (ONNX Runtime trazia telemetria): ha teste que trava isso.
+* Assets sao comprimidos no APK: openFd falha neles (base.pack vai sem compressao).
+* Android 10+ nao executa arquivo gravado pelo app; processo isolado executa so o que vem no APK.
+* llama.cpp com todos os nucleos fica ~4x mais lento: deixe dois livres.
+* WebView sem janela e congelado pelo Chromium ~5 min depois (mesmo com servico em primeiro plano): para rodar fechado
+  ele vai para uma Presentation em VirtualDisplay particular (runtime/OffscreenWindow.kt). Testar por mais de 7 min.
+* O nc do BusyBox nao encerra quando o servidor fecha e a entrada segue aberta: o repasse de portas usa bash /dev/tcp.
+* Banco corrompido: o Android apagaria o arquivo por padrao; o SqlEngine nunca apaga.
+
+Compilacao testada com: AGP 8.13.2, Gradle 8.13, Kotlin 2.1.21, JDK 21, NDK 29.0.14206865, CMake 3.31.6,
+compileSdk/targetSdk 36, minSdk 26.

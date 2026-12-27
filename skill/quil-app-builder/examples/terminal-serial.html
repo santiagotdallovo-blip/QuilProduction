@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Monitor Serial</title>
+<script type="quil+json">
+{ "id": "com.quil.exemplo.serial", "name": "Monitor Serial", "version": "1.0.1", "minQuil": "3.0.0",
+  "display": "immersive",
+  "description": "Monitor serial para Arduino/ESP32 por cabo USB (OTG) ou Bluetooth SPP.", "permissions": ["usb", "bluetooth"],
+  "optional": ["usbHost", "bluetooth"] }
+</script>
+<script type="application/quil-dev+json">
+{
+ "appVersion": "1.0.1",
+ "changes": [
+  "botão Enviar feedback (Quil.feedback.open) e estas notas da versão, como o padrão da skill pede"
+ ],
+ "pending": [
+  "adaptador USB serial ou módulo Bluetooth SPP"
+ ],
+ "limitations": [
+  "a taxa e o formato da porta precisam bater com o dispositivo"
+ ],
+ "testsDone": [
+  "validador da skill sem erro nem aviso"
+ ],
+ "testsNotDone": [
+  "aparelho físico"
+ ],
+ "fixedIssues": []
+}
+</script>
+<script type="application/quil-limitations+json">
+{ "schemaVersion": 1, "items": [] }
+</script>
+<style>
+  :root { color-scheme: dark; } * { box-sizing: border-box; }
+  body { margin: 0; padding: 14px; background: #10131b; color: #e6e8ef; font: 15px/1.45 system-ui, sans-serif; }
+  select, input, button { font: inherit; border-radius: 12px; border: 1px solid #3a4052; background: #1a1e29; color: inherit; padding: 8px; min-height: 48px; }
+  .linha { display: flex; gap: 8px; margin-bottom: 8px; flex-wrap: wrap; } .linha > * { flex: 1; min-width: 0; }
+  pre { background: #0b0d12; padding: 10px; border-radius: 12px; height: 50dvh; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Monitor Serial</h1>
+  <button id="feedback-app" type="button">Enviar feedback</button>
+  <div class="linha"><select id="porta" aria-label="Porta"></select><select id="baud" aria-label="Velocidade"><option>9600</option><option selected>115200</option><option>57600</option><option>38400</option></select></div>
+  <div class="linha"><button id="atualizar">Atualizar lista</button><button id="conectar">Conectar</button></div>
+  <pre id="log"></pre>
+  <div class="linha"><input id="texto" placeholder="Enviar…" aria-label="Texto para enviar"><button id="enviar">Enviar</button></div>
+<script>
+(function () {
+  'use strict';
+  const $ = (id) => document.getElementById(id);
+  const log = (t) => { $('log').textContent = ($('log').textContent + t).slice(-20000); $('log').scrollTop = 1e9; };
+  let canal = null, portas = [];
+  async function listar() {
+    portas = [];
+    const itens = [];
+    try { (await Quil.serial.list()).forEach((p) => itens.push({ tipo: 'usb', id: p.name, nome: 'USB ' + (p.product || p.serialDriver) })); } catch (e) { log('[USB] ' + e.message + '\n'); }
+    try { (await Quil.bluetooth.paired()).forEach((d) => itens.push({ tipo: 'bt', id: d.address, nome: 'BT ' + (d.name || d.address) })); } catch (e) { log('[Bluetooth] ' + e.message + '\n'); }
+    portas = itens;
+    $('porta').replaceChildren(...itens.map((p, i) => new Option(p.nome, String(i))));
+    if (!itens.length) log('Nada encontrado: ligue o cabo OTG ou pareie o módulo nas configurações do Android.\n');
+  }
+  async function desconectar() { if (canal) { const c = canal; canal = null; await c.close().catch(() => {}); } $('conectar').textContent = 'Conectar'; }
+  $('atualizar').onclick = () => (window.Quil ? listar() : log('Abra no Quil Production.\n'));
+  $('conectar').onclick = async () => {
+    if (!window.Quil) return log('Abra no Quil Production.\n');
+    if (canal) return desconectar();
+    const p = portas[Number($('porta').value)];
+    if (!p) return log('Escolha uma porta.\n');
+    try {
+      canal = p.tipo === 'usb' ? await Quil.serial.open(p.id, { baudRate: Number($('baud').value) }) : await Quil.bluetooth.openSerial(p.id);
+      const dec = new TextDecoder();
+      canal.on('data', (b) => log(dec.decode(b, { stream: true })));
+      canal.on('close', () => { canal = null; $('conectar').textContent = 'Conectar'; log('\n[desconectado]\n'); });
+      $('conectar').textContent = 'Desconectar';
+      log('[conectado]\n');
+    } catch (e) { log(e.message + '\n'); }
+  };
+  $('enviar').onclick = async () => { if (!canal) return; try { await canal.write($('texto').value + '\n'); $('texto').value = ''; } catch (e) { log(e.message + '\n'); } };
+  if (window.Quil) listar();
+})();
+</script>
+</main>
+<script>
+// Feedback do app (Quil 4.4.0 ou mais novo): o Quil guarda a mensagem com a versão e os erros recentes; fora do Quil o botão some
+(function () {
+  var b = document.getElementById('feedback-app');
+  if (!b) return;
+  if (!window.Quil || !window.Quil.feedback) { b.hidden = true; return; }
+  b.onclick = function () {
+    Quil.feedback.open({ screen: 'inicio' }).catch(function (e) { b.textContent = 'Feedback indisponível (' + (e.code || e.message) + ')'; });
+  };
+})();
+</script>
+</body>
+</html>

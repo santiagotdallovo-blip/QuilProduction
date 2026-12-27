@@ -1,0 +1,10 @@
+#!/bin/sh
+# Guarda a lista de pacotes (para reinstalar numa imagem nova) e deixa os dois discos limpos.
+[ -d /root/.quil ] || mkdir -p /root/.quil
+cp /etc/apk/world /root/.quil/apk-world 2>/dev/null
+cd /
+sync
+swapoff -a 2>/dev/null
+mount -o remount,ro /mnt/dados 2>/dev/null
+mount -o remount,ro / 2>/dev/null
+sync

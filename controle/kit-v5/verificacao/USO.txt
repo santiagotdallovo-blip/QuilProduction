@@ -1,0 +1,25 @@
+VERIFICADOR LOCAL DO SDK EXTRAÍDO DO APK
+
+Para o agente rodar na máquina de desenvolvimento. Requer Python 3.9+ e Node.js 18+ no PATH. Testado com Node.js 24.24.0. Não usa rede, não instala o APK, não altera fontes e não exige o celular do proprietário. Executa validate.mjs e código JS extraídos do APK. Use apenas com artefatos próprios de confiança. A ponte nativa é simulada. O contexto JS não é uma barreira de segurança para arquivos desconhecidos.
+
+No terminal do Android Studio, a partir da pasta verificacao, ajuste o caminho real do arquivo.
+
+Windows
+py -3 verificar.py "C:\Pasta\QuilProduction-v4.9.0-60-checkpoint-v5.apk"
+
+Linux ou macOS
+python3 verificar.py "/pasta/QuilProduction-v4.9.0-60-checkpoint-v5.apk"
+
+Para um APK novo produzido e revisado pela equipe, o hash será diferente. Nesse caso, acrescente --confiavel ao comando. Não use o parâmetro com APKs de origem incerta. O script recusa hashes diferentes do build 60 por padrão.
+
+No build 60 de referência, os nove controles passaram e oito expectativas não foram atendidas. A saída 1 é intencional enquanto houver falha. Compare com resultado-4.9.txt. A saída 0 indica que as verificações deste script passaram. Erro de ambiente ou mudança do formato interno pode produzir uma exceção, que deve ser investigada separadamente. Se o formato do SDK mudar, adapte o verificador sem enfraquecer o comportamento esperado.
+
+C01 a C09 — controles de bundle, notas JSON, ES module, relatórios, permissão de aceleração e catálogos.
+R1 — preservação de tensores com nome _meta e Y na camada JavaScript. A simulação não testa o ONNX Runtime físico.
+R2a e R2b — verificação de aviso ou erro sobre permissão nnapi e versão mínima em mensagens do validador. A identificação textual pode precisar acompanhar novos códigos de diagnóstico.
+R3a e R3b — os dois templates devem declarar a política imersiva.
+R4a e R4b — a ferramenta com entry ausente deve ser recusada no diretório e no arquivo ZIP com extensão .quil. Acrescente no projeto teste de função ausente e execução de ferramenta real.
+R5 — presença dos campos no schema público de manifesto. Conferir também tipos, valores e documentação.
+R6 — valores para revisão manual, fora da contagem. Consultar o histórico antes de alterar a versão mínima.
+
+Rode também a suíte original com node --test na raiz da ferramenta extraída. Registre o resultado de cada conjunto separadamente. Rode no Android os cenários de UI, revogação, migração e hardware com provas próprias.

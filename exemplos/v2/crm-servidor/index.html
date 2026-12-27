@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CRM Local</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 16px; background: #10131b; color: #e6e8ef; font: 16px/1.5 system-ui, sans-serif; }
+  h1 { font-size: 22px; margin: 0 0 4px; } .sub { color: #9aa3c0; margin-bottom: 16px; }
+  button { font: inherit; min-height: 48px; padding: 0 18px; border-radius: 12px; border: 1px solid #3a4052; background: #1a1e29; color: inherit; margin: 0 8px 8px 0; }
+  button.p { background: #8b7cff; color: #10131b; border-color: #8b7cff; font-weight: 600; }
+  .box { background: #171b26; border: 1px solid #262c3c; border-radius: 14px; padding: 14px; margin-bottom: 12px; }
+  code { background: #0c0e13; padding: 2px 6px; border-radius: 6px; word-break: break-all; }
+  #msg { color: #ffc857; min-height: 1.4em; }
+</style>
+</head>
+<body>
+<h1>CRM Local</h1>
+<div class="sub">O celular vira o servidor: a equipe acessa pelo navegador, no mesmo Wi-Fi.</div>
+<div class="box">
+  <button id="start" class="p">Iniciar servidor</button>
+  <button id="stop" disabled>Parar</button>
+  <div id="msg"></div>
+  <div id="info" style="margin-top:8px"></div>
+</div>
+<div class="box">
+  <div>Clientes cadastrados: <b id="count">0</b> · Conectados agora: <b id="conn">0</b></div>
+</div>
+<script src="app.js"></script>
+</body>
+</html>

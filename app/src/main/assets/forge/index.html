@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>@titulo@</title>
+<style>
+:root{color-scheme:light dark}
+body{margin:0;min-height:100dvh;font:16px/1.5 system-ui,sans-serif;background:light-dark(#fbfaf7,#11141b);color:light-dark(#1d1f24,#e9ebf0)}
+#app:empty{display:none}
+#saida{margin:0;padding:max(16px,env(safe-area-inset-top)) 16px 16px;white-space:pre-wrap;overflow-wrap:anywhere;font:15px/1.55 ui-monospace,monospace}
+#saida:empty{display:none}
+.erro{color:light-dark(#a3261c,#ff9d92)}
+</style></head><body><main id="app"></main><pre id="saida" aria-live="polite"></pre>
+<script>
+// Página de um programa criado com uma linguagem da Oficina do Quil. O programa recebe: print(...), app (elemento da página) e projeto.
+const projeto = /*@projeto*/null;
+const saida = document.getElementById('saida'), app = document.getElementById('app');
+function print(...a) { saida.append(a.map(x => typeof x === 'string' ? x : JSON.stringify(x)).join(' ') + '\n'); }
+let mapa = null;
+/** Linha do programa original a partir da linha do JavaScript gerado (mapa de origem v3). */
+function origem(linha, coluna) {
+  if (!mapa || !mapa.mappings) return null;
+  const L = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+  let fonte = 0, ol = 0, oc = 0, achou = null;
+  mapa.mappings.split(';').slice(0, linha).forEach((seg, i) => {
+    let gc = 0;
+    for (const s of seg ? seg.split(',') : []) {
+      const v = []; let n = 0, k = 0;
+      for (const ch of s) { const d = L.indexOf(ch); n |= (d & 31) << k; if (d & 32) k += 5; else { v.push(n & 1 ? -(n >> 1) : n >> 1); n = 0; k = 0; } }
+      gc += v[0]; if (v.length > 3) { fonte += v[1]; ol += v[2]; oc += v[3]; if (i < linha - 1 || gc <= coluna) achou = { linha: ol + 1, coluna: oc + 1 }; }
+    }
+  });
+  return achou;
+}
+function falha(e, linha, coluna) {
+  const onde = linha ? origem(linha, coluna || 0) : null;
+  const s = document.createElement('span'); s.className = 'erro';
+  s.textContent = (projeto ? projeto.main : 'programa') + (onde ? ', linha ' + onde.linha : '') + ': ' + (e && e.message || e) + '\n';
+  saida.append(s);
+}
+// o erro pode nascer na biblioteca da linguagem: a linha do programa está na pilha
+function lugar(e) { const m = /programa\.js:(\d+):(\d+)/.exec(e && e.stack || ''); return m ? [+m[1], +m[2]] : []; }
+addEventListener('error', ev => { const p = lugar(ev.error), no = /programa\.js/.test(ev.filename || ''); if (no || p.length) ev.preventDefault(); falha(ev.error || ev.message, ...(p.length ? p : no ? [ev.lineno, ev.colno] : [])); });
+addEventListener('unhandledrejection', ev => falha(ev.reason, ...lugar(ev.reason)));
+(async () => {
+  try { mapa = await (await fetch('programa.js.map')).json(); } catch (_) {}
+  for (const src of ['lingua/biblioteca.js', 'programa.js']) await new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = no; document.body.append(s); });
+  document.documentElement.dataset.pronto = '1';
+})();
+</script></body></html>

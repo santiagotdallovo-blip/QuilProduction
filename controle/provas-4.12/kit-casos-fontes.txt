@@ -1,0 +1,16 @@
+versão 4.11.0 {
+  fileBytes: 262144,
+  tools: 64,
+  schemaChars: 32768,
+  schemaDepth: 16,
+  entryBytes: 1000000
+}
+OK N2 {"falta":[true,true],"comPermissao":[false,false],"exports":false}
+OK N3 {"falso":false,"real":true}
+OK N5 {"exemplos":9,"faltam":[],"issues":0}
+OK N1 {"antes":{"out":"cancelled","trace":[],"inv":0,"open":0,"close":0},"durante":{"out":"cancelled","trace":["fs.openRead","files.close"],"inv":0,"open":1,"close":1},"normal":{"out":"resolveu","trace":["fs.openRead","nexus.invoke","files.close"],"inv":1,"open":1,"close":1}}
+# pass 51
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0

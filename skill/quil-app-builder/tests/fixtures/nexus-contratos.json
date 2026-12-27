@@ -1,0 +1,1880 @@
+{
+ "descricao": "Casos do contrato quil.exports.json lidos pelo validador JS (validate.mjs checkExports) e pelo Kotlin (NexusContractParser): os dois lados precisam concordar em quais ferramentas são válidas e se o arquivo é aceito.",
+ "cases": [
+  {
+   "name": "exemplo mínimo do Master (5.4)",
+   "doc": {
+    "schemaVersion": 1,
+    "tools": [
+     {
+      "id": "imagem.ocr",
+      "version": "1.2.0",
+      "description": "Extrai texto em português e inglês de uma imagem local.",
+      "entry": "tools/ocr.mjs",
+      "handler": "extract",
+      "runtime": "js",
+      "inputSchema": {
+       "type": "object",
+       "required": [
+        "imageHandle"
+       ],
+       "properties": {
+        "imageHandle": {
+         "type": "string"
+        }
+       },
+       "additionalProperties": false
+      },
+      "outputSchema": {
+       "type": "object",
+       "required": [
+        "text"
+       ],
+       "properties": {
+        "text": {
+         "type": "string"
+        }
+       },
+       "additionalProperties": false
+      },
+      "effects": [
+       "read_granted_image"
+      ],
+      "network": false,
+      "timeoutMs": 15000
+     }
+    ]
+   },
+   "validTools": [
+    "imagem.ocr"
+   ],
+   "badIndexes": [],
+   "fileOk": true
+  },
+  {
+   "name": "todos os campos opcionais da 4.11.0",
+   "doc": {
+    "schemaVersion": 1,
+    "tools": [
+     {
+      "id": "imagem.ocr",
+      "version": "1.2.0",
+      "description": "Extrai texto em português e inglês de uma imagem local.",
+      "entry": "tools/ocr.mjs",
+      "handler": "extract",
+      "runtime": "js",
+      "inputSchema": {
+       "type": "object",
+       "required": [
+        "imageHandle"
+       ],
+       "properties": {
+        "imageHandle": {
+         "type": "string"
+        }
+       },
+       "additionalProperties": false
+      },
+      "outputSchema": {
+       "type": "object",
+       "required": [
+        "text"
+       ],
+       "properties": {
+        "text": {
+         "type": "string"
+        }
+       },
+       "additionalProperties": false
+      },
+      "effects": [
+       "read_granted_image"
+      ],
+      "network": false,
+      "timeoutMs": 15000,
+      "title": "OCR local",
+      "permissions": [
+       "storage.files"
+      ],
+      "cost": {
+       "kind": "local",
+       "estimatedMs": 800,
+       "memoryMb": 120,
+       "notes": "Tesseract"
+      },
+      "locality": "device",
+      "languages": [
+       "por",
+       "eng"
+      ],
+      "idempotent": true
+     }
+    ]
+   },
+   "validTools": [
+    "imagem.ocr"
+   ],
+   "badIndexes": [],
+   "fileOk": true
+  },
+  {
+   "name": "ferramenta de rede coerente",
+   "doc": {
+    "schemaVersion": 1,
+    "tools": [
+     {
+      "id": "imagem.ocr",
+      "version": "1.2.0",
+      "description": "Extrai texto em português e inglês de uma imagem local.",
+      "entry": "tools/ocr.mjs",
+      "handler": "extract",
+      "runtime": "js",
+      "inputSchema": {
+       "type": "object",
+       "required": [
+        "imageHandle"
+       ],
+       "properties": {
+        "imageHandle": {
+         "type": "string"
+        }
+       },
+       "additionalProperties": false
+      },
+      "outputSchema": {
+       "type": "object",
+       "required": [
+        "text"
+       ],
+       "properties": {
+        "text": {
+         "type": "string"
+        }
+       },
+       "additionalProperties": false
+      },
+      "effects": [
+       "read_granted_image"
+      ],
+      "network": true,
+      "timeoutMs": 15000,
+      "locality": "internet",
+      "cost": {
+       "kind": "network",
+       "estimatedMs": 2500
+      },
+      "permissions": [
+       "network.internet"
+      ]
+     }
+    ]
+   },
+   "validTools": [
+    "imagem.ocr"
+   ],
+   "badIndexes": [],
+   "fileOk": true
+  },
+  {
+   "name": "entrada embutida no HTML (#bloco)",
+   "doc": {
+    "schemaVersion": 1,
+    "tools": [
+     {
+      "id": "imagem.ocr",
+      "version": "1.2.0",
+      "description": "Extrai texto em português e inglês de uma imagem local.",
+      "entry": "#ocr",
+      "handler": "extract",
+      "runtime": "js",
+      "inputSchema": {
+       "type": "object",
+       "required": [
+        "imageHandle"
+       ],
+       "properties": {
+        "imageHandle": {
+         "type": "string"
+        }
+       },
+       "additionalProperties": false
+      },
+      "outputSchema": {
+       "type": "object",
+       "required": [
+        "text"
+       ],
+       "properties": {
+        "text": {
+         "type": "string"
+        }
+       },
+       "additionalProperties": false
+      },
+      "effects": [
+       "read_granted_image"
+      ],
+      "network": false,
+      "timeoutMs": 15000
+     }
+    ]
+   },
+   "validTools": [
+    "imagem.ocr"
+   ],
+   "badIndexes": [],
+   "fileOk": true
+  },
+  {
+   "name": "relatório vazio de ferramentas",
+   "doc": {
+    "schemaVersion": 1,
+    "tools": []
+   },
+   "validTools": [],
+   "badIndexes": [],
+   "fileOk": true
+  },
+  {
+   "name": "versão sem três números",
+   "doc": {
+    "schemaVersion": 1,
+    "tools": [
+     {
+      "id": "imagem.ocr",
+      "version": "1.2",
+      "description": "Extrai texto em português e inglês de uma imagem local.",
+      "entry": "tools/ocr.mjs",
+      "handler": "extract",
+      "runtime": "js",
+      "inputSchema": {
+       "type": "object",
+       "required": [
+        "imageHandle"
+       ],
+       "properties": {
+        "imageHandle": {
+         "type": "string"
+        }
+       },
+       "additionalProperties": false
+      },
+      "outputSchema": {
+       "type": "object",
+       "required": [
+        "text"
+       ],
+       "properties": {
+        "text": {
+         "type": "string"
+        }
+       },
+       "additionalProperties": false
+      },
+      "effects": [
+       "read_granted_image"
+      ],
+      "network": false,
+      "timeoutMs": 15000
+     }
+    ]
+   },
+   "validTools": [],
+   "badIndexes": [
+    0
+   ],
+   "fileOk": true
+  },
+  {
+   "name": "id sem ponto",
+   "doc": {
+    "schemaVersion": 1,
+    "tools": [
+     {
+      "id": "ocr",
+      "version": "1.2.0",
+      "description": "Extrai texto em português e inglês de uma imagem local.",
+      "entry": "tools/ocr.mjs",
+      "handler": "extract",
+      "runtime": "js",
+      "inputSchema": {
+       "type": "object",
+       "required": [
+        "imageHandle"
+       ],
+       "properties": {
+        "imageHandle": {
+         "type": "string"
+        }
+       },
+       "additionalProperties": false
+      },
+      "outputSchema": {
+       "type": "object",
+       "required": [
+        "text"
+       ],
+       "properties": {
+        "text": {
+         "type": "string"
+        }
+       },
+       "additionalProperties": false
+      },
+      "effects": [
+       "read_granted_image"
+      ],
+      "network": false,
+      "timeoutMs": 15000
+     }
+    ]
+   },
+   "validTools": [],
+   "badIndexes": [
+    0
+   ],
+   "fileOk": true
+  },
+  {
+   "name": "sem descrição",
+   "doc": {
+    "schemaVersion": 1,
+    "tools": [
+     {
+      "id": "imagem.ocr",
+      "version": "1.2.0",
+      "entry": "tools/ocr.mjs",
+      "handler": "extract",
+      "runtime": "js",
+      "inputSchema": {
+       "type": "object",
+       "required": [
+        "imageHandle"
+       ],
+       "properties": {
+        "imageHandle": {
+         "type": "string"
+        }
+       },
+       "additionalProperties": false
+      },
+      "outputSchema": {
+       "type": "object",
+       "required": [
+        "text"
+       ],
+       "properties": {
+        "text": {
+         "type": "string"
+        }
+       },
+       "additionalProperties": false
+      },
+      "effects": [
+       "read_granted_image"
+      ],
+      "network": false,
+      "timeoutMs": 15000
+     }
+    ]
+   },
+   "validTools": [],
+   "badIndexes": [
+    0
+   ],
+   "fileOk": true
+  },
+  {
+   "name": "descrição em branco",
+   "doc": {
+    "schemaVersion": 1,
+    "tools": [
+     {
+      "id": "imagem.ocr",
+      "version": "1.2.0",
+      "description": "   ",
+      "entry": "tools/ocr.mjs",
+      "handler": "extract",
+      "runtime": "js",
+      "inputSchema": {
+       "type": "object",
+       "required": [
+        "imageHandle"
+       ],
+       "properties": {
+        "imageHandle": {
+         "type": "string"
+        }
+       },
+       "additionalProperties": false
+      },
+      "outputSchema": {
+       "type": "object",
+       "required": [
+        "text"
+       ],
+       "properties": {
+        "text": {
+         "type": "string"
+        }
+       },
+       "additionalProperties": false
+      },
+      "effects": [
+       "read_granted_image"
+      ],
+      "network": false,
+      "timeoutMs": 15000
+     }
+    ]
+   },
+   "validTools": [],
+   "badIndexes": [
+    0
+   ],
+   "fileOk": true
+  },
+  {
+   "name": "entry com ..",
+   "doc": {
+    "schemaVersion": 1,
+    "tools": [
+     {
+      "id": "imagem.ocr",
+      "version": "1.2.0",
+      "description": "Extrai texto em português e inglês de uma imagem local.",
+      "entry": "../x.mjs",
+      "handler": "extract",
+      "runtime": "js",
+      "inputSchema": {
+       "type": "object",
+       "required": [
+        "imageHandle"
+       ],
+       "properties": {
+        "imageHandle": {
+         "type": "string"
+        }
+       },
+       "additionalProperties": false
+      },
+      "outputSchema": {
+       "type": "object",
+       "required": [
+        "text"
+       ],
+       "properties": {
+        "text": {
+         "type": "string"
+        }
+       },
+       "additionalProperties": false
+      },
+      "effects": [
+       "read_granted_image"
+      ],
+      "network": false,
+      "timeoutMs": 15000
+     }
+    ]
+   },
+   "validTools": [],
+   "badIndexes": [
+    0
+   ],
+   "fileOk": true
+  },
+  {
+   "name": "entry com caractere proibido",
+   "doc": {
+    "schemaVersion": 1,
+    "tools": [
+     {
+      "id": "imagem.ocr",
+      "version": "1.2.0",
+      "description": "Extrai texto em português e inglês de uma imagem local.",
+      "entry": "tools/o cr.mjs",
+      "handler": "extract",
+      "runtime": "js",
+      "inputSchema": {
+       "type": "object",
+       "required": [
+        "imageHandle"
+       ],
+       "properties": {
+        "imageHandle": {
+         "type": "string"
+        }
+       },
+       "additionalProperties": false
+      },
+      "outputSchema": {
+       "type": "object",
+       "required": [
+        "text"
+       ],
+       "properties": {
+        "text": {
+         "type": "string"
+        }
+       },
+       "additionalProperties": false
+      },
+      "effects": [
+       "read_granted_image"
+      ],
+      "network": false,
+      "timeoutMs": 15000
+     }
+    ]
+   },
+   "validTools": [],
+   "badIndexes": [
+    0
+   ],
+   "fileOk": true
+  },
+  {
+   "name": "handler inválido",
+   "doc": {
+    "schemaVersion": 1,
+    "tools": [
+     {
+      "id": "imagem.ocr",
+      "version": "1.2.0",
+      "description": "Extrai texto em português e inglês de uma imagem local.",
+      "entry": "tools/ocr.mjs",
+      "handler": "1abc",
+      "runtime": "js",
+      "inputSchema": {
+       "type": "object",
+       "required": [
+        "imageHandle"
+       ],
+       "properties": {
+        "imageHandle": {
+         "type": "string"
+        }
+       },
+       "additionalProperties": false
+      },
+      "outputSchema": {
+       "type": "object",
+       "required": [
+        "text"
+       ],
+       "properties": {
+        "text": {
+         "type": "string"
+        }
+       },
+       "additionalProperties": false
+      },
+      "effects": [
+       "read_granted_image"
+      ],
+      "network": false,
+      "timeoutMs": 15000
+     }
+    ]
+   },
+   "validTools": [],
+   "badIndexes": [
+    0
+   ],
+   "fileOk": true
+  },
+  {
+   "name": "runtime desconhecido",
+   "doc": {
+    "schemaVersion": 1,
+    "tools": [
+     {
+      "id": "imagem.ocr",
+      "version": "1.2.0",
+      "description": "Extrai texto em português e inglês de uma imagem local.",
+      "entry": "tools/ocr.mjs",
+      "handler": "extract",
+      "runtime": "ruby",
+      "inputSchema": {
+       "type": "object",
+       "required": [
+        "imageHandle"
+       ],
+       "properties": {
+        "imageHandle": {
+         "type": "string"
+        }
+       },
+       "additionalProperties": false
+      },
+      "outputSchema": {
+       "type": "object",
+       "required": [
+        "text"
+       ],
+       "properties": {
+        "text": {
+         "type": "string"
+        }
+       },
+       "additionalProperties": false
+      },
+      "effects": [
+       "read_granted_image"
+      ],
+      "network": false,
+      "timeoutMs": 15000
+     }
+    ]
+   },
+   "validTools": [],
+   "badIndexes": [
+    0
+   ],
+   "fileOk": true
+  },
+  {
+   "name": "sem inputSchema",
+   "doc": {
+    "schemaVersion": 1,
+    "tools": [
+     {
+      "id": "imagem.ocr",
+      "version": "1.2.0",
+      "description": "Extrai texto em português e inglês de uma imagem local.",
+      "entry": "tools/ocr.mjs",
+      "handler": "extract",
+      "runtime": "js",
+      "outputSchema": {
+       "type": "object",
+       "required": [
+        "text"
+       ],
+       "properties": {
+        "text": {
+         "type": "string"
+        }
+       },
+       "additionalProperties": false
+      },
+      "effects": [
+       "read_granted_image"
+      ],
+      "network": false,
+      "timeoutMs": 15000
+     }
+    ]
+   },
+   "validTools": [],
+   "badIndexes": [
+    0
+   ],
+   "fileOk": true
+  },
+  {
+   "name": "inputSchema com $ref não é suportado",
+   "doc": {
+    "schemaVersion": 1,
+    "tools": [
+     {
+      "id": "imagem.ocr",
+      "version": "1.2.0",
+      "description": "Extrai texto em português e inglês de uma imagem local.",
+      "entry": "tools/ocr.mjs",
+      "handler": "extract",
+      "runtime": "js",
+      "inputSchema": {
+       "type": "object",
+       "properties": {
+        "a": {
+         "$ref": "#/x"
+        }
+       }
+      },
+      "outputSchema": {
+       "type": "object",
+       "required": [
+        "text"
+       ],
+       "properties": {
+        "text": {
+         "type": "string"
+        }
+       },
+       "additionalProperties": false
+      },
+      "effects": [
+       "read_granted_image"
+      ],
+      "network": false,
+      "timeoutMs": 15000
+     }
+    ]
+   },
+   "validTools": [],
+   "badIndexes": [
+    0
+   ],
+   "fileOk": true
+  },
+  {
+   "name": "required cita campo que não existe",
+   "doc": {
+    "schemaVersion": 1,
+    "tools": [
+     {
+      "id": "imagem.ocr",
+      "version": "1.2.0",
+      "description": "Extrai texto em português e inglês de uma imagem local.",
+      "entry": "tools/ocr.mjs",
+      "handler": "extract",
+      "runtime": "js",
+      "inputSchema": {
+       "type": "object",
+       "required": [
+        "z"
+       ],
+       "properties": {
+        "a": {
+         "type": "string"
+        }
+       }
+      },
+      "outputSchema": {
+       "type": "object",
+       "required": [
+        "text"
+       ],
+       "properties": {
+        "text": {
+         "type": "string"
+        }
+       },
+       "additionalProperties": false
+      },
+      "effects": [
+       "read_granted_image"
+      ],
+      "network": false,
+      "timeoutMs": 15000
+     }
+    ]
+   },
+   "validTools": [],
+   "badIndexes": [
+    0
+   ],
+   "fileOk": true
+  },
+  {
+   "name": "type de esquema inválido",
+   "doc": {
+    "schemaVersion": 1,
+    "tools": [
+     {
+      "id": "imagem.ocr",
+      "version": "1.2.0",
+      "description": "Extrai texto em português e inglês de uma imagem local.",
+      "entry": "tools/ocr.mjs",
+      "handler": "extract",
+      "runtime": "js",
+      "inputSchema": {
+       "type": "object",
+       "required": [
+        "imageHandle"
+       ],
+       "properties": {
+        "imageHandle": {
+         "type": "string"
+        }
+       },
+       "additionalProperties": false
+      },
+      "outputSchema": {
+       "type": "texto"
+      },
+      "effects": [
+       "read_granted_image"
+      ],
+      "network": false,
+      "timeoutMs": 15000
+     }
+    ]
+   },
+   "validTools": [],
+   "badIndexes": [
+    0
+   ],
+   "fileOk": true
+  },
+  {
+   "name": "effects não é lista de textos",
+   "doc": {
+    "schemaVersion": 1,
+    "tools": [
+     {
+      "id": "imagem.ocr",
+      "version": "1.2.0",
+      "description": "Extrai texto em português e inglês de uma imagem local.",
+      "entry": "tools/ocr.mjs",
+      "handler": "extract",
+      "runtime": "js",
+      "inputSchema": {
+       "type": "object",
+       "required": [
+        "imageHandle"
+       ],
+       "properties": {
+        "imageHandle": {
+         "type": "string"
+        }
+       },
+       "additionalProperties": false
+      },
+      "outputSchema": {
+       "type": "object",
+       "required": [
+        "text"
+       ],
+       "properties": {
+        "text": {
+         "type": "string"
+        }
+       },
+       "additionalProperties": false
+      },
+      "effects": [
+       1
+      ],
+      "network": false,
+      "timeoutMs": 15000
+     }
+    ]
+   },
+   "validTools": [],
+   "badIndexes": [
+    0
+   ],
+   "fileOk": true
+  },
+  {
+   "name": "network não booleano",
+   "doc": {
+    "schemaVersion": 1,
+    "tools": [
+     {
+      "id": "imagem.ocr",
+      "version": "1.2.0",
+      "description": "Extrai texto em português e inglês de uma imagem local.",
+      "entry": "tools/ocr.mjs",
+      "handler": "extract",
+      "runtime": "js",
+      "inputSchema": {
+       "type": "object",
+       "required": [
+        "imageHandle"
+       ],
+       "properties": {
+        "imageHandle": {
+         "type": "string"
+        }
+       },
+       "additionalProperties": false
+      },
+      "outputSchema": {
+       "type": "object",
+       "required": [
+        "text"
+       ],
+       "properties": {
+        "text": {
+         "type": "string"
+        }
+       },
+       "additionalProperties": false
+      },
+      "effects": [
+       "read_granted_image"
+      ],
+      "network": "não",
+      "timeoutMs": 15000
+     }
+    ]
+   },
+   "validTools": [],
+   "badIndexes": [
+    0
+   ],
+   "fileOk": true
+  },
+  {
+   "name": "timeout pequeno demais",
+   "doc": {
+    "schemaVersion": 1,
+    "tools": [
+     {
+      "id": "imagem.ocr",
+      "version": "1.2.0",
+      "description": "Extrai texto em português e inglês de uma imagem local.",
+      "entry": "tools/ocr.mjs",
+      "handler": "extract",
+      "runtime": "js",
+      "inputSchema": {
+       "type": "object",
+       "required": [
+        "imageHandle"
+       ],
+       "properties": {
+        "imageHandle": {
+         "type": "string"
+        }
+       },
+       "additionalProperties": false
+      },
+      "outputSchema": {
+       "type": "object",
+       "required": [
+        "text"
+       ],
+       "properties": {
+        "text": {
+         "type": "string"
+        }
+       },
+       "additionalProperties": false
+      },
+      "effects": [
+       "read_granted_image"
+      ],
+      "network": false,
+      "timeoutMs": 50
+     }
+    ]
+   },
+   "validTools": [],
+   "badIndexes": [
+    0
+   ],
+   "fileOk": true
+  },
+  {
+   "name": "timeout grande demais",
+   "doc": {
+    "schemaVersion": 1,
+    "tools": [
+     {
+      "id": "imagem.ocr",
+      "version": "1.2.0",
+      "description": "Extrai texto em português e inglês de uma imagem local.",
+      "entry": "tools/ocr.mjs",
+      "handler": "extract",
+      "runtime": "js",
+      "inputSchema": {
+       "type": "object",
+       "required": [
+        "imageHandle"
+       ],
+       "properties": {
+        "imageHandle": {
+         "type": "string"
+        }
+       },
+       "additionalProperties": false
+      },
+      "outputSchema": {
+       "type": "object",
+       "required": [
+        "text"
+       ],
+       "properties": {
+        "text": {
+         "type": "string"
+        }
+       },
+       "additionalProperties": false
+      },
+      "effects": [
+       "read_granted_image"
+      ],
+      "network": false,
+      "timeoutMs": 600001
+     }
+    ]
+   },
+   "validTools": [],
+   "badIndexes": [
+    0
+   ],
+   "fileOk": true
+  },
+  {
+   "name": "timeout fracionário",
+   "doc": {
+    "schemaVersion": 1,
+    "tools": [
+     {
+      "id": "imagem.ocr",
+      "version": "1.2.0",
+      "description": "Extrai texto em português e inglês de uma imagem local.",
+      "entry": "tools/ocr.mjs",
+      "handler": "extract",
+      "runtime": "js",
+      "inputSchema": {
+       "type": "object",
+       "required": [
+        "imageHandle"
+       ],
+       "properties": {
+        "imageHandle": {
+         "type": "string"
+        }
+       },
+       "additionalProperties": false
+      },
+      "outputSchema": {
+       "type": "object",
+       "required": [
+        "text"
+       ],
+       "properties": {
+        "text": {
+         "type": "string"
+        }
+       },
+       "additionalProperties": false
+      },
+      "effects": [
+       "read_granted_image"
+      ],
+      "network": false,
+      "timeoutMs": 1500.5
+     }
+    ]
+   },
+   "validTools": [],
+   "badIndexes": [
+    0
+   ],
+   "fileOk": true
+  },
+  {
+   "name": "id repetido: a segunda é recusada",
+   "doc": {
+    "schemaVersion": 1,
+    "tools": [
+     {
+      "id": "imagem.ocr",
+      "version": "1.2.0",
+      "description": "Extrai texto em português e inglês de uma imagem local.",
+      "entry": "tools/ocr.mjs",
+      "handler": "extract",
+      "runtime": "js",
+      "inputSchema": {
+       "type": "object",
+       "required": [
+        "imageHandle"
+       ],
+       "properties": {
+        "imageHandle": {
+         "type": "string"
+        }
+       },
+       "additionalProperties": false
+      },
+      "outputSchema": {
+       "type": "object",
+       "required": [
+        "text"
+       ],
+       "properties": {
+        "text": {
+         "type": "string"
+        }
+       },
+       "additionalProperties": false
+      },
+      "effects": [
+       "read_granted_image"
+      ],
+      "network": false,
+      "timeoutMs": 15000
+     },
+     {
+      "id": "imagem.ocr",
+      "version": "2.0.0",
+      "description": "Extrai texto em português e inglês de uma imagem local.",
+      "entry": "tools/ocr.mjs",
+      "handler": "extract",
+      "runtime": "js",
+      "inputSchema": {
+       "type": "object",
+       "required": [
+        "imageHandle"
+       ],
+       "properties": {
+        "imageHandle": {
+         "type": "string"
+        }
+       },
+       "additionalProperties": false
+      },
+      "outputSchema": {
+       "type": "object",
+       "required": [
+        "text"
+       ],
+       "properties": {
+        "text": {
+         "type": "string"
+        }
+       },
+       "additionalProperties": false
+      },
+      "effects": [
+       "read_granted_image"
+      ],
+      "network": false,
+      "timeoutMs": 15000
+     }
+    ]
+   },
+   "validTools": [
+    "imagem.ocr"
+   ],
+   "badIndexes": [
+    1
+   ],
+   "fileOk": true
+  },
+  {
+   "name": "uma boa e uma ruim",
+   "doc": {
+    "schemaVersion": 1,
+    "tools": [
+     {
+      "id": "imagem.ocr",
+      "version": "1.2.0",
+      "description": "Extrai texto em português e inglês de uma imagem local.",
+      "entry": "tools/ocr.mjs",
+      "handler": "extract",
+      "runtime": "js",
+      "inputSchema": {
+       "type": "object",
+       "required": [
+        "imageHandle"
+       ],
+       "properties": {
+        "imageHandle": {
+         "type": "string"
+        }
+       },
+       "additionalProperties": false
+      },
+      "outputSchema": {
+       "type": "object",
+       "required": [
+        "text"
+       ],
+       "properties": {
+        "text": {
+         "type": "string"
+        }
+       },
+       "additionalProperties": false
+      },
+      "effects": [
+       "read_granted_image"
+      ],
+      "network": false,
+      "timeoutMs": 15000
+     },
+     {
+      "id": "texto.resumo",
+      "version": "x",
+      "description": "Extrai texto em português e inglês de uma imagem local.",
+      "entry": "tools/ocr.mjs",
+      "handler": "extract",
+      "runtime": "js",
+      "inputSchema": {
+       "type": "object",
+       "required": [
+        "imageHandle"
+       ],
+       "properties": {
+        "imageHandle": {
+         "type": "string"
+        }
+       },
+       "additionalProperties": false
+      },
+      "outputSchema": {
+       "type": "object",
+       "required": [
+        "text"
+       ],
+       "properties": {
+        "text": {
+         "type": "string"
+        }
+       },
+       "additionalProperties": false
+      },
+      "effects": [
+       "read_granted_image"
+      ],
+      "network": false,
+      "timeoutMs": 15000
+     }
+    ]
+   },
+   "validTools": [
+    "imagem.ocr"
+   ],
+   "badIndexes": [
+    1
+   ],
+   "fileOk": true
+  },
+  {
+   "name": "permissão desconhecida",
+   "doc": {
+    "schemaVersion": 1,
+    "tools": [
+     {
+      "id": "imagem.ocr",
+      "version": "1.2.0",
+      "description": "Extrai texto em português e inglês de uma imagem local.",
+      "entry": "tools/ocr.mjs",
+      "handler": "extract",
+      "runtime": "js",
+      "inputSchema": {
+       "type": "object",
+       "required": [
+        "imageHandle"
+       ],
+       "properties": {
+        "imageHandle": {
+         "type": "string"
+        }
+       },
+       "additionalProperties": false
+      },
+      "outputSchema": {
+       "type": "object",
+       "required": [
+        "text"
+       ],
+       "properties": {
+        "text": {
+         "type": "string"
+        }
+       },
+       "additionalProperties": false
+      },
+      "effects": [
+       "read_granted_image"
+      ],
+      "network": false,
+      "timeoutMs": 15000,
+      "permissions": [
+       "foo.bar"
+      ]
+     }
+    ]
+   },
+   "validTools": [],
+   "badIndexes": [
+    0
+   ],
+   "fileOk": true
+  },
+  {
+   "name": "título grande demais",
+   "doc": {
+    "schemaVersion": 1,
+    "tools": [
+     {
+      "id": "imagem.ocr",
+      "version": "1.2.0",
+      "description": "Extrai texto em português e inglês de uma imagem local.",
+      "entry": "tools/ocr.mjs",
+      "handler": "extract",
+      "runtime": "js",
+      "inputSchema": {
+       "type": "object",
+       "required": [
+        "imageHandle"
+       ],
+       "properties": {
+        "imageHandle": {
+         "type": "string"
+        }
+       },
+       "additionalProperties": false
+      },
+      "outputSchema": {
+       "type": "object",
+       "required": [
+        "text"
+       ],
+       "properties": {
+        "text": {
+         "type": "string"
+        }
+       },
+       "additionalProperties": false
+      },
+      "effects": [
+       "read_granted_image"
+      ],
+      "network": false,
+      "timeoutMs": 15000,
+      "title": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+     }
+    ]
+   },
+   "validTools": [],
+   "badIndexes": [
+    0
+   ],
+   "fileOk": true
+  },
+  {
+   "name": "localidade desconhecida",
+   "doc": {
+    "schemaVersion": 1,
+    "tools": [
+     {
+      "id": "imagem.ocr",
+      "version": "1.2.0",
+      "description": "Extrai texto em português e inglês de uma imagem local.",
+      "entry": "tools/ocr.mjs",
+      "handler": "extract",
+      "runtime": "js",
+      "inputSchema": {
+       "type": "object",
+       "required": [
+        "imageHandle"
+       ],
+       "properties": {
+        "imageHandle": {
+         "type": "string"
+        }
+       },
+       "additionalProperties": false
+      },
+      "outputSchema": {
+       "type": "object",
+       "required": [
+        "text"
+       ],
+       "properties": {
+        "text": {
+         "type": "string"
+        }
+       },
+       "additionalProperties": false
+      },
+      "effects": [
+       "read_granted_image"
+      ],
+      "network": false,
+      "timeoutMs": 15000,
+      "locality": "lua"
+     }
+    ]
+   },
+   "validTools": [],
+   "badIndexes": [
+    0
+   ],
+   "fileOk": true
+  },
+  {
+   "name": "localidade device com rede",
+   "doc": {
+    "schemaVersion": 1,
+    "tools": [
+     {
+      "id": "imagem.ocr",
+      "version": "1.2.0",
+      "description": "Extrai texto em português e inglês de uma imagem local.",
+      "entry": "tools/ocr.mjs",
+      "handler": "extract",
+      "runtime": "js",
+      "inputSchema": {
+       "type": "object",
+       "required": [
+        "imageHandle"
+       ],
+       "properties": {
+        "imageHandle": {
+         "type": "string"
+        }
+       },
+       "additionalProperties": false
+      },
+      "outputSchema": {
+       "type": "object",
+       "required": [
+        "text"
+       ],
+       "properties": {
+        "text": {
+         "type": "string"
+        }
+       },
+       "additionalProperties": false
+      },
+      "effects": [
+       "read_granted_image"
+      ],
+      "network": true,
+      "timeoutMs": 15000,
+      "locality": "device"
+     }
+    ]
+   },
+   "validTools": [],
+   "badIndexes": [
+    0
+   ],
+   "fileOk": true
+  },
+  {
+   "name": "localidade internet sem rede",
+   "doc": {
+    "schemaVersion": 1,
+    "tools": [
+     {
+      "id": "imagem.ocr",
+      "version": "1.2.0",
+      "description": "Extrai texto em português e inglês de uma imagem local.",
+      "entry": "tools/ocr.mjs",
+      "handler": "extract",
+      "runtime": "js",
+      "inputSchema": {
+       "type": "object",
+       "required": [
+        "imageHandle"
+       ],
+       "properties": {
+        "imageHandle": {
+         "type": "string"
+        }
+       },
+       "additionalProperties": false
+      },
+      "outputSchema": {
+       "type": "object",
+       "required": [
+        "text"
+       ],
+       "properties": {
+        "text": {
+         "type": "string"
+        }
+       },
+       "additionalProperties": false
+      },
+      "effects": [
+       "read_granted_image"
+      ],
+      "network": false,
+      "timeoutMs": 15000,
+      "locality": "internet"
+     }
+    ]
+   },
+   "validTools": [],
+   "badIndexes": [
+    0
+   ],
+   "fileOk": true
+  },
+  {
+   "name": "custo network sem rede",
+   "doc": {
+    "schemaVersion": 1,
+    "tools": [
+     {
+      "id": "imagem.ocr",
+      "version": "1.2.0",
+      "description": "Extrai texto em português e inglês de uma imagem local.",
+      "entry": "tools/ocr.mjs",
+      "handler": "extract",
+      "runtime": "js",
+      "inputSchema": {
+       "type": "object",
+       "required": [
+        "imageHandle"
+       ],
+       "properties": {
+        "imageHandle": {
+         "type": "string"
+        }
+       },
+       "additionalProperties": false
+      },
+      "outputSchema": {
+       "type": "object",
+       "required": [
+        "text"
+       ],
+       "properties": {
+        "text": {
+         "type": "string"
+        }
+       },
+       "additionalProperties": false
+      },
+      "effects": [
+       "read_granted_image"
+      ],
+      "network": false,
+      "timeoutMs": 15000,
+      "cost": {
+       "kind": "network"
+      }
+     }
+    ]
+   },
+   "validTools": [],
+   "badIndexes": [
+    0
+   ],
+   "fileOk": true
+  },
+  {
+   "name": "custo local com rede",
+   "doc": {
+    "schemaVersion": 1,
+    "tools": [
+     {
+      "id": "imagem.ocr",
+      "version": "1.2.0",
+      "description": "Extrai texto em português e inglês de uma imagem local.",
+      "entry": "tools/ocr.mjs",
+      "handler": "extract",
+      "runtime": "js",
+      "inputSchema": {
+       "type": "object",
+       "required": [
+        "imageHandle"
+       ],
+       "properties": {
+        "imageHandle": {
+         "type": "string"
+        }
+       },
+       "additionalProperties": false
+      },
+      "outputSchema": {
+       "type": "object",
+       "required": [
+        "text"
+       ],
+       "properties": {
+        "text": {
+         "type": "string"
+        }
+       },
+       "additionalProperties": false
+      },
+      "effects": [
+       "read_granted_image"
+      ],
+      "network": true,
+      "timeoutMs": 15000,
+      "locality": "internet",
+      "cost": {
+       "kind": "local"
+      }
+     }
+    ]
+   },
+   "validTools": [],
+   "badIndexes": [
+    0
+   ],
+   "fileOk": true
+  },
+  {
+   "name": "custo com tipo inválido",
+   "doc": {
+    "schemaVersion": 1,
+    "tools": [
+     {
+      "id": "imagem.ocr",
+      "version": "1.2.0",
+      "description": "Extrai texto em português e inglês de uma imagem local.",
+      "entry": "tools/ocr.mjs",
+      "handler": "extract",
+      "runtime": "js",
+      "inputSchema": {
+       "type": "object",
+       "required": [
+        "imageHandle"
+       ],
+       "properties": {
+        "imageHandle": {
+         "type": "string"
+        }
+       },
+       "additionalProperties": false
+      },
+      "outputSchema": {
+       "type": "object",
+       "required": [
+        "text"
+       ],
+       "properties": {
+        "text": {
+         "type": "string"
+        }
+       },
+       "additionalProperties": false
+      },
+      "effects": [
+       "read_granted_image"
+      ],
+      "network": false,
+      "timeoutMs": 15000,
+      "cost": {
+       "kind": "grátis"
+      }
+     }
+    ]
+   },
+   "validTools": [],
+   "badIndexes": [
+    0
+   ],
+   "fileOk": true
+  },
+  {
+   "name": "custo com tempo negativo",
+   "doc": {
+    "schemaVersion": 1,
+    "tools": [
+     {
+      "id": "imagem.ocr",
+      "version": "1.2.0",
+      "description": "Extrai texto em português e inglês de uma imagem local.",
+      "entry": "tools/ocr.mjs",
+      "handler": "extract",
+      "runtime": "js",
+      "inputSchema": {
+       "type": "object",
+       "required": [
+        "imageHandle"
+       ],
+       "properties": {
+        "imageHandle": {
+         "type": "string"
+        }
+       },
+       "additionalProperties": false
+      },
+      "outputSchema": {
+       "type": "object",
+       "required": [
+        "text"
+       ],
+       "properties": {
+        "text": {
+         "type": "string"
+        }
+       },
+       "additionalProperties": false
+      },
+      "effects": [
+       "read_granted_image"
+      ],
+      "network": false,
+      "timeoutMs": 15000,
+      "cost": {
+       "kind": "local",
+       "estimatedMs": -1
+      }
+     }
+    ]
+   },
+   "validTools": [],
+   "badIndexes": [
+    0
+   ],
+   "fileOk": true
+  },
+  {
+   "name": "idioma inválido",
+   "doc": {
+    "schemaVersion": 1,
+    "tools": [
+     {
+      "id": "imagem.ocr",
+      "version": "1.2.0",
+      "description": "Extrai texto em português e inglês de uma imagem local.",
+      "entry": "tools/ocr.mjs",
+      "handler": "extract",
+      "runtime": "js",
+      "inputSchema": {
+       "type": "object",
+       "required": [
+        "imageHandle"
+       ],
+       "properties": {
+        "imageHandle": {
+         "type": "string"
+        }
+       },
+       "additionalProperties": false
+      },
+      "outputSchema": {
+       "type": "object",
+       "required": [
+        "text"
+       ],
+       "properties": {
+        "text": {
+         "type": "string"
+        }
+       },
+       "additionalProperties": false
+      },
+      "effects": [
+       "read_granted_image"
+      ],
+      "network": false,
+      "timeoutMs": 15000,
+      "languages": [
+       "português"
+      ]
+     }
+    ]
+   },
+   "validTools": [],
+   "badIndexes": [
+    0
+   ],
+   "fileOk": true
+  },
+  {
+   "name": "idempotent não booleano",
+   "doc": {
+    "schemaVersion": 1,
+    "tools": [
+     {
+      "id": "imagem.ocr",
+      "version": "1.2.0",
+      "description": "Extrai texto em português e inglês de uma imagem local.",
+      "entry": "tools/ocr.mjs",
+      "handler": "extract",
+      "runtime": "js",
+      "inputSchema": {
+       "type": "object",
+       "required": [
+        "imageHandle"
+       ],
+       "properties": {
+        "imageHandle": {
+         "type": "string"
+        }
+       },
+       "additionalProperties": false
+      },
+      "outputSchema": {
+       "type": "object",
+       "required": [
+        "text"
+       ],
+       "properties": {
+        "text": {
+         "type": "string"
+        }
+       },
+       "additionalProperties": false
+      },
+      "effects": [
+       "read_granted_image"
+      ],
+      "network": false,
+      "timeoutMs": 15000,
+      "idempotent": "sim"
+     }
+    ]
+   },
+   "validTools": [],
+   "badIndexes": [
+    0
+   ],
+   "fileOk": true
+  },
+  {
+   "name": "schemaVersion 2 não é interpretado",
+   "doc": {
+    "schemaVersion": 2,
+    "tools": [
+     {
+      "id": "imagem.ocr",
+      "version": "1.2.0",
+      "description": "Extrai texto em português e inglês de uma imagem local.",
+      "entry": "tools/ocr.mjs",
+      "handler": "extract",
+      "runtime": "js",
+      "inputSchema": {
+       "type": "object",
+       "required": [
+        "imageHandle"
+       ],
+       "properties": {
+        "imageHandle": {
+         "type": "string"
+        }
+       },
+       "additionalProperties": false
+      },
+      "outputSchema": {
+       "type": "object",
+       "required": [
+        "text"
+       ],
+       "properties": {
+        "text": {
+         "type": "string"
+        }
+       },
+       "additionalProperties": false
+      },
+      "effects": [
+       "read_granted_image"
+      ],
+      "network": false,
+      "timeoutMs": 15000
+     }
+    ]
+   },
+   "validTools": [],
+   "badIndexes": [],
+   "fileOk": false
+  },
+  {
+   "name": "tools não é lista",
+   "doc": {
+    "schemaVersion": 1,
+    "tools": {}
+   },
+   "validTools": [],
+   "badIndexes": [],
+   "fileOk": false
+  },
+  {
+   "name": "raiz é lista",
+   "doc": [],
+   "validTools": [],
+   "badIndexes": [],
+   "fileOk": false
+  }
+ ]
+}

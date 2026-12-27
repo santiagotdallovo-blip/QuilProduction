@@ -1,0 +1,11 @@
+Fontes do isolado de arquivos e voz (libquilkit), copiadas para native/ e compiladas por tools\quilkit\construir.py com o NDK 29.0.14206865.
+
+libarchive 3.8.11 (BSD-2-Clause e outras) — https://github.com/libarchive/libarchive/releases/download/v3.8.11/libarchive-3.8.11.tar.gz
+  9.341.028 bytes, SHA-256 900fe9fc7237c2b04f090f3c3648de8fe597525771f5035016537ce2d667d12b
+  native\libarchive: nenhum .c ou .h alterado; o que mudou e o que ficou fora estão em QUIL-MODIFICACOES.txt.
+
+eSpeak NG 1.52.0 (GPL-3.0-or-later) — https://github.com/espeak-ng/espeak-ng/archive/refs/tags/1.52.0.tar.gz
+  17.739.803 bytes, SHA-256 bb4338102ff3b49a81423da8a1a158b420124b055b60fa76cfb4b18677130a23
+  native\espeak-ng: nenhum arquivo alterado; ficaram fora android\, docs\, tests\ e o que só o Autotools usa. As vozes do APK saem de dictsource\ e phsource\ por tools\quilkit\vozes.py.
+
+O isolado fala com o Quil por mensagens; nenhum código do Quil é ligado ao eSpeak NG dentro do mesmo processo do app.

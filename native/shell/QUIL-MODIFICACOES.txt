@@ -1,0 +1,14 @@
+Shell e comandos do Android dentro do Quil (usados só onde o sistema nega os dele a processos isolados: Android 14).
+
+Origem: AOSP, ramo android14-release.
+  mksh   https://android.googlesource.com/platform/external/mksh     (R59c; licença em mksh/NOTICE)
+  toybox https://android.googlesource.com/platform/external/toybox   (0.8.9, d45ee3a; 0BSD, em toybox/LICENSE)
+
+O que o Quil mudou:
+  mksh/src/exec.c            findcom: comando não achado no PATH é procurado entre os do Quil (quil_own).
+  toybox/lib/xwrap.c         xexec: quando abrir um programa falha por permissão ou por não existir, tenta o do Quil.
+  toybox/toys/posix/env.c    a mesma reserva no comando env.
+  toybox/generated/config.h  desligados SELinux e libcrypto (getenforce, load_policy, restorecon, runcon, setenforce, chcon): não existem fora do sistema.
+  quil.h, quil.c, gancho.c   novos, do Quil: dizem onde está o programa equivalente e ligam o Node e o Python a ele.
+
+Compilar: python -X utf8 tools/shell/construir.py [abi...]   (NDK r29; saída em app/src/main/jniLibsKit e jniLibsNode)

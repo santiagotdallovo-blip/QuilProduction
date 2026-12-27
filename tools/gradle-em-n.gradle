@@ -1,0 +1,12 @@
+// Quil V5 (sessão de 18/12/2026): C: está quase cheio, então os dados de build vão para N:.
+// O KSP exige a pasta de build no mesmo drive do projeto; C:\QuilBuildLink é uma junção (mklink /J) para N:\QuilBuild\out.
+// Uso: tools\gradle.ps1 --init-script tools\gradle-em-n.gradle --no-build-cache :app:assembleRelease  (crie antes a junção: New-Item -ItemType Junction -Path C:\QuilBuildLink -Target N:\QuilBuild\out).
+// Não altera nenhum arquivo do projeto; a pasta N:\QuilBuild\out guarda build e .cxx.
+// O CMake/NDK (.cxx) também vai para lá: trocar só a pasta de build muda o hash do .cxx e recompilaria o llama.cpp dentro de C:.
+gradle.allprojects { p ->
+    def nome = (p.path == ':') ? 'root' : p.path.substring(1).replace(':', '_')
+    p.layout.buildDirectory.set(new File('C:/QuilBuildLink/' + nome))
+    p.plugins.withId('com.android.application') {
+        p.android.externalNativeBuild.cmake.buildStagingDirectory = new File('C:/QuilBuildLink/_cxx')
+    }
+}

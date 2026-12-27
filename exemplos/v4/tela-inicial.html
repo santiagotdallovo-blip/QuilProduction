@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tela Inicial Quil</title>
+<script type="quil+json">
+{ "id": "com.santiovox.exemplo.tela-inicial", "name": "Tela Inicial", "version": "2.0.0", "minQuil": "4.5.1",
+  "description": "Launcher: relógio, busca, apps recentes, grade de apps, widgets de outros apps e uma central rápida (volume, brilho, Não Perturbe, mídia). Segue o tema do sistema. Pode ser a tela inicial do Android.",
+  "permissions": ["launcher", "wallpaper", "tiles", "controlcenter", "widgets.host", "apps.usage", "lockscreen.lock"] }
+</script>
+<script type="application/quil-dev+json">
+{ "appVersion": "2.0.0",
+  "changes": ["tema do sistema (Material You) em variáveis CSS", "gestos no relógio: deslizar para baixo abre a central, para cima busca, dois toques bloqueiam",
+    "central rápida: volume, brilho, Não Perturbe, lanterna e mídia de outros apps", "widgets de outros apps sobre a página",
+    "apps recentes (acesso ao uso)", "navegação por controle remoto na TV"],
+  "pending": ["pastas", "arrastar widgets"],
+  "limitations": ["não substitui a central de controle nem a tela de bloqueio do Android (o Android não deixa)",
+    "brilho, Não Perturbe, mídia e recentes pedem acessos especiais que o usuário liga no Android"],
+  "testsDone": ["validate.mjs", "emulador Android 17: abrir, tema, grade"], "testsNotDone": ["aparelho físico"], "fixedIssues": [] }
+</script>
+<style>
+  /* Cores do tema do sistema (Quil.customization.applyCss); os valores depois da vírgula valem fora do Quil. */
+  :root { --fg: var(--quil-on-surface, #f2f4fa); --dim: var(--quil-on-surface-variant, #aab2c8);
+    --card: color-mix(in srgb, var(--quil-surface-variant, #1c2236) 70%, transparent); --accent: var(--quil-accent, #8ab4ff);
+    --on-accent: var(--quil-on-accent, #0b1844); color-scheme: dark; --bg: var(--quil-background, #07080d); }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; min-height: 100dvh; }
+  body { color: var(--fg); font: calc(16px * var(--quil-font-scale, 1))/1.4 system-ui, sans-serif;
+    /* só cores do tema: no claro o fundo é claro e o texto escuro, no escuro o contrário (contraste nos dois) */
+    background: linear-gradient(160deg, color-mix(in srgb, var(--accent) 22%, var(--bg)), var(--bg) 70%) fixed;
+    padding: calc(env(safe-area-inset-top) + 20px) 16px calc(env(safe-area-inset-bottom) + 16px); }
+  html[data-quil-reduce-motion] * { transition: none !important; }
+  #topo { padding: 4px 0 12px; user-select: none; }
+  #hora { font-size: 64px; font-weight: 300; letter-spacing: -2px; }
+  #data { color: var(--dim); }
+  #dica { color: var(--dim); font-size: 12px; opacity: .8; }
+  input { width: 100%; min-height: 48px; border-radius: 24px; border: 0; padding: 0 18px; font: inherit; color: inherit; background: var(--card); }
+  h2 { font-size: 13px; font-weight: 600; color: var(--dim); margin: 18px 4px 8px; text-transform: uppercase; letter-spacing: .06em; }
+  .grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 14px 6px; }
+  .app { display: flex; flex-direction: column; align-items: center; gap: 6px; background: none; border: 0; color: inherit; font: 12px/1.2 system-ui; min-height: 88px; padding: 4px; border-radius: 14px; }
+  .app:active, .app:focus-visible { background: var(--card); outline: 2px solid var(--accent); }
+  .app img { width: 52px; height: 52px; }
+  .app span { max-width: 76px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .vaga { height: 120px; border-radius: 18px; background: var(--card); margin-bottom: 8px; position: relative; }
+  .vaga button { position: absolute; right: 6px; top: -10px; min-height: 28px; border-radius: 14px; font-size: 12px; }
+  #central { display: none; background: var(--card); border-radius: 20px; padding: 12px; margin-bottom: 8px; }
+  #central.aberta { display: block; }
+  .linha { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 6px 0; }
+  .linha label { min-width: 70px; color: var(--dim); font-size: 14px; }
+  input[type=range] { flex: 1; min-height: 32px; background: none; padding: 0; accent-color: var(--accent); }
+  button { min-height: 44px; border-radius: 22px; border: 0; padding: 0 14px; font: inherit; font-size: 14px; color: inherit; background: var(--card); }
+  button.ligado { background: var(--accent); color: var(--on-accent); }
+  footer { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 20px; }
+  #msg { color: var(--dim); font-size: 14px; min-height: 1.4em; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+  <div id="topo">
+    <div id="hora">--:--</div>
+    <div id="data"></div>
+    <div id="dica">Deslize para baixo no relógio: central · para cima: buscar · dois toques: bloquear</div>
+  </div>
+  <section id="central" aria-label="Central rápida">
+    <div class="linha"><label for="vol">Volume</label><input id="vol" type="range" min="0" max="15" step="1"></div>
+    <div class="linha" id="linhaBrilho"><label for="brilho">Brilho</label><input id="brilho" type="range" min="0" max="1" step="0.05"></div>
+    <div class="linha">
+      <button id="dnd">Não Perturbe</button><button id="lanterna">Lanterna</button>
+      <button data-painel="internet">Internet</button><button data-painel="volume">Sons</button>
+    </div>
+    <div class="linha" id="midia" hidden><span id="tocando"></span><button id="tocar">⏯</button><button id="proxima">⏭</button></div>
+    <div class="linha"><button id="ligarMidia" hidden>Mostrar a mídia de outros apps</button></div>
+  </section>
+  <input id="busca" type="search" placeholder="Buscar apps" aria-label="Buscar apps" autocomplete="off">
+  <h2 id="tRecentes" hidden>Recentes</h2>
+  <div id="recentes" class="grade" role="list"></div>
+  <h2>Widgets</h2>
+  <div id="widgets"></div>
+  <h2>Apps</h2>
+  <div id="grade" class="grade" role="list"></div>
+  <p id="msg" role="status"></p>
+  <footer>
+    <button id="quil">Quil</button>
+    <button id="home">Usar como tela inicial</button>
+    <button id="addWidget">Adicionar widget</button>
+    <button id="verRecentes">Mostrar recentes</button>
+    <button id="fundo">Novo fundo</button>
+    <button id="bloco">Bloco rápido</button>
+    <button id="feedback">Feedback</button>
+  </footer>
+<script>
+(async function () {
+  'use strict';
+  const $ = (id) => document.getElementById(id);
+  const msg = (t) => { $('msg').textContent = t; };
+  const relogio = () => {
+    const d = new Date();
+    $('hora').textContent = d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+    $('data').textContent = d.toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' });
+  };
+  relogio(); setInterval(relogio, 10000);
+  if (!window.Quil || !Quil.launcher || !Quil.customization) { msg('Abra no Quil Production 4.5.1 ou mais novo.'); return; }
+  const ACESSO = { android_special_permission_needed: 'Ligue o acesso na tela do Android que abriu e tente de novo.' };
+  const falhou = (e, code) => {
+    msg(e.code === 'permission_denied' ? 'Permissão negada: libere em Detalhes do app, no Quil.'
+      : e.code === 'cancelled' ? 'Cancelado.' : ACESSO[e.code] || (e.code === 'unsupported' ? 'Não existe neste aparelho.' : 'Falhou: ' + e.message));
+    if (!['cancelled', 'permission_denied', 'android_special_permission_needed', 'unsupported', 'rate_limited'].includes(e.code)) {
+      Quil.errors.report(e, { code }).catch(() => {});
+    }
+  };
+
+  // ---------------------------------------------------------------- tema do sistema e TV
+  Quil.customization.applyCss().catch(() => {});
+  const tela = await Quil.display.info().catch(() => ({ tv: false }));
+  if (tela.tv) $('dica').textContent = 'Use as setas do controle remoto e OK para abrir.';
+
+  // ---------------------------------------------------------------- apps
+  let apps = [];
+  function botaoApp(a) {
+    const b = document.createElement('button');
+    b.className = 'app'; b.setAttribute('role', 'listitem'); b.dataset.p = a.package; b.dataset.a = a.activity || '';
+    const img = document.createElement('img'); img.alt = ''; if (a.icon) img.src = a.icon;
+    const s = document.createElement('span'); s.textContent = a.label;
+    b.append(img, s);
+    return b;
+  }
+  function desenhar() {
+    const q = $('busca').value.trim().toLowerCase();
+    const lista = q ? apps.filter((a) => a.label.toLowerCase().includes(q)) : apps;
+    $('grade').replaceChildren(...lista.map(botaoApp));
+  }
+  async function carregar() {
+    try {
+      apps = await Quil.launcher.apps({ icons: true, size: 96 }); desenhar();
+      if (tela.tv) $('grade').querySelector('.app')?.focus();
+    } catch (e) { falhou(e, 'listar'); }
+  }
+  const abrir = (ev) => {
+    const b = ev.target.closest('.app');
+    if (b) Quil.launcher.launch(b.dataset.p, b.dataset.a || undefined).catch((e) => falhou(e, 'abrir'));
+  };
+  $('grade').onclick = abrir; $('recentes').onclick = abrir;
+  $('busca').oninput = desenhar;
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) { $('busca').value = ''; carregar(); recentes(false); } });
+  Quil.app.onLaunch((acao) => { if (acao === 'buscar') $('busca').focus(); });
+
+  // TV e teclado: setas andam pela grade
+  document.addEventListener('keydown', (ev) => {
+    const atual = document.activeElement?.closest?.('.app');
+    if (!atual || !['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(ev.key)) return;
+    const itens = [...atual.parentElement.children];
+    const cols = Math.max(1, Math.round(atual.parentElement.clientWidth / atual.offsetWidth));
+    const i = itens.indexOf(atual);
+    const alvo = { ArrowLeft: i - 1, ArrowRight: i + 1, ArrowUp: i - cols, ArrowDown: i + cols }[ev.key];
+    if (itens[alvo]) { itens[alvo].focus(); ev.preventDefault(); }
+  });
+
+  // ---------------------------------------------------------------- recentes (acesso ao uso, opcional)
+  // Sem o "Acesso ao uso" ligado, NÃO consulta sozinho (o Quil abriria as Configurações): espera o toque no botão.
+  async function recentes(pedir) {
+    if (!pedir) {
+      const acessos = await Quil.access.status().catch(() => []);
+      if (!acessos.some((a) => a.id === 'usageStats' && a.granted)) return;
+    }
+    try {
+      const uso = await Quil.launcher.usage({ days: 3, limit: 8 });
+      const porPacote = new Map(apps.map((a) => [a.package, a]));
+      const lista = uso.map((u) => porPacote.get(u.package)).filter(Boolean);
+      $('recentes').replaceChildren(...lista.map(botaoApp));
+      $('tRecentes').hidden = lista.length === 0; $('verRecentes').hidden = true;
+    } catch (e) { if (pedir) falhou(e, 'recentes'); }
+  }
+  $('verRecentes').onclick = () => recentes(true);
+
+  // ---------------------------------------------------------------- gestos no relógio
+  Quil.customization.gestures($('topo'), {
+    swipeDown: () => abrirCentral(true),
+    swipeUp: () => { abrirCentral(false); $('busca').focus(); },
+    doubleTap: () => Quil.lockscreen.lock().catch((e) => falhou(e, 'bloquear')),
+  });
+
+  // ---------------------------------------------------------------- central rápida
+  async function abrirCentral(abrir) {
+    $('central').classList.toggle('aberta', abrir);
+    if (!abrir) return;
+    try {
+      const st = await Quil.controlCenter.status();
+      const v = st.volume.music; $('vol').max = v.max; $('vol').value = v.value;
+      $('linhaBrilho').hidden = !st.brightness.canChange; $('brilho').value = st.brightness.value;
+      // status: torch {available, on}, dnd {mode, canChange}, media {canControl}
+      $('dnd').classList.toggle('ligado', !!st.dnd.mode && st.dnd.mode !== 'all');
+      $('lanterna').hidden = !st.torch.available; $('lanterna').classList.toggle('ligado', st.torch.on === true);
+      midia(st.media.canControl);
+    } catch (e) { falhou(e, 'central'); }
+  }
+  $('vol').onchange = () => Quil.controlCenter.volume({ stream: 'music', value: +$('vol').value }).catch((e) => falhou(e, 'volume'));
+  $('brilho').onchange = () => Quil.controlCenter.brightness(+$('brilho').value).catch((e) => falhou(e, 'brilho'));
+  $('dnd').onclick = async () => {
+    const ligar = !$('dnd').classList.contains('ligado');
+    try { await Quil.controlCenter.dnd(ligar ? 'priority' : 'all'); $('dnd').classList.toggle('ligado', ligar); } catch (e) { falhou(e, 'dnd'); }
+  };
+  $('lanterna').onclick = async () => {
+    try { const on = await Quil.controlCenter.torch(!$('lanterna').classList.contains('ligado')); $('lanterna').classList.toggle('ligado', on); }
+    catch (e) { falhou(e, 'lanterna'); }
+  };
+  $('ligarMidia').onclick = () => Quil.controlCenter.media.list().then(() => midia(true), (e) => falhou(e, 'midia'));
+  document.querySelectorAll('[data-painel]').forEach((b) => { b.onclick = () => Quil.controlCenter.panel(b.dataset.painel).catch((e) => falhou(e, 'painel')); });
+  // A mídia de outros apps precisa do "acesso a notificações" do Quil. Sem ele, NÃO consulta ao abrir a central (o Quil
+  // abriria as Configurações): mostra um botão e só pede quando o usuário tocar.
+  async function midia(ligado) {
+    $('ligarMidia').hidden = ligado;
+    if (!ligado) { $('midia').hidden = true; return; }
+    try {
+      const [m] = await Quil.controlCenter.media.list();
+      $('midia').hidden = !m;
+      if (m) $('tocando').textContent = `${m.title || 'Mídia'} — ${m.app}`;
+      $('tocar').onclick = () => Quil.controlCenter.media.command('toggle', { package: m.package }).then(() => midia(true), (e) => falhou(e, 'midia'));
+      $('proxima').onclick = () => Quil.controlCenter.media.command('next', { package: m.package }).then(() => midia(true), (e) => falhou(e, 'midia'));
+    } catch (e) { $('midia').hidden = true; } // sem acesso a notificações: a linha some
+  }
+
+  // ---------------------------------------------------------------- widgets de outros apps
+  function vagaPara(w) {
+    const d = document.createElement('div'); d.className = 'vaga';
+    const tirar = document.createElement('button'); tirar.textContent = 'Remover';
+    d.append(tirar); $('widgets').append(d);
+    const ligacao = Quil.appWidgets.attach(w.widgetId, d);
+    tirar.onclick = async () => { await ligacao.detach(); await Quil.appWidgets.remove(w.widgetId).catch(() => {}); d.remove(); };
+  }
+  Quil.appWidgets.list().then((l) => l.filter((w) => w.available).forEach(vagaPara)).catch(() => {});
+  $('addWidget').onclick = async () => {
+    try {
+      const lista = await Quil.appWidgets.providers();
+      if (!lista.length) return msg('Nenhum widget instalado no aparelho.');
+      const nomes = lista.map((p, i) => `${i + 1}. ${p.label} (${p.app})`).join('\n');
+      const n = parseInt(prompt('Qual widget?\n' + nomes, '1'), 10);
+      if (!(n >= 1 && n <= lista.length)) return;
+      const r = await Quil.appWidgets.add(lista[n - 1].provider);
+      vagaPara(r); msg('Widget adicionado.');
+    } catch (e) { falhou(e, 'widget'); }
+  };
+
+  // ---------------------------------------------------------------- tela inicial, fundo, bloco, feedback
+  $('quil').onclick = () => Quil.launcher.openQuil();
+  const st = await Quil.launcher.status();
+  $('home').hidden = st.isHome;
+  $('home').onclick = async () => {
+    try { const r = await Quil.launcher.setAsHome(); msg(r.isHome ? 'Pronto: esta é a tela inicial.' : 'Escolha "Quil" como launcher no Android.'); }
+    catch (e) { falhou(e, 'tela-inicial'); }
+  };
+  $('fundo').onclick = async () => {
+    try {
+      const c = document.createElement('canvas'); c.width = 1080; c.height = 2340;
+      const g = c.getContext('2d'), h = Math.random() * 360;
+      const grad = g.createLinearGradient(0, 0, 1080, 2340);
+      grad.addColorStop(0, `hsl(${h}, 60%, 22%)`); grad.addColorStop(1, `hsl(${(h + 70) % 360}, 70%, 8%)`);
+      g.fillStyle = grad; g.fillRect(0, 0, 1080, 2340);
+      await Quil.wallpaper.set(c.toDataURL('image/png'), { target: 'both' });
+      msg('Papel de parede trocado (no Android 12+ as cores do tema acompanham).');
+    } catch (e) { falhou(e, 'fundo'); }
+  };
+  $('bloco').onclick = async () => {
+    try { const r = await Quil.tiles.set({ label: 'Buscar apps', action: 'buscar', add: true }); msg(r.added === false ? 'Bloco não adicionado.' : 'Bloco pronto nas configurações rápidas.'); }
+    catch (e) { falhou(e, 'bloco'); }
+  };
+  $('feedback').onclick = () => Quil.feedback.open({ screen: 'grade' }).catch((e) => falhou(e, 'feedback'));
+  await carregar();
+  recentes(false);
+})();
+</script>
+</body>
+</html>

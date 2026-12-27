@@ -1,0 +1,524 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Bancada IoT</title>
+<script type="quil+json">
+{
+  "id": "com.quil.referencia.bancada-iot",
+  "name": "Bancada IoT",
+  "version": "1.0.0",
+  "minQuil": "4.4.0",
+  "display": "immersive",
+  "description": "Bancada de testes para BLE/GATT, USB serial (Arduino/ESP32), NFC, MIDI, impressão (página e ESC/POS) e MQTT na rede local.",
+  "permissions": [
+    "bluetooth",
+    "usb",
+    "nfc",
+    "midi",
+    "network.local"
+  ]
+}
+</script>
+<!-- Notas desta versão para a central Feedback e Erros (e para a próxima IA que mexer no app). -->
+<script type="application/quil-dev+json">
+{
+  "appVersion": "1.0.0",
+  "changes": [
+    "primeira versão da app de referência V5"
+  ],
+  "pending": [],
+  "limitations": [
+    "MQTT: A bancada não traz broker: é preciso um broker MQTT 3.1.1 na rede local (endereço fictício 192.168.0.10 vem preenchido)."
+  ],
+  "testsDone": [
+    "validador da skill (scripts/validate.mjs): 0 erros e 0 avisos",
+    "conferência do CRC16 Modbus de \"123456789\" = 0x4B37 (valor de referência da norma) no próprio app, sem aparelho"
+  ],
+  "testsNotDone": [
+    "aparelho Android físico",
+    "emulador Android",
+    "periférico BLE real",
+    "Arduino/ESP32 por USB OTG",
+    "etiqueta NFC",
+    "teclado MIDI",
+    "impressora térmica",
+    "broker MQTT na rede"
+  ],
+  "fixedIssues": []
+}
+</script>
+<!-- Limitações conhecidas (o Quil mostra em Detalhes do app). -->
+<script type="application/quil-limitations+json">
+{
+  "schemaVersion": 1,
+  "items": [
+    {
+      "id": "mqtt.broker-local",
+      "feature": "MQTT",
+      "summary": "A bancada não traz broker: é preciso um broker MQTT 3.1.1 na rede local (endereço fictício 192.168.0.10 vem preenchido).",
+      "impact": "low",
+      "evidence": "API do Quil 4.11.0 (scripts/api.json)",
+      "kind": "configuration",
+      "confidence": "reported"
+    }
+  ]
+}
+</script>
+<style>
+  :root { color-scheme: dark; --fundo: #10131b; --cartao: #171b26; --borda: #343b4f; --texto: #e6e8ef; --suave: #a3abc6; --foco: #7aa2ff;
+    --ok: #4cc38a; --falha: #ff6b6b; --recusa: #f0b84a; --info: #7aa2ff; }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  /* Tela cheia sem esconder nada: as áreas seguras entram UMA vez, aqui na raiz. */
+  body { margin: 0; min-height: 100vh; min-height: 100dvh; background: var(--fundo); color: var(--texto); font: 1rem/1.5 system-ui, sans-serif;
+    padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); }
+  main { max-width: 46rem; margin: 0 auto; }
+  h1 { font-size: 1.45rem; margin: 0; }
+  h2 { font-size: 1.1rem; margin: 0 0 8px; }
+  h3 { font-size: 1rem; margin: 12px 0 6px; }
+  .topo { display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; margin-bottom: 8px; }
+  .intro { color: var(--suave); margin: 4px 0 12px; }
+  .card { background: var(--cartao); border: 1px solid var(--borda); border-radius: 16px; padding: 14px; margin: 12px 0; }
+  .linha { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 8px 0; }
+  :focus-visible { outline: 3px solid var(--foco); outline-offset: 2px; }
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
+  button, input, select, textarea { font: inherit; min-height: 48px; border-radius: 12px; border: 1px solid var(--borda); background: #1f2433; color: inherit; padding: 0 14px; }
+  textarea { padding: 10px 14px; width: 100%; min-height: 96px; resize: vertical; }
+  input, select { max-width: 100%; }
+  input[type="checkbox"], input[type="radio"] { min-height: 24px; width: 24px; height: 24px; }
+  label.opcao { display: inline-flex; align-items: center; gap: 8px; min-height: 48px; }
+  button { cursor: pointer; min-width: 48px; }
+  button.principal { background: #2b4fb3; border-color: #3f66d6; }
+  button.perigo { border-color: var(--falha); }
+  button:disabled { opacity: .55; cursor: default; }
+  button[aria-busy="true"]::after { content: " …"; }
+  .estado { margin: 8px 0; padding: 8px 12px; border-radius: 10px; border-left: 4px solid var(--borda); color: var(--suave); white-space: pre-wrap; overflow-wrap: anywhere; }
+  .estado:empty { display: none; }
+  .estado[data-tipo="carregando"] { border-color: var(--info); color: var(--texto); }
+  .estado[data-tipo="ok"] { border-color: var(--ok); color: var(--texto); }
+  .estado[data-tipo="vazio"] { border-color: var(--borda); }
+  .estado[data-tipo="recusa"] { border-color: var(--recusa); color: var(--texto); }
+  .estado[data-tipo="falha"] { border-color: var(--falha); color: var(--texto); }
+  .estado[data-tipo="info"] { border-color: var(--info); }
+  .aviso { background: #3a2c12; border: 1px solid var(--recusa); border-radius: 12px; padding: 10px 12px; }
+  ul.itens { list-style: none; padding: 0; margin: 8px 0; }
+  ul.itens li { padding: 8px 10px; border-bottom: 1px solid var(--borda); overflow-wrap: anywhere; }
+  ul.itens li.vazio { color: var(--suave); font-style: italic; }
+  ul.itens li button { margin: 4px 4px 0 0; }
+  pre { background: #0b0e14; border: 1px solid var(--borda); border-radius: 10px; padding: 10px; overflow: auto; max-height: 18rem; white-space: pre-wrap; overflow-wrap: anywhere; font: .85rem/1.4 ui-monospace, monospace; }
+  pre:empty { display: none; }
+  .neg { border-color: var(--recusa); }
+  .lacunas li { color: var(--suave); }
+  code { font: .9em ui-monospace, monospace; }
+  canvas { max-width: 100%; border-radius: 10px; background: #0b0e14; }
+  .medidor { height: 12px; background: #0b0e14; border-radius: 6px; overflow: hidden; border: 1px solid var(--borda); }
+  .medidor > span { display: block; height: 100%; background: var(--info); width: 0; }
+  @media print { body * { visibility: hidden; } #etiqueta, #etiqueta * { visibility: visible; } #etiqueta { position: absolute; left: 0; top: 0; } }
+  #etiqueta { border: 2px dashed var(--borda); border-radius: 8px; padding: 12px; max-width: 20rem; }
+  .terminal { max-height: 14rem; overflow: auto; }
+</style>
+</head>
+<body>
+<main>
+<header class="topo"><h1>Bancada IoT</h1><button id="feedback" type="button">Enviar feedback</button></header>
+<p id="aviso-quil" class="aviso" role="alert" hidden></p>
+<p class="intro">Cada bloco testa um tipo de conexão e mostra o que chegou. Tudo é iniciado por um toque seu; nada procura aparelhos sozinho. Os dados enviados são fictícios (mensagens "PING", etiqueta de teste, tópico <code>bancada/teste</code>).</p>
+<section class="card" aria-labelledby="ble-t">
+  <h2 id="ble-t">1. Bluetooth LE e GATT</h2>
+  <div class="linha">
+    <button id="ble-status" type="button">Estado</button>
+    <button id="ble-procurar" class="principal" type="button">Procurar (10 s)</button>
+    <button id="ble-pareados" type="button">Pareados</button>
+  </div>
+  <p id="ble-estado" class="estado" role="status"></p>
+  <ul id="ble-lista" class="itens"></ul>
+  <ul id="gatt-lista" class="itens" aria-label="Serviços GATT"></ul>
+</section>
+<section class="card" aria-labelledby="ser-t">
+  <h2 id="ser-t">2. USB serial (Arduino, ESP32)</h2>
+  <div class="linha">
+    <button id="ser-listar" class="principal" type="button">Listar USB</button>
+    <label for="ser-baud">Velocidade</label>
+    <select id="ser-baud"><option>9600</option><option selected>115200</option></select>
+  </div>
+  <ul id="ser-lista" class="itens"></ul>
+  <div class="linha">
+    <label for="ser-msg">Enviar</label><input id="ser-msg" value="PING">
+    <button id="ser-enviar" type="button">Enviar linha</button>
+    <button id="ser-reset" type="button">Reiniciar placa (DTR)</button>
+    <button id="ser-fechar" type="button">Fechar</button>
+  </div>
+  <p id="ser-estado" class="estado" role="status"></p>
+  <pre id="ser-terminal" class="terminal" aria-live="polite"></pre>
+  <div class="linha"><button id="crc" type="button">Conferir CRC16 Modbus</button></div>
+</section>
+<section class="card" aria-labelledby="nfc-t">
+  <h2 id="nfc-t">3. NFC</h2>
+  <div class="linha">
+    <button id="nfc-ler" class="principal" type="button">Ler etiqueta</button>
+    <button id="nfc-gravar" type="button">Gravar etiqueta de teste</button>
+  </div>
+  <p id="nfc-estado" class="estado" role="status"></p>
+  <pre id="nfc-saida"></pre>
+</section>
+<section class="card" aria-labelledby="midi-t">
+  <h2 id="midi-t">4. MIDI</h2>
+  <div class="linha">
+    <button id="midi-listar" class="principal" type="button">Listar instrumentos</button>
+    <button id="midi-escala" type="button">Tocar escala (dó maior)</button>
+    <button id="midi-fechar" type="button">Fechar</button>
+  </div>
+  <ul id="midi-lista" class="itens"></ul>
+  <p id="midi-estado" class="estado" role="status"></p>
+  <pre id="midi-saida" class="terminal"></pre>
+</section>
+<section class="card" aria-labelledby="imp-t">
+  <h2 id="imp-t">5. Impressão</h2>
+  <div id="etiqueta"><strong>BANCADA IoT — ETIQUETA DE TESTE</strong><br>Lote fictício: LT-0042<br>Validade: 31/12/2027</div>
+  <div class="linha">
+    <button id="imp-pagina" class="principal" type="button">Imprimir pelo Android (PDF/impressora)</button>
+    <button id="imp-serial" type="button">ESC/POS pela serial/Bluetooth aberta</button>
+  </div>
+  <div class="linha">
+    <label for="imp-ip">Impressora de rede (porta 9100)</label><input id="imp-ip" value="192.168.0.50" inputmode="decimal">
+    <button id="imp-rede" type="button">ESC/POS pela rede</button>
+  </div>
+  <p id="imp-estado" class="estado" role="status"></p>
+</section>
+<section class="card" aria-labelledby="mq-t">
+  <h2 id="mq-t">6. MQTT na rede local</h2>
+  <div class="linha">
+    <label for="mq-host">Broker</label><input id="mq-host" value="192.168.0.10" inputmode="decimal">
+    <button id="mq-conectar" class="principal" type="button">Conectar</button>
+    <button id="mq-publicar" type="button">Publicar PING</button>
+    <button id="mq-sair" type="button">Desconectar</button>
+  </div>
+  <p id="mq-estado" class="estado" role="status"></p>
+  <pre id="mq-saida" class="terminal"></pre>
+</section>
+<section class="card neg" aria-labelledby="neg-t">
+  <h2 id="neg-t">Caso negativo</h2>
+  <p>Abrir um aparelho USB que não existe (<code>/dev/bus/usb/999/999</code>).</p>
+  <p><strong>Resultado esperado:</strong> recusa com <code>not_found</code> (ou <code>usb_error</code>/<code>permission_denied</code>); nada fica aberto.</p>
+  <button id="neg-rodar" type="button">Executar caso negativo</button>
+  <p id="neg-saida" class="estado" role="status"></p>
+</section>
+<section class="card lacunas" aria-labelledby="lac-t"><h2 id="lac-t">Limitações declaradas</h2><ul class="itens"><li><strong>MQTT</strong> — A bancada não traz broker: é preciso um broker MQTT 3.1.1 na rede local (endereço fictício 192.168.0.10 vem preenchido).</li></ul></section>
+</main>
+<script>
+// Base comum das apps de referência V5 (igual em todas): estados visíveis, erros com e.code e e.message,
+// aviso fora do Quil, botão de feedback, caso negativo executável e navegação por teclado/controle (setas).
+window.UI = (function () {
+  'use strict';
+  const $ = (id) => document.getElementById(id);
+  const temQuil = typeof window.Quil === 'object' && window.Quil !== null;
+
+  /** Mostra um estado visível: carregando | vazio | recusa | falha | ok | info. */
+  function status(id, tipo, texto) {
+    const el = $(id);
+    if (!el) return;
+    el.dataset.tipo = tipo;
+    el.textContent = texto;
+  }
+  /** Sempre "código: mensagem", para quem lê o erro saber o que aconteceu. */
+  function erroTexto(e) {
+    if (!e) return 'erro: desconhecido';
+    return (e.code || e.name || 'erro') + ': ' + (e.message || String(e));
+  }
+  const RECUSAS = ['permission_denied', 'android_permission_denied', 'android_special_permission_needed', 'not_allowed', 'auth_failed', 'trusted_mode_off'];
+  const ENTRADA = ['not_found', 'bad_args', 'bad_path', 'bad_type'];
+  function tipoDoErro(e) {
+    if (e && e.code === 'cancelled') return 'info';
+    // entrada que não existe ou não serve (arquivo, modelo, argumento): o usuário corrige; não é defeito do app
+    if (e && ENTRADA.includes(e.code)) return 'entrada';
+    return e && RECUSAS.includes(e.code) ? 'recusa' : 'falha';
+  }
+  /** Falha tratada: estado na tela + registro na central Feedback e Erros (menos cancelamento e recusa). */
+  function falha(id, e, onde) {
+    const tipo = tipoDoErro(e);
+    const dica = tipo === 'recusa' ? ' — permita em Detalhes do app, no Quil, e toque de novo.'
+      : tipo === 'info' ? ' — nada foi alterado.' : tipo === 'entrada' ? ' — confira o que foi informado; nada foi alterado.' : ' — toque de novo para tentar outra vez.';
+    status(id, tipo === 'entrada' ? 'recusa' : tipo, (tipo === 'recusa' ? 'Recusado: ' : tipo === 'info' ? 'Cancelado: ' : tipo === 'entrada' ? 'Não deu: ' : 'Falhou: ') + erroTexto(e) + dica);
+    if (temQuil && Quil.errors && tipo === 'falha') Quil.errors.report(e, { code: onde || 'app' }).catch(() => {});
+    return tipo;
+  }
+  /** Liga um botão a uma ação assíncrona; desativa enquanto roda (evita toque duplo). */
+  function liga(id, fn) {
+    const b = $(id);
+    if (!b) return;
+    b.addEventListener('click', async () => {
+      if (b.disabled) return;
+      b.disabled = true;
+      b.setAttribute('aria-busy', 'true');
+      try { await fn(); } catch (e) { console.error(e); } finally { b.disabled = false; b.removeAttribute('aria-busy'); }
+    });
+  }
+  /** Preenche uma lista; sem itens mostra o estado vazio. fmt(item, li) pode devolver texto ou montar o li. */
+  function lista(id, itens, vazio, fmt) {
+    const ul = $(id);
+    if (!ul) return;
+    ul.textContent = '';
+    if (!itens || !itens.length) {
+      const li = document.createElement('li');
+      li.className = 'vazio';
+      li.textContent = vazio;
+      ul.appendChild(li);
+      return;
+    }
+    for (const it of itens) {
+      const li = document.createElement('li');
+      const r = fmt ? fmt(it, li) : String(it);
+      if (typeof r === 'string') li.textContent = r;
+      ul.appendChild(li);
+    }
+  }
+  /** Botão auxiliar dentro de listas. */
+  function botao(texto, fn, classe) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = texto;
+    if (classe) b.className = classe;
+    b.addEventListener('click', async () => { b.disabled = true; try { await fn(); } finally { b.disabled = false; } });
+    return b;
+  }
+  /**
+   * Caso negativo: fn deve REJEITAR com um dos códigos esperados (ou devolver {passou, obtido}).
+   * O resultado obtido aparece ao lado do esperado.
+   */
+  function negativo(codigos, fn) {
+    liga('neg-rodar', async () => {
+      status('neg-saida', 'carregando', 'Executando o caso negativo…');
+      try {
+        const r = await fn();
+        if (r && typeof r.passou === 'boolean') status('neg-saida', r.passou ? 'ok' : 'falha', (r.passou ? 'CONFERE — ' : 'DIVERGENTE — ') + 'obtido: ' + r.obtido);
+        else status('neg-saida', 'falha', 'DIVERGENTE — a chamada deveria falhar, mas resolveu: ' + JSON.stringify(r));
+      } catch (e) {
+        const confere = !codigos.length || codigos.includes(e.code);
+        status('neg-saida', confere ? 'ok' : 'falha', (confere ? 'CONFERE — recusou como esperado. ' : 'DIVERGENTE — recusou com outro código. ') + 'Obtido: ' + erroTexto(e));
+      }
+    });
+  }
+  /** Lê o manifesto embutido (para comparar minQuil com a versão do Quil). */
+  function manifesto() {
+    try { return JSON.parse(document.querySelector('script[type="quil+json"]').textContent); } catch (e) { return {}; }
+  }
+  function versaoMenor(a, b) {
+    const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number);
+    for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) < (y[i] || 0); }
+    return false;
+  }
+  // Setas (teclado, controle remoto de TV e D-pad de controle) movem o foco entre os controles da página.
+  function focaveis() {
+    return [...document.querySelectorAll('button, input, select, textarea, a[href], [tabindex="0"]')]
+      .filter((el) => !el.disabled && !el.hidden && el.offsetParent !== null);
+  }
+  document.addEventListener('keydown', (ev) => {
+    if (!['ArrowDown', 'ArrowUp'].includes(ev.key)) return;
+    const alvo = document.activeElement;
+    if (alvo && (alvo.tagName === 'TEXTAREA' || alvo.tagName === 'SELECT' || (alvo.tagName === 'INPUT' && alvo.type !== 'checkbox' && alvo.type !== 'radio'))) return;
+    const lista2 = focaveis();
+    if (!lista2.length) return;
+    const i = lista2.indexOf(alvo);
+    const prox = ev.key === 'ArrowDown' ? lista2[Math.min(lista2.length - 1, i + 1)] : lista2[Math.max(0, i - 1)];
+    if (prox) { prox.focus(); ev.preventDefault(); }
+  });
+  function iniciar() {
+    const aviso = $('aviso-quil');
+    const fb = $('feedback');
+    if (!temQuil) {
+      // Fora do Quil (navegador comum): explica e desativa o que depende do Quil; os botões data-livre continuam.
+      aviso.hidden = false;
+      aviso.textContent = 'Este app foi feito para o Quil Production. Fora dele (navegador comum) as funções do Quil não existem: '
+        + 'importe o arquivo no Quil para usar. Os botões que dependem do Quil ficam desativados.';
+      document.querySelectorAll('button:not([data-livre])').forEach((b) => { b.disabled = true; });
+      if (fb) fb.hidden = true;
+      return false;
+    }
+    const m = manifesto();
+    if (m.minQuil && Quil.version && versaoMenor(Quil.version, m.minQuil)) {
+      aviso.hidden = false;
+      aviso.textContent = 'Este app pede o Quil ' + m.minQuil + ' ou mais novo; este é o ' + Quil.version + '. Atualize o Quil: algumas funções vão falhar.';
+    }
+    if (fb) {
+      if (!Quil.feedback) fb.hidden = true;
+      else fb.addEventListener('click', () => Quil.feedback.open({ screen: document.title }).catch((e) => { aviso.hidden = false; falha('aviso-quil', e, 'feedback'); }));
+    }
+    return true;
+  }
+  return { $, temQuil, status, erroTexto, falha, liga, lista, botao, negativo, iniciar };
+})();
+</script>
+<script>
+(function () {
+  'use strict';
+  const { $, status, falha, liga, lista, botao, negativo } = UI;
+  if (!UI.iniciar()) return;
+
+  const hex = (b) => Array.from(b || [], (x) => x.toString(16).padStart(2, '0')).join(' ');
+  const txt = new TextDecoder();
+  const anexar = (id, linha) => { const p = $(id); p.textContent = (p.textContent + linha + '\n').split('\n').slice(-200).join('\n'); p.scrollTop = p.scrollHeight; };
+
+  // ------------------------------------------------------------------ BLE
+  const achados = new Map();
+  let varredura = null, conexao = null;
+  function mostrarAchados() {
+    lista('ble-lista', [...achados.values()].sort((a, b) => (b.rssi || -999) - (a.rssi || -999)), 'Nenhum aparelho encontrado.', (d, li) => {
+      li.textContent = (d.name || '(sem nome)') + ' · ' + d.address + (d.rssi != null ? ' · ' + d.rssi + ' dBm' : '') + (d.bonded ? ' · pareado' : '') + ' ';
+      li.appendChild(botao('Conectar (GATT)', () => conectar(d.address)));
+    });
+  }
+  liga('ble-status', async () => {
+    try { const s = await Quil.bluetooth.status(); status('ble-estado', s.enabled ? 'ok' : 'recusa', 'Suporte ' + (s.supported ? 'sim' : 'não') + ' · ligado ' + (s.enabled ? 'sim' : 'não') + ' · BLE ' + (s.le ? 'sim' : 'não')); if (s.supported && !s.enabled) await Quil.bluetooth.enable(); }
+    catch (e) { falha('ble-estado', e, 'ble-status'); }
+  });
+  liga('ble-procurar', async () => {
+    achados.clear(); mostrarAchados();
+    status('ble-estado', 'carregando', 'Procurando por 10 s…');
+    try {
+      varredura = await Quil.bluetooth.scan({ mode: 'le', timeout: 10000 }, (d) => { achados.set(d.address, d); mostrarAchados(); });
+      await varredura.done; varredura = null;
+      status('ble-estado', achados.size ? 'ok' : 'vazio', achados.size ? achados.size + ' aparelhos.' : 'Nenhum aparelho BLE por perto.');
+    } catch (e) { falha('ble-estado', e, 'scan'); }
+  });
+  liga('ble-pareados', async () => {
+    try { const p = await Quil.bluetooth.paired(); p.forEach((d) => achados.set(d.address, d)); mostrarAchados(); status('ble-estado', p.length ? 'ok' : 'vazio', p.length + ' pareados.'); }
+    catch (e) { falha('ble-estado', e, 'pareados'); }
+  });
+  async function conectar(endereco) {
+    status('ble-estado', 'carregando', 'Conectando em ' + endereco + '…');
+    try {
+      if (conexao) await conexao.disconnect().catch(() => {});
+      conexao = await Quil.bluetooth.connect(endereco, { timeout: 15000 });
+      conexao.on('disconnect', () => status('ble-estado', 'falha', 'O aparelho desconectou. Toque em Conectar para tentar de novo.'));
+      conexao.on('notify', (n) => status('ble-estado', 'ok', 'Notificação ' + n.characteristic + ': ' + hex(n.data)));
+      const itens = [];
+      conexao.services.forEach((s) => s.characteristics.forEach((c) => itens.push({ s: s.uuid, c: c.uuid, p: c.properties })));
+      lista('gatt-lista', itens, 'O aparelho não expôs serviços.', (x, li) => {
+        li.textContent = x.s.slice(0, 8) + '… / ' + x.c.slice(0, 8) + '… [' + x.p.join(', ') + '] ';
+        if (x.p.includes('read')) li.appendChild(botao('Ler', async () => { try { const v = await conexao.read(x.s, x.c); status('ble-estado', 'ok', 'Lido: ' + hex(v) + ' ("' + txt.decode(v).replace(/[^\x20-\x7e]/g, '.') + '")'); } catch (e) { falha('ble-estado', e, 'ler'); } }));
+        if (x.p.includes('notify') || x.p.includes('indicate')) li.appendChild(botao('Assinar', async () => { try { await conexao.subscribe(x.s, x.c, (d) => status('ble-estado', 'ok', 'Notificação: ' + hex(d))); } catch (e) { falha('ble-estado', e, 'assinar'); } }));
+      });
+      status('ble-estado', 'ok', 'Conectado: ' + (conexao.device.name || endereco) + ' · RSSI ' + (await conexao.rssi()) + ' dBm.');
+    } catch (e) { falha('ble-estado', e, 'conectar'); }
+  }
+
+  // ------------------------------------------------------------------ USB serial
+  let canal = null;
+  liga('ser-listar', async () => {
+    try {
+      const l = await Quil.usb.list();
+      lista('ser-lista', l, 'Nenhum aparelho USB. Ligue a placa pelo cabo OTG.', (d, li) => {
+        li.textContent = (d.product || 'Aparelho') + ' · ' + d.vendorId.toString(16).padStart(4, '0') + ':' + d.productId.toString(16).padStart(4, '0') + ' · driver ' + (d.serialDriver || 'nenhum') + (d.hasPermission ? '' : ' · sem autorização') + ' ';
+        if (d.serialDriver) li.appendChild(botao('Abrir serial', () => abrirSerial(d)));
+      });
+      status('ser-estado', l.length ? 'ok' : 'vazio', l.length + ' aparelho(s) USB.');
+    } catch (e) { falha('ser-estado', e, 'usb-list'); }
+  });
+  async function abrirSerial(d) {
+    try {
+      if (!d.hasPermission && !(await Quil.usb.requestPermission(d.name))) { status('ser-estado', 'recusa', 'Autorização USB negada no Android.'); return; }
+      if (canal) await canal.close().catch(() => {});
+      canal = await Quil.serial.open(d.name, { baudRate: Number($('ser-baud').value) });
+      canal.onLine((l) => anexar('ser-terminal', '← ' + l));
+      canal.on('close', () => { canal = null; status('ser-estado', 'falha', 'A serial fechou (cabo solto?).'); });
+      status('ser-estado', 'ok', 'Serial aberta (' + canal.driver + ', ' + $('ser-baud').value + ' baud).');
+    } catch (e) { falha('ser-estado', e, 'serial-open'); }
+  }
+  liga('ser-enviar', async () => {
+    if (!canal) { status('ser-estado', 'vazio', 'Abra uma serial primeiro.'); return; }
+    try { await canal.write($('ser-msg').value + '\n'); anexar('ser-terminal', '→ ' + $('ser-msg').value); } catch (e) { falha('ser-estado', e, 'enviar'); }
+  });
+  liga('ser-reset', async () => {
+    if (!canal) { status('ser-estado', 'vazio', 'Abra uma serial primeiro.'); return; }
+    try { await canal.setSignals({ dtr: false }); await new Promise((r) => setTimeout(r, 100)); await canal.setSignals({ dtr: true }); anexar('ser-terminal', '(DTR pulsado: a placa deve reiniciar)'); } catch (e) { falha('ser-estado', e, 'dtr'); }
+  });
+  liga('ser-fechar', async () => { try { if (canal) await canal.close(); canal = null; status('ser-estado', 'vazio', 'Serial fechada.'); } catch (e) { falha('ser-estado', e, 'fechar'); } });
+  liga('crc', async () => {
+    try { const c = Quil.serial.crc16(new TextEncoder().encode('123456789')); status('ser-estado', c === 0x4b37 ? 'ok' : 'falha', 'CRC16 Modbus de "123456789" = 0x' + c.toString(16).toUpperCase() + (c === 0x4b37 ? ' (confere com 0x4B37)' : ' (esperado 0x4B37!)')); }
+    catch (e) { falha('ser-estado', e, 'crc'); }
+  });
+
+  // ------------------------------------------------------------------ NFC
+  let leitor = null;
+  liga('nfc-ler', async () => {
+    try {
+      const s = await Quil.nfc.status();
+      if (!s.supported) { status('nfc-estado', 'vazio', 'Este aparelho não tem NFC.'); return; }
+      if (!s.enabled) { status('nfc-estado', 'recusa', 'nfc_off: ligue o NFC nas configurações.'); return; }
+      if (leitor) { await leitor.stop(); leitor = null; $('nfc-ler').textContent = 'Ler etiqueta'; status('nfc-estado', 'vazio', 'Leitura parada.'); return; }
+      leitor = await Quil.nfc.read((t) => { $('nfc-saida').textContent = JSON.stringify({ id: t.id, techs: t.techs, gravavel: t.writable, max: t.maxSize, registros: t.records.map((r) => r.text || r.uri || r.mime || r.type) }, null, 2); status('nfc-estado', 'ok', 'Etiqueta lida: ' + t.id); });
+      $('nfc-ler').textContent = 'Parar leitura';
+      status('nfc-estado', 'carregando', 'Encoste uma etiqueta atrás do aparelho…');
+    } catch (e) { falha('nfc-estado', e, 'nfc-ler'); }
+  });
+  liga('nfc-gravar', async () => {
+    status('nfc-estado', 'carregando', 'Encoste uma etiqueta GRAVÁVEL em até 20 s (o conteúdo atual será substituído)…');
+    try { const r = await Quil.nfc.write([{ text: 'Bancada IoT — etiqueta de teste', lang: 'pt' }, { uri: 'https://example.com/bancada' }], { timeout: 20000 }); status('nfc-estado', 'ok', 'Gravado na etiqueta ' + r.id + ' (' + r.bytes + ' bytes).'); }
+    catch (e) { falha('nfc-estado', e, 'nfc-gravar'); }
+  });
+
+  // ------------------------------------------------------------------ MIDI
+  let porta = null;
+  liga('midi-listar', async () => {
+    try {
+      const l = await Quil.midi.list();
+      lista('midi-lista', l, 'Nenhum instrumento MIDI conectado.', (d, li) => {
+        li.textContent = d.name + ' (' + d.manufacturer + ', ' + d.type + ') · ' + d.inputs + ' entrada(s), ' + d.outputs + ' saída(s) ';
+        li.appendChild(botao('Abrir', async () => {
+          try {
+            if (porta) await porta.close().catch(() => {});
+            porta = await Quil.midi.open(d.id);
+            porta.on('message', (b) => { const tipo = b[0] & 0xf0; anexar('midi-saida', (tipo === 0x90 && b[2] ? 'nota ' + b[1] + ' vel ' + b[2] : tipo === 0xb0 ? 'controle ' + b[1] + ' = ' + b[2] : hex(b))); });
+            status('midi-estado', 'ok', 'Aberto: ' + d.name + ' · envia ' + (porta.canSend ? 'sim' : 'não') + ' · recebe ' + (porta.canReceive ? 'sim' : 'não'));
+          } catch (e) { falha('midi-estado', e, 'midi-open'); }
+        }));
+      });
+    } catch (e) { falha('midi-estado', e, 'midi-list'); }
+  });
+  liga('midi-escala', async () => {
+    if (!porta || !porta.canSend) { status('midi-estado', 'vazio', 'Abra um instrumento que aceite envio.'); return; }
+    try { for (const n of [60, 62, 64, 65, 67, 69, 71, 72]) { await porta.noteOn(n, 90); await new Promise((r) => setTimeout(r, 220)); await porta.noteOff(n); } status('midi-estado', 'ok', 'Escala enviada.'); }
+    catch (e) { falha('midi-estado', e, 'escala'); }
+  });
+  liga('midi-fechar', async () => { try { if (porta) await porta.close(); porta = null; status('midi-estado', 'vazio', 'MIDI fechado.'); } catch (e) { falha('midi-estado', e, 'midi-fechar'); } });
+
+  // ------------------------------------------------------------------ impressão
+  const recibo = () => Quil.escpos.builder().init().align('center').bold(true).line('BANCADA IoT').bold(false).line('Etiqueta de teste').align('left').line('Lote fictício: LT-0042').line('Validade: 31/12/2027').qr('LT-0042', 6).feed(3).cut().bytes();
+  liga('imp-pagina', async () => { try { await Quil.print.page('etiqueta-teste'); status('imp-estado', 'ok', 'Diálogo de impressão do Android aberto (só a etiqueta sai no papel).'); } catch (e) { falha('imp-estado', e, 'print'); } });
+  liga('imp-serial', async () => {
+    if (!canal) { status('imp-estado', 'vazio', 'Abra a serial da impressora no bloco 2 primeiro.'); return; }
+    try { const b = recibo(); await canal.write(b); status('imp-estado', 'ok', b.length + ' bytes ESC/POS enviados pela serial.'); } catch (e) { falha('imp-estado', e, 'escpos-serial'); }
+  });
+  liga('imp-rede', async () => {
+    let c = null;
+    try { c = await Quil.tcp.connect($('imp-ip').value.trim(), 9100, { timeout: 5000 }); const b = recibo(); await c.send(b); status('imp-estado', 'ok', b.length + ' bytes ESC/POS enviados para ' + $('imp-ip').value + ':9100.'); }
+    catch (e) { falha('imp-estado', e, 'escpos-rede'); }
+    finally { if (c) await c.close().catch(() => {}); }
+  });
+
+  // ------------------------------------------------------------------ MQTT
+  let mq = null;
+  liga('mq-conectar', async () => {
+    status('mq-estado', 'carregando', 'Conectando…');
+    try {
+      if (mq) await mq.end().catch(() => {});
+      mq = await Quil.mqtt.connect({ host: $('mq-host').value.trim(), port: 1883, clientId: 'bancada-' + Math.random().toString(36).slice(2, 8), keepAlive: 30 });
+      mq.on('message', (m) => anexar('mq-saida', m.topic + ' ← ' + m.text));
+      mq.on('close', () => { mq = null; status('mq-estado', 'falha', 'Conexão MQTT fechada. Toque em Conectar para tentar de novo.'); });
+      await mq.subscribe('bancada/#', 0);
+      status('mq-estado', 'ok', 'Conectado; assinando bancada/#.');
+    } catch (e) { falha('mq-estado', e, 'mqtt'); }
+  });
+  liga('mq-publicar', async () => {
+    if (!mq) { status('mq-estado', 'vazio', 'Conecte primeiro.'); return; }
+    try { await mq.publish('bancada/teste', { ping: Date.now(), origem: 'bancada-iot' }, { qos: 1 }); anexar('mq-saida', 'bancada/teste → PING'); } catch (e) { falha('mq-estado', e, 'publicar'); }
+  });
+  liga('mq-sair', async () => { try { if (mq) await mq.end(); mq = null; status('mq-estado', 'vazio', 'Desconectado.'); } catch (e) { falha('mq-estado', e, 'mq-sair'); } });
+
+  negativo(['not_found', 'usb_error', 'permission_denied'], () => Quil.usb.open('/dev/bus/usb/999/999'));
+})();
+</script>
+</body>
+</html>

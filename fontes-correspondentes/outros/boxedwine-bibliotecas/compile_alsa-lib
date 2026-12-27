@@ -1,0 +1,19 @@
+tce-load -i compiletc
+
+wget https://www.alsa-project.org/files/pub/lib/alsa-lib-1.2.11.tar.bz2
+wget https://www.alsa-project.org/files/pub/lib/alsa-ucm-conf-1.2.11.tar.bz2
+
+cd alsa-lib-1.2.11
+
+patch -Np0 -i ../alsa-lib-1.1.3_gid.patch
+
+CC="gcc -flto -march=i486 -mtune=i686 -Os -pipe" CXX="g++ -flto -march=i486 -mtune=i686 -Os -pipe -fno-exceptions -fno-rtti" ./configure --prefix=/usr/local --disable-static --localstatedir=/var --with-configdir=/usr/local/etc/alsa
+
+find . -name Makefile -type f -exec sed -i 's/-g -O2//g' {} \;
+
+make [0m 44.04s]
+make install
+
+ucm-conf
+cp ucm and ucm2 to /usr/local/share/alsa
+

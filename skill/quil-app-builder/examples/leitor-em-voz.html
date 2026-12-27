@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Leitor em voz</title>
+<script type="quil+json">
+{ "id": "com.exemplo.leitor-em-voz", "name": "Leitor em voz", "version": "1.0.0", "minQuil": "4.13.0", "display": "immersive",
+  "description": "Lê um texto em voz alta sem internet, marca a palavra dita e grava a leitura em áudio.", "permissions": ["storage.files"] }
+</script>
+<script type="application/quil-dev+json">
+{ "appVersion": "1.0.0", "changes": ["primeira versão"], "pending": [], "limitations": ["a voz offline do Quil é sintética"], "testsDone": ["emulador Android 17"], "testsNotDone": ["aparelho físico"], "fixedIssues": [] }
+</script>
+<style>
+  :root { color-scheme: light dark; --fundo: light-dark(#fbfaf7, #12110f); --texto: light-dark(#1d1b17, #f1ede4); --fraco: light-dark(#6a655a, #a8a294); --linha: light-dark(#dcd7ca, #35322b); --cor: light-dark(#9a4a12, #f0a35e); --marca: light-dark(#ffdfae, #6b3d12); }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; background: var(--fundo); color: var(--texto); font: 1rem/1.55 system-ui, sans-serif;
+    padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); }
+  main { flex: 1; display: flex; flex-direction: column; gap: 16px; width: 100%; max-width: 44rem; margin: 0 auto; min-height: 0; }
+  h1 { font-size: 1.25rem; margin: 0; }
+  .texto { flex: 1; min-height: 12rem; font: 1.2rem/1.7 Georgia, serif; border: 0; border-top: 1px solid var(--linha); border-bottom: 1px solid var(--linha); background: none; color: inherit; padding: 16px 0; width: 100%; resize: none; overflow: auto; white-space: pre-wrap; margin: 0; }
+  mark { background: var(--marca); color: inherit; border-radius: 4px; }
+  .linha { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+  .linha label { flex: 1 1 12rem; display: flex; gap: 12px; align-items: center; color: var(--fraco); }
+  input[type=range] { flex: 1; min-width: 0; height: 48px; accent-color: var(--cor); }
+  button { font: inherit; font-weight: 600; min-height: 48px; padding: 0 20px; border-radius: 24px; border: 1px solid var(--linha); background: none; color: inherit; }
+  button.principal { background: var(--cor); border-color: var(--cor); color: light-dark(#fff, #1d1207); }
+  button:disabled { opacity: .45; }
+  :focus-visible { outline: 3px solid var(--cor); outline-offset: 2px; }
+  #aviso { color: var(--fraco); min-height: 1.5em; margin: 0; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Leitor em voz</h1>
+  <textarea class="texto" id="editar" aria-label="Texto para ler" placeholder="Cole ou escreva o texto aqui"></textarea>
+  <p class="texto" id="lendo" hidden></p>
+  <div class="linha"><label>Velocidade <input type="range" id="ritmo" min="0.6" max="2" step="0.1" value="1"><output id="valor">1×</output></label></div>
+  <div class="linha">
+    <button class="principal" id="ler">Ler</button><button id="parar" disabled>Parar</button>
+    <button id="abrir">Abrir texto</button><button id="gravar">Gravar áudio</button><button id="feedback-app">Enviar opinião</button>
+  </div>
+  <p id="aviso" role="status"></p>
+</main>
+<script>
+(async () => {
+  'use strict';
+  const $ = (id) => document.getElementById(id), dizer = (t) => { $('aviso').textContent = t; };
+  if (!window.Quil) return dizer('Abra este arquivo no Quil Production.');
+  let fala = null, pausada = false;
+  const falhou = (e, code) => { if (e.code === 'cancelled') return dizer(''); dizer(e.code === 'permission_denied' ? 'Permissão negada. Mude em Detalhes do app, no Quil.' : 'Não deu certo: ' + e.message); Quil.errors?.report(e, { code }).catch(() => {}); };
+  const texto = () => $('editar').value.trim();
+  const mostrar = (lendo) => { $('editar').hidden = lendo; $('lendo').hidden = !lendo; $('parar').disabled = !lendo; $('ler').textContent = !lendo ? 'Ler' : pausada ? 'Continuar' : 'Pausar'; };
+  const marcar = (t, a, b) => { const p = $('lendo'); p.textContent = t; if (b > a) { const r = document.createRange(), n = p.firstChild; r.setStart(n, a); r.setEnd(n, Math.min(b, t.length)); const m = document.createElement('mark'); r.surroundContents(m); m.scrollIntoView({ block: 'nearest' }); } };
+  $('ritmo').oninput = () => { $('valor').textContent = Number($('ritmo').value).toLocaleString('pt-BR') + '×'; };
+  $('ler').onclick = async () => {
+    try {
+      if (fala) { pausada = !pausada; await (pausada ? fala.pause() : fala.resume()); return mostrar(true); }
+      const t = texto(); if (!t) { $('editar').focus(); return dizer('Escreva ou abra um texto primeiro.'); }
+      pausada = false; dizer(''); marcar(t, 0, 0); mostrar(true); $('ler').disabled = true;
+      // 'quil': a voz que vem no Quil funciona sem internet, pausa e avisa cada palavra
+      fala = await Quil.tts.speak(t, { engine: 'quil', lang: 'pt-BR', rate: Number($('ritmo').value), onWord: (w) => marcar(t, w.start, w.end) });
+      $('ler').disabled = false; const minha = fala, r = await fala.done; if (fala === minha) { fala = null; mostrar(false); dizer(r.stopped ? 'Leitura parada.' : 'Fim da leitura.'); }
+    } catch (e) { fala = null; $('ler').disabled = false; mostrar(false); falhou(e, 'ler'); }
+  };
+  $('parar').onclick = () => fala?.stop().catch((e) => falhou(e, 'parar'));
+  $('abrir').onclick = async () => { try { const [f] = await Quil.files.pick({ accept: ['text/plain', '.txt', '.md'] }); if (f) { $('editar').value = await Quil.files.readText(f); dizer(f.name); } } catch (e) { falhou(e, 'abrir'); } };
+  $('gravar').onclick = async () => {
+    const t = texto(); if (!t) return dizer('Escreva ou abra um texto primeiro.');
+    $('gravar').disabled = true; dizer('Gravando…');
+    try { const r = await Quil.tts.toFile(t, 'leitura.wav', { lang: 'pt-BR', rate: Number($('ritmo').value) }); await Quil.files.save(await (await fetch(Quil.fs.url(r.path))).blob(), { name: 'leitura.wav', mime: 'audio/wav' }); dizer('Áudio de ' + Math.max(1, Math.round(r.durationMs / 1000)) + ' s salvo em Downloads.'); }
+    catch (e) { falhou(e, 'gravar'); } finally { $('gravar').disabled = false; }
+  };
+  $('feedback-app').onclick = () => Quil.feedback.open({ screen: 'leitor' }).catch((e) => falhou(e, 'opiniao'));
+  // o texto fica guardado entre uma abertura e outra
+  try { if (await Quil.fs.exists('texto.txt')) $('editar').value = await Quil.fs.readText('texto.txt'); } catch (e) { falhou(e, 'carregar'); }
+  let espera; $('editar').oninput = () => { clearTimeout(espera); espera = setTimeout(() => Quil.fs.writeText('texto.txt', $('editar').value).catch((e) => falhou(e, 'guardar')), 400); };
+})();
+</script>
+</body>
+</html>

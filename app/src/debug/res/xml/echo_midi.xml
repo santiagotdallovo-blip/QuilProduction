@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<devices>
+    <device
+        manufacturer="Quil"
+        product="Eco MIDI de teste">
+        <input-port name="entrada" />
+        <output-port name="saida" />
+    </device>
+</devices>

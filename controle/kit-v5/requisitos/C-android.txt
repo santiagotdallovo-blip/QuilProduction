@@ -1,0 +1,85 @@
+QUIL V5  •  C  |  ANDROID
+
+Consulte apenas os IDs relevantes. A base histórica foi registrada no planejamento da 4.7. Para o estado da 4.9, consulte a auditoria atual e confira o código no projeto. Não reimplemente funções que já passam nos testes.
+
+[03 · P1] Central pelo controle Xbox
+Base histórica — Há gamepad e HOME no manifesto. O sistema pode consumir o botão Guia.
+Implementar — Adicionar modo sofá com foco inicial, direcional, analógicos com zona morta, A, B, ombros, retorno e troca a quente. Mapear Guia ou MODE quando entregue. Oferecer o Quil como Home por decisão do usuário e atalho configurável dentro do Quil quando reservado.
+Aceite — Registrar qual evento chegou por Bluetooth e USB, testar Home concedido e recusado no telefone e TV. Abrir, alternar e fechar três apps sem toque. Nunca prometer tecla global não entregue.
+
+[04 · P1] Notificações com identidade
+Base histórica — No SDK atual show encaminha title, body e tag.
+Implementar — Evoluir o método compatível com canais por app e categoria, modelos de mensagem, mídia, progresso, imagem, expansão, agrupamento, ações, visibilidade na tela bloqueada e link para a tela certa. Renderizar dados com modelos nativos controlados pelo host.
+Aceite — Dois apps com mesma tag coexistem. A ação de um não alcança o outro após reiniciar. Testar Android 8, 12 e 13+, canal silenciado, permissão recusada e conteúdo privado.
+
+[05 · P1] Interação fora do Quil
+Base histórica — QuilAccessibilityService está declarado. Isso não comprova toque geral.
+Implementar — Priorizar intents, deep links e APIs públicas. Se necessário, oferecer gestos determinísticos de acessibilidade iniciados pelo usuário, com alvo visível, sessão temporária, escopo por app e botão Parar. Usar visão autorizada por sessão, sem interagir com senha, permissões, pagamentos, autenticação ou janelas protegidas. Verificar regras do canal de distribuição.
+Aceite — Em app de teste consentido, tocar e rolar. Ao trocar pacote, revogar, bloquear tela, interromper ou abrir superfície sensível, cancelar sem novo gesto. Exibir atividade e registro mínimo. Sem agente autônomo por acessibilidade.
+
+[06 · P1] Sobreposição e central funcional
+Base histórica — FloatingService e SYSTEM_ALERT_WINDOW estão declarados. Modo estrito e janelas externas têm restrições.
+Implementar — Criar compositor com regiões interativas mínimas, painéis ancoráveis, bolha, ilha de atividades, múltiplas janelas, arraste, transparência, recortes, teclado e restauração. Controlar volume, mídia, brilho, lanterna e Não Perturbe quando permitido. Abrir painel oficial para funções restritas. Interpolação de quadros apenas em superfícies próprias ou mídia autorizada.
+Aceite — Validar dois painéis, rotação, revogação, tela bloqueada e área fora do painel livre. Medir latência, quadros perdidos e energia da interpolação contra modo desligado. Não cobrir diálogos de segurança nem alegar substituição de SystemUI.
+
+[13 · P1] Central de widgets
+Base histórica — Quil.widgets publica conteúdo e Quil.appWidgets hospeda widgets Android. São fluxos distintos.
+Implementar — Galeria por app, busca, catálogo, prévia real em vários tamanhos, fixar, configurar, duplicar, mover, editar, remover e diagnosticar. Suportar instâncias independentes por appWidgetId, ações e atualização econômica. No launcher, integrar AppWidgetHost, vinculação, resize e restauração.
+Aceite — Fixar dois widgets do mesmo app com contas diferentes, hospedar widget de terceiro, girar e reiniciar. Remover um sem afetar outros, revogar vínculo e reconfigurar após migração.
+
+[14 · P1] Ícones e trabalho de fundo
+Base histórica — Apps compartilham identidade Android. Jobs e keepAlive têm limites.
+Implementar — Usar ícone pequeno válido ou alternativa do host, ícone grande do app e nome visível. Gerir por app sincronização, gatilhos, intervalos, rede, bateria, tentativas e avisos. Separar atualização de conteúdo de atualização de código, que exige fonte confiável, verificação e política do usuário.
+Aceite — Dois apps agendam e cancelam separadamente. Conferir Doze, reinício, morte de processo, aparelho sem rede, parada forçada e remoção. Mostrar última execução e motivo de atraso. Não prometer cronômetro exato com WorkManager.
+
+[19 · P1] AR e Google Play Services para RA
+Base histórica — O catálogo expõe apenas ar.status e ar.measure. O guia considera a função não validada.
+Implementar — Manter instalação AR Optional. Implementar fluxo assíncrono de suporte, instalação ou atualização, consentimento de câmera, sessão, tracking, planos, hit test, âncoras, pose, luz, profundidade opcional, oclusão e modelos 3D glTF/GLB. Fornecer visualizador e assistente de diagnóstico reutilizáveis.
+Aceite — Em aparelho certificado posicionar, mover e reencontrar objeto durante a sessão, medir referência conhecida e publicar erro. Pausar, retomar, tratar perda de tracking, serviço antigo e câmera ocupada. Em incompatível oferecer 3D ou medição manual claramente identificada.
+
+[24 · P1] Pastas e visualizações
+Base histórica — Organização da biblioteca precisa sobreviver a atualizações.
+Implementar — Incluir pastas, subpastas, seleção múltipla, arrastar, mover por menu e controle, favoritos, recentes, busca, filtros, grade ajustável, lista e modo TV. Separar organização de identidade e armazenamento.
+Aceite — Mover apps com dados, ordenar por nome, data e uso, excluir só pasta, reiniciar e restaurar. Manter foco e posição. Abrir app por atalho e por controle após mudança.
+
+[H19 · P1] Sensores, GPS e háptica
+Base histórica — Há sensores, GNSS e vibração. Precisão real varia.
+Implementar — Unificar assinaturas, frequência negociada, batching, relógio monotônico, precisão e consumo, fusão com filtros configuráveis, localização aproximada ou precisa, rota, geofences, GNSS bruto se disponível, bússola, barômetro, passo, corpo e atividade. Vibração simples, amplitude, padrões e composição conforme hardware.
+Aceite — Medir tempo até localização, erro em percurso conhecido, frequência efetiva, deriva e consumo. Testar perda de sinal, permissão aproximada, pausa, retomada e cancelamento de vibração. Sem assinatura órfã.
+
+[H20 · P1] Bluetooth, USB e IoT
+Base histórica — BLE central, NFC e serial têm referências. Periférico BLE e HCE aparecem como lacunas.
+Implementar — Bluetooth clássico e BLE central, peripheral, GATT, notificações e reconexão. USB host, OTG e serial, MIDI, ESC/POS, HID permitido, Modbus TCP, MQTT, NFC NDEF e HCE para AID próprio de teste, sem prometer credenciais bancárias.
+Aceite — Validar com periféricos físicos, cabo retirado, pareamento recusado, dispositivo sem NFC, pacote fragmentado, permissão revogada, impressão e troca MIDI. Medir perdas e reconexão. Fazer loopback HCE num leitor de bancada.
+
+[H21 · P1] Câmera, som e tela
+Base histórica — O guia separa captura da prévia embutida e distingue gravação de tela.
+Implementar — CameraX com prévia e imagem, leitor de códigos, vídeo, áudio em fluxo, edição, codecs disponíveis, FFmpeg, OCR offline e idiomas adicionais, TTS e reconhecimento de voz. Expor frames via superfície ou buffers com contrapressão. MediaProjection por sessão consentida.
+Aceite — Trocar lente, girar, negar microfone, bloquear câmera concorrente, reconhecer imagem de referência, gravar e parar. Verificar que conteúdo protegido permanece protegido e que não há captura após encerramento.
+
+[H22 · P1] Serviços Android
+Base histórica — A oferta depende de papel, API, distribuição e fabricante.
+Implementar — Preservar atalhos, compartilhamento, contatos e agenda, impressão, seletor de arquivos, mídia, Health Connect, biometria, VPN WireGuard e adaptadores legais, reprodução e sessão de mídia. Integrar discador e SMS por interface de confirmação. Mapear serviços de teclado e papéis especiais apenas por escolha explícita.
+Aceite — Testar ausência de serviço, seleção de perfil, bloqueio, revogação, Health Connect no sistema e via provedor onde suportado, conflito de VPN e fluxos de cancelamento. Não ler dados restritos sem papel aplicável.
+
+[H23 · P1] Launchers, temas e personalização
+Base histórica — HomeActivity, wallpaper, tiles e AccessibilityLock constam na base.
+Implementar — Permitir várias telas iniciais internas, uma selecionada para o papel Home do Quil, recuperação e histórico. Apps instalados conforme visibilidade Android, papel de parede estático e animado, recorte, widgets, gestos, cores, tiles e ações na tela bloqueada. Recursos OEM por APIs documentadas. Preservar painel próprio inspirado no Good Lock.
+Aceite — Alternar duas launchers, reiniciar, remover padrão e simular falha em loop. Restaurar Home seguro, sem bloquear saída ou substituir autenticação do Android. Testar permissão negada e TV sem papel Home disponível.
+
+[F03 · P1] Morph e interface do próprio Quil
+Base histórica — Alterar a aparência do host difere de trocar a Home Android.
+Implementar — Permitir que um app ofereça UI e UX do Quil via contrato de navegação e ações. Perguntar se o usuário deseja aplicá-lo, com prévia, contagem para confirmar, versão e restauração imediata. Preservar toda a mecânica. Configurações sensíveis, consentimento e recuperação permanecem nativos.
+Aceite — Trocar visual, pesquisar, importar, organizar, iniciar, atualizar e exportar. Forçar falha, omissão de ação essencial ou desinstalação. Recuperar automaticamente UI original sem perda de dados ou permissões.
+
+5.8  •  Desempenho, segurança e políticas de produto
+
+Não conceder root, alterar kernel do aparelho, transformar o Quil em app do sistema nem pedir acesso especial sem necessidade. Kernels computacionais são programas de cálculo. Qualquer experimento avançado privilegiado fica fora do fluxo obrigatório, desligado e inacessível ao conteúdo importado. Não ocultar do usuário os poderes que pode conceder. Mostrar uma descrição simples por capacidade, destino e duração, com detalhes opcionais. A permissão Android do host não concede a mesma permissão aos apps.
+
+O papel Home, o botão Guia, as superfícies de sistema, o ícone de notificação, recursos no bloqueio e a atividade em segundo plano têm limites do Android e do fabricante. No Android 12+ respeitar templates de notificações personalizadas e proteção contra toque encoberto. WorkManager periódico tem mínimo de 15 minutos e horário inexato. Não confundir esse intervalo com toda forma de atualização. Para ações em tempo real usar mecanismo permitido e visível apropriado ao caso. Tratar restrições de serviço em primeiro plano por API. Em distribuição Play, manter conformidade de acessibilidade, código dinâmico e permissões. Analisar separadamente APK direto e AAB, sem confundir distribuição direta com privilégios de sistema.
+
+Em AR, manter o aplicativo instalável sem ARCore. Não bloquear inicialização enquanto verifica disponibilidade. requestInstall segue o ciclo de vida da Activity e a interface autorizada pelo usuário. Respeitar capacidade de profundidade e câmera por sessão. Evitar competição entre CameraX e ARCore. Compartilhar superfície ou textura sem enviar frames JSON em laço.
+
+Em IA, integração QNN precisa de distribuição permitida, hardware, compilação, modelos e operadores aceitos. NNAPI está obsoleta desde Android 15. Manter compatibilidade antiga e evitar dependência exclusiva. Separar prova de que uma sonda rodou de que o modelo escolhido foi realmente delegado. Qualquer promessa de aceleração deve registrar hardware, versão, precisão, temperatura e comparação com controle.
+
+Em OAuth separar os casos sem backend próprio dos que exigem registro, credencial de servidor, verificação pública ou interface do provedor. Login nativo pode evitar navegador em alguns provedores. Nunca capturar senha ou replicar tela de login de terceiro dentro do HTML. Ações de escrita sensível, compartilhamento externo e automação devem deixar claro qual app, conta, recurso e efeito estão envolvidos.

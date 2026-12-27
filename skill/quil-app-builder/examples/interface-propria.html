@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Gaveta</title>
+<script type="quil+json">
+{ "id": "com.quil.exemplo.gaveta", "name": "Gaveta", "version": "1.0.0", "minQuil": "4.12.0", "display": "immersive",
+  "description": "Uma interface para o Quil inteiro: a busca fica embaixo, ao alcance do polegar, e a lista responde a cada letra. Funciona com toque, teclado, controle e TV.",
+  "permissions": ["interface"] }
+</script>
+<script type="application/quil-dev+json">
+{ "appVersion": "1.0.0", "changes": ["primeira versão"], "pending": [], "limitations": ["importar, exportar e permissões abrem nas telas do Quil, que são as únicas que podem fazer isso"],
+  "testsDone": ["abrir, procurar, organizar, importar e voltar à original no emulador"], "testsNotDone": ["aparelho físico"], "fixedIssues": [] }
+</script>
+<script type="application/quil-limitations+json">
+{ "schemaVersion": 1, "items": [] }
+</script>
+<style>
+  :root { color-scheme: light dark; --fundo: light-dark(#e9edf5, #0f1520); --folha: light-dark(#ffffff, #1a2332); --texto: light-dark(#17202e, #edf1f8); --suave: light-dark(#54617a, #9fb0cb); --marca: light-dark(#c2410c, #ff9254); --sobre-marca: light-dark(#fff, #2b1000); --linha: light-dark(#d3dae6, #2a3648); }
+  * { box-sizing: border-box; }
+  body { margin: 0; height: 100dvh; display: grid; grid-template-rows: minmax(0, 1fr) auto; background: var(--fundo); color: var(--texto); font: 16px/1.4 system-ui, sans-serif; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+  button, input { font: inherit; color: inherit; }
+  :focus-visible { outline: 3px solid var(--marca); outline-offset: 2px; }
+  #lista { overflow-y: auto; overscroll-behavior: contain; padding: 12px 12px 4px; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 8px; align-content: end; }
+  .app { display: grid; grid-template-columns: 1fr auto; background: var(--folha); border-radius: 18px; }
+  .app > button { background: none; border: 0; text-align: left; min-height: 72px; border-radius: 18px; }
+  .abre { display: grid; grid-template-columns: 48px 1fr; gap: 12px; align-items: center; padding: 10px 0 10px 12px; min-width: 0; }
+  .abre img, .abre i { width: 48px; height: 48px; border-radius: 13px; object-fit: cover; } .abre i { display: grid; place-items: center; background: var(--marca); color: var(--sobre-marca); font: 700 22px system-ui; }
+  .abre b { display: block; font-size: 1.05rem; font-weight: 600; overflow-wrap: anywhere; } .abre small { color: var(--suave); font-size: .875rem; } mark { background: none; color: var(--marca); }
+  .mais { width: 52px; font-size: 1.4rem; line-height: 1; color: var(--suave); }
+  .vazio { grid-column: 1 / -1; text-align: center; color: var(--suave); padding: 40px 16px; }
+  footer { padding: 8px 12px 12px; display: grid; gap: 8px; }
+  #pastas { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; padding: 3px; }
+  #pastas button { flex: none; min-height: 44px; padding: 0 16px; border-radius: 22px; border: 1px solid var(--linha); background: transparent; } #pastas button[aria-pressed="true"] { background: var(--texto); color: var(--fundo); border-color: transparent; }
+  #busca { display: grid; grid-template-columns: 1fr auto auto; gap: 8px; }
+  #procurar { min-width: 0; height: 56px; padding: 0 20px; border-radius: 28px; border: 1px solid var(--linha); background: var(--folha); font-size: 1.1rem; }
+  #busca button { height: 56px; border: 0; border-radius: 28px; padding: 0 20px; background: var(--marca); color: var(--sobre-marca); font-weight: 600; } #busca #menu { background: var(--folha); color: inherit; width: 56px; padding: 0; font-size: 1.4rem; }
+  dialog { border: 0; padding: 20px; width: min(420px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); overflow: auto; border-radius: 24px; background: var(--folha); color: inherit; } dialog::backdrop { background: #0009; }
+  dialog h2 { margin: 0 0 12px; font-size: 1.25rem; overflow-wrap: anywhere; } dialog button { display: block; width: 100%; min-height: 48px; text-align: left; padding: 0 12px; border: 0; border-radius: 12px; background: none; } dialog button:hover { background: var(--fundo); }
+  dialog input { width: 100%; height: 48px; padding: 0 12px; margin-bottom: 8px; border-radius: 12px; border: 1px solid var(--linha); background: var(--fundo); }
+  #aviso { position: fixed; left: 50%; translate: -50% 0; bottom: 150px; max-width: calc(100vw - 32px); padding: 12px 18px; border-radius: 14px; background: var(--texto); color: var(--fundo); } #aviso:empty { display: none; }
+</style>
+</head>
+<body>
+<main id="lista" aria-label="Seus apps"></main>
+<footer>
+  <div id="pastas" role="group" aria-label="Pastas"></div>
+  <form id="busca" role="search"><input id="procurar" type="search" enterkeyhint="go" autocomplete="off" placeholder="Procurar app" aria-label="Procurar app"><button type="button" id="importar">Importar</button><button type="button" id="menu" aria-label="Mais opções">☰</button></form>
+</footer>
+<dialog id="folha"></dialog>
+<div id="aviso" role="status"></div>
+<script>
+const $ = id => document.getElementById(id), ui = window.Quil ? Quil.interface : (document.getElementById('aviso').textContent = 'Este arquivo é um app do Quil Production: importe-o no Quil para usar.', {});
+let dados = { apps: [], folders: [] }, pasta = 'todos'; const imagens = new Map();
+const dobra = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+const el = (tag, props = {}, ...filhos) => { const e = Object.assign(document.createElement(tag), props); e.append(...filhos); return e; };
+let some; function avisa(t) { $('aviso').textContent = t; clearTimeout(some); some = setTimeout(() => { $('aviso').textContent = ''; }, 4000); }
+const faz = f => async (...a) => { try { return await f(...a); } catch (e) { if (e.code !== 'cancelled') avisa(e.message); } };
+
+// As ações que toda interface do Quil precisa ter. ready() confere: sem uma delas, a original volta.
+const acoes = {
+  open: faz(id => ui.open(id)),
+  search: texto => { $('procurar').value = texto; desenha(); },
+  import: faz(() => ui.native('import')),
+  organize: faz(async app => folhaPastas(app)),
+  update: faz(() => ui.native('update')),
+  export: faz(id => ui.native('export', id)),
+  original: faz(() => ui.native('original'))
+};
+
+function quando(ms) {
+  if (!ms) return 'nunca aberto';
+  const d = Math.round((ms - Date.now()) / 86400000), r = new Intl.RelativeTimeFormat('pt-BR', { numeric: 'auto' });
+  return 'aberto ' + (d > -30 ? r.format(d, 'day') : r.format(Math.round(d / 30), 'month'));
+}
+function nota(a, q) { const n = dobra(a.name); return n.startsWith(q) ? 0 : n.split(/\s+/).some(p => p.startsWith(q)) ? 1 : n.includes(q) ? 2 : dobra(a.description).includes(q) ? 3 : 9; }
+function visiveis() {
+  const q = dobra($('procurar').value.trim());
+  let r = dados.apps.filter(a => !a.self);
+  if (q) return r.map(a => [nota(a, q), a]).filter(x => x[0] < 9).sort((x, y) => y[0] - x[0] || x[1].name.localeCompare(y[1].name)).map(x => x[1]); // o melhor fica embaixo, perto do polegar
+  if (pasta === 'favoritos') r = r.filter(a => a.favorite); else if (pasta !== 'todos') r = r.filter(a => a.folder === pasta);
+  return r.sort((a, b) => (a.openedAt || 0) - (b.openedAt || 0));
+}
+async function rosto(a, lugar) {
+  if (!a.hasIcon) return;
+  if (!imagens.has(a.id + a.updatedAt)) imagens.set(a.id + a.updatedAt, ui.picture(a.id));
+  const src = await imagens.get(a.id + a.updatedAt).catch(() => null);
+  if (src) lugar.replaceWith(el('img', { src, alt: '' }));
+}
+function nome(a) {
+  const q = dobra($('procurar').value.trim()), i = q ? dobra(a.name).indexOf(q) : -1, b = el('b');
+  if (i < 0 || dobra(a.name).length !== a.name.length) b.textContent = a.name; else b.append(a.name.slice(0, i), el('mark', { textContent: a.name.slice(i, i + q.length) }), a.name.slice(i + q.length));
+  return b;
+}
+function desenha() {
+  const foco = document.activeElement && document.activeElement.dataset.id, apps = visiveis();
+  $('lista').replaceChildren(...apps.map(a => {
+    const letra = el('i', { textContent: [...a.name][0].toUpperCase(), ariaHidden: 'true' });
+    const abre = el('button', { className: 'abre', type: 'button', onclick: () => acoes.open(a.id) }, letra, el('span', {}, nome(a), el('small', { textContent: (a.favorite ? '★ ' : '') + quando(a.openedAt) })));
+    abre.dataset.id = a.id; rosto(a, letra);
+    return el('div', { className: 'app' }, abre, el('button', { className: 'mais', type: 'button', textContent: '⋮', ariaLabel: 'Opções de ' + a.name, onclick: () => folhaApp(a) }));
+  }));
+  if (!apps.length) $('lista').append(el('p', { className: 'vazio', textContent: $('procurar').value ? 'Nenhum app com esse nome.' : pasta === 'todos' ? 'Nenhum app ainda. Toque em Importar.' : 'Nada aqui ainda. Use ⋮ num app para trazê-lo.' }));
+  const abas = [['todos', 'Todos'], ['favoritos', '★ Favoritos'], ...dados.folders.map(f => [f.id, f.emoji + ' ' + f.name])];
+  $('pastas').replaceChildren(...abas.map(([id, t]) => { const b = el('button', { type: 'button', textContent: t, ariaPressed: String(id === pasta), onclick: () => { pasta = id; $('procurar').value = ''; desenha(); } }); return b; }));
+  if (foco) { const b = $('lista').querySelector('[data-id="' + foco + '"]'); if (b) b.focus(); } else $('lista').scrollTop = $('lista').scrollHeight;
+}
+async function le() { dados = await ui.apps(); if (!['todos', 'favoritos'].includes(pasta) && !dados.folders.some(f => f.id === pasta)) pasta = 'todos'; desenha(); }
+
+function folha(titulo, itens) { const d = $('folha'); d.replaceChildren(el('h2', { textContent: titulo }), ...itens.map(i => i instanceof Node ? i : el('button', { type: 'button', textContent: i[0], onclick: () => { d.close(); i[1](); } }))); if (!d.open) d.showModal(); }
+$('folha').onclick = e => { if (e.target === $('folha')) $('folha').close(); };
+function folhaApp(a) {
+  folha(a.name, [['Abrir', () => acoes.open(a.id)], [a.favorite ? 'Tirar dos favoritos' : 'Pôr nos favoritos', faz(() => ui.favorite(a, !a.favorite))], ['Mover para uma pasta', () => acoes.organize(a)],
+    ['Atualizar com um arquivo', () => acoes.update(a.id)], ['Exportar', () => acoes.export(a.id)], ['Permissões e detalhes', faz(() => ui.native('details', a.id))]]);
+}
+function folhaPastas(a) {
+  const novo = el('input', { placeholder: 'Nome da pasta nova', ariaLabel: 'Nome da pasta nova', maxLength: 40 });
+  novo.onkeydown = e => { if (e.key === 'Enter' && novo.value.trim()) { $('folha').close(); faz(async () => ui.move(a, await ui.createFolder({ name: novo.value })))(); } };
+  folha('Mover ' + a.name, [...dados.folders.map(f => [f.emoji + ' ' + f.name, faz(() => ui.move(a, f.id))]), ['Fora de pastas', faz(() => ui.move(a, null))], novo, ['Criar pasta e mover', faz(async () => ui.move(a, await ui.createFolder({ name: novo.value })))]]);
+}
+$('menu').onclick = faz(async () => {
+  const s = await ui.status(), telas = [['Ajustes do Quil', 'settings'], ['Central de permissões', 'permissions'], ['Tarefas e processos', 'processes'], ['Modelos de IA', 'models'], ['Widgets', 'widgets'], ['Ajuda', 'help']];
+  const daPasta = dados.folders.find(f => f.id === pasta);
+  folha('Gaveta', [...(s.active || s.trial ? [] : [['Usar como interface do Quil', faz(() => ui.apply())]]), ...(daPasta ? [['Desfazer a pasta ' + daPasta.name, faz(() => ui.removeFolder(daPasta.id))]] : []), ...telas.map(([t, id]) => [t, faz(() => ui.native(id))]), ['Ver a interface original', acoes.original], ['Enviar feedback', () => Quil.feedback.open()]]);
+});
+$('importar').onclick = acoes.import;
+$('procurar').oninput = desenha;
+$('busca').onsubmit = e => { e.preventDefault(); const r = visiveis(); if (r.length) acoes.open(r[r.length - 1].id); };
+
+// Setas do teclado, da TV e do controle: vai para o botão mais próximo naquela direção.
+addEventListener('keydown', e => {
+  const passo = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] }[e.key]; if (!passo) return;
+  const de = document.activeElement; if (de && de.tagName === 'INPUT' && passo[0] && de.value) return;
+  const raiz = $('folha').open ? $('folha') : document.body, todos = [...raiz.querySelectorAll('button, input')].filter(x => x.offsetParent && x !== de && ($('folha').open || !x.closest('dialog')));
+  const o = de && de !== document.body ? de.getBoundingClientRect() : { left: innerWidth / 2, top: innerHeight, width: 0, height: 0 }, cx = o.left + o.width / 2, cy = o.top + o.height / 2; let melhor, menor = Infinity;
+  for (const x of todos) { const r = x.getBoundingClientRect(), dx = r.left + r.width / 2 - cx, dy = r.top + r.height / 2 - cy, frente = dx * passo[0] + dy * passo[1]; if (frente < 4) continue; const d = frente + 2.5 * Math.abs(passo[0] ? dy : dx); if (d < menor) { menor = d; melhor = x; } }
+  if (melhor) { e.preventDefault(); melhor.focus(); melhor.scrollIntoView({ block: 'nearest' }); }
+});
+(async () => { try { await le(); await ui.onChange(faz(le)); await ui.ready({ actions: acoes }); } catch (e) { avisa(e.message); } })();
+</script>
+</body>
+</html>

@@ -1,0 +1,94 @@
+QUIL PRODUCTION  |  AUDITORIA COMPARATIVA
+4.8.0 (59) → 4.9.0 (60)  •  18 de dezembro de 2026
+
+PARECER PARA A V5
+
+Manter o build 60 como base de desenvolvimento. Ele avança em três pedidos diretos — aceleração de modelos ONNX, diagnóstico de versão por app e boas-vindas. O salto mais útil para a criação assistida é a possibilidade de confrontar o manifesto com chamadas do código. O salto mais importante para a computação local é poder tentar uma rota de inferência além da CPU padrão. Nenhum dos testes desta auditoria mediu o desempenho de uma NPU física.
+
+Esta análise compara os dois APKs fornecidos. Foram realizadas leitura de manifesto Android binário, inspeção de componentes e textos compilados, análise de recursos, comparação de arquivos por hash, testes locais do validador e execução do SDK JS com ponte nativa simulada. Não houve compilação do projeto, instalação ou migração de aparelho, execução de modelo real nem ensaio de interface Android. Resultados do emulador mencionados pela documentação pertencem ao desenvolvedor.
+
+1  •  IDENTIDADE E CONTEÚDO
+
+QuilProduction-v4.8.0-59-checkpoint-v5.apk
+412.025.191 bytes
+SHA-256 33d3a42717385a5aed1c5d83e9e75b4b05ec2576804820ec2542c81fde7e6398
+
+QuilProduction-v4.9.0-60-checkpoint-v5.apk
+412.082.227 bytes
+SHA-256 e31938d995cd1ac5dfa5b4d87fe21a363d6b510e5b39178cbd0e848c5923854e
+
+Crescimento de 57.036 bytes, aproximadamente 0,014%.
+Mesmo pacote com.santiovox.quilproduction. Mesmo certificado de assinatura.
+SHA-256 do certificado 079b29b9170800ce6a44221dc7a6f613fb31c610419d74cd99da66e8310c5dea
+Verificação local das assinaturas v2 RSA PKCS#1 v1.5 com SHA-512, chave do certificado e resumo das seções protegidas aprovada em ambos. Ainda é preciso verificar a instalação de atualização e a preservação dos dados no Android.
+
+Manifesto — minSdk 26, compileSdk e targetSdk 36 nos dois. Permanecem 51 entradas uses-permission Android. Novo serviço interno OnnxAccelService, não exportado, processo :onnxacc. A permissão accelerator é interna ao Quil.
+CRC de todas as entradas sem erro. Das 929 entradas da 4.8, 919 ficaram idênticas por SHA-256, dez mudaram e nenhuma foi removida. A 4.9 adicionou assets/novidades.json e assets/sdk-catalog.json, totalizando 931.
+As 268 entradas de lib/ permaneceram idênticas. São 106 de arm64-v8a, 104 de x86_64 e 29 de cada ABI de 32 bits. O uso de recursos existentes do ONNX Runtime pode mudar mesmo quando os binários nativos são iguais. O classes4.dex descompactado passou de 10.255.132 para 10.381.380 bytes.
+
+A .skill empacotada tem 69 arquivos, sete apps HTML de exemplo e 35 testes em cada versão. Há 95 namespaces e 434 funções públicas nas duas. O catálogo de métodos da ponte passou de 328 a 329 com models.report. Permissões internas de 43 a 44 com accelerator. Os hashes de edição do ZIP e de api.json conferem em ambos. A instrução em assets/agent/instrucao.md, os modelos, os exemplos, scripts/validate.mjs e os testes permaneceram iguais.
+
+2  •  O QUE MUDOU PARA MODELOS LOCAIS
+
+O build 59 encaminhava o caminho, escopo e tempo limite ao carregar um modelo. O build 60 amplia Quil.models.load com accelerator, npuOnly, fp16 e nchw. A sessão informa accelerator, fornece report() e expõe tempos em resultado._meta. O método report pertence ao modelo retornado, razão pela qual a contagem de funções de primeiro nível do catálogo não aumentou.
+
+A documentação da 4.9 descreve quatro modos.
+• cpu — padrão, processo isolado.
+• xnnpack — CPU otimizada, processo isolado.
+• nnapi — rota pelo Android, podendo alcançar aceleradores que o fabricante expõe. Segundo o guia, exige a permissão interna accelerator e usa processo sem isolamento de UID, com a identidade do Quil. A separação de processos por si só não equivale ao isolamento de permissões. Só habilitar para aplicativo e modelo confiáveis.
+• auto — a documentação prevê usar NNAPI se a permissão já estiver concedida e a sonda indicar dispositivo apto. Caso contrário, tentar XNNPACK e CPU. A recomendação considera disponibilidade e evidência prévia. Ela não mede qual provedor é o mais rápido para cada modelo.
+
+O guia diferencia detecção, execução da sonda, provedor de um nó do grafo e dispositivo físico. Mesmo o perfil atribuindo nós ao NNAPI não identifica com certeza o chip usado. Não apresentar npuOnly, npuExecuted ou accelerator.effective, isoladamente ou juntos, como prova de execução integral do modelo no Hexagon.
+A edição embarcada explicita ausência do provedor Qualcomm QNN e falta de integração do provedor WebGPU para modelos. Os modelos GGUF de Quil.llm continuam no caminho CPU/Vulkan. O avanço de ONNX não garante acelerar um modelo de conversa GGUF.
+O desenvolvedor registrou em emulador x86_64 uma mediana de 0,054 ms em CPU, 0,046 ms em XNNPACK e 0,36 ms em NNAPI de referência em CPU, para uma rede MLP pequena e 30 rodadas aquecidas. Esses tempos não são resultados desta auditoria nem previsão para um telefone Snapdragon.
+Fontes internas — assets/sdk/10-compute.js, references/api/quil.d.ts, references/artificial-intelligence/llm-compute.md, references/permissions.md e AndroidManifest.xml.
+
+3  •  SDK E MIGRAÇÃO
+
+Há classes SdkCatalog, SdkFinding, SdkInventory, SdkMigration, SdkReport, SdkUse e ManifestChange. As mensagens compiladas indicam comparação de código e manifesto em Detalhes, alerta de APIs desconhecidas, ajuste reversível de minQuil e proteção contra invalidar pacotes assinados. O texto prevê que conteúdo dinâmico pode escapar à análise. A mudança descrita é um ajuste do manifesto. Não há prova de conversão geral do código, de migração automática dos dados entre SDKs ou de implantação de .quilpatch.
+
+Comparei assets/sdk-catalog.json da 4.9 com scripts/api.json. Os 434 nomes de função e os 329 métodos coincidem. A precisão histórica é menor. O próprio campo sinceNote informa que 4.0.0 pode significar uma versão 4.x posterior. São 118 de 329 métodos nesse grupo. Exemplo concreto — packages.confirm está registrado como 4.0.0, mas a comparação anterior dos catálogos mostrou sua entrada entre a 4.7 e a 4.8. Outro caso é models.load, desde 3.5.0, cujas novas opções de aceleração exigem 4.9.0.
+
+Recomendação — manter histórico por função, método, propriedade, opção e permissão. Exibir mínimo comprovado, mínimo estimado e desconhecido como estados distintos. Não diminuir automaticamente o piso em caso de incerteza. Tratar chamadas dinâmicas e detecção de recursos com fallback sem marcar erroneamente o recurso como obrigatório.
+
+4  •  BOAS-VINDAS
+
+assets/novidades.json identifica a versão 4.9.0 (60), apresenta importação, permissões e criação por IA, além das três mudanças desta versão. O DEX inclui WelcomeContent, WelcomePolicy, WelcomeStore, WelcomeKt e referências a Ajuda e novidades. Evidência forte de inclusão do pedido 23. O teste de aceite permanece abrir uma instalação limpa, dispensar o card, reiniciar, atualizar, conferir se aparece apenas uma vez por versão, reabri-lo pela Ajuda e verificar se Home e retornos OAuth não são interrompidos.
+
+5  •  TESTES REPRODUZIDOS EM NODE.JS 24.24.0
+
+Na raiz de cada quil-app-builder extraído, executar node --test tests/*.mjs. Resultado — 35/35 em cada edição. Verificação adicional dos blocos Markdown js/javascript simples em contexto async — 101/101 na 4.8 e 102/102 na 4.9. Os dois SDKs foram montados com seus módulos ordenados, registrados no objeto window.Quil simulado e comparados com o respectivo catálogo. Nenhuma função extra ou ausente.
+
+As duas versões recusaram JSON de notas inválido, arquivo .mjs com sintaxe incompleta e relatório de limitações inválido. Ambas recusaram {"items":[]} e aceitaram {"schemaVersion":1,"items":[]}. As duas aprovaram templates/single.html e templates/bundle.
+
+Teste de ponte simulada — carregar teste.onnx com accelerator igual a nnapi, npuOnly e fp16 verdadeiros, nchw falso. Na 4.8 a mensagem só continha path. Na 4.9 a mensagem levou todas as opções e o método report() enviou models.report com o identificador da sessão. O teste comprova o comportamento do adaptador JavaScript, sem inferência Android.
+
+6  •  DUAS NOVAS CONSTATAÇÕES PARA CORRIGIR
+
+A. Colisão de nome na resposta de modelos
+Em assets/sdk/10-compute.js, run() monta as saídas por nome. A versão 4.9 grava depois uma propriedade fixa e não enumerável chamada _meta. Simulei a resposta nativa com duas saídas válidas para o adaptador, _meta e Y, ambas com path, tipo float32 e dimensão [1]. Na 4.8 as duas continuaram acessíveis. Na 4.9 Object.keys retornou somente Y e a saída _meta foi substituída por {ms:8,runMs:4}. O problema foi reproduzido na camada JS. A ocorrência com modelo ONNX real ainda precisa de teste.
+Aceite — preservar todos os nomes de saída, inclusive _meta. Disponibilizar tempos separadamente via método de sessão, resultado estruturado opcional ou outro canal que não sobrescreva nomes. Cobrir outputs normais, dados em arquivo e em memória. Manter compatibilidade com o uso existente de _meta quando não houver colisão.
+
+B. Validador não direciona a IA diante de requisitos da 4.9
+Fazer cópia de templates/bundle, manter minQuil 3.0.0 e permissions vazias. Adicionar ao app.js
+async function teste(){const m=await Quil.models.load("modelo.onnx",{accelerator:"nnapi"});return await m.report()}
+Executar node scripts/validate.mjs PASTA, depois python scripts/pack.py PASTA teste.quil e node scripts/validate.mjs teste.quil. O validador da 4.9 aprovou pasta e pacote sem alertar sobre a opção nova ou a permissão exigida. Isso demonstra uma lacuna antes da instalação, não uma concessão indevida do Android. Declarar minQuil 4.9.0 e accelerator foi aceito pelo validador da 4.9. A 4.8 rejeitou a permissão nova.
+Aceite — alertar sobre nnapi explícito sem accelerator e sobre uso de métodos ou opções com versão mínima incompatível. Não exigir accelerator para CPU ou XNNPACK nem para auto com recuo permitido. Diferenciar uso opcional protegido de chamada obrigatória.
+
+7  •  QUATRO PONTOS DA AUDITORIA 4.8
+
+• Tela cheia — os dois modelos de criação e os sete exemplos ainda não contêm immersive. A documentação prevê barras por padrão quando falta a declaração e não há preferência sobrescrevendo. Tornar display immersive o padrão dos modelos novos, mantendo saída e escolha do usuário.
+• Ferramenta sem implementação — repetido o teste com quil.exports.json declarando imagem.ocr, runtime js, handler extract e entry tools/ausente.mjs, sem criar esse arquivo. Pasta e pacote .quil aceitos nas duas versões. Verificar existência, tipo e exportação do handler antes de anunciar o serviço.
+• Contratos de criação — schemas/quil.schema.json permanece intitulado Manifesto do Quil 3 e sem os novos campos created, display e zoom. Incluir exemplo completo do relatório de limitações com schemaVersion e do catálogo de ferramentas na documentação para a IA.
+• Compatibilidade e provas físicas — apareceu o inventário de SDK. Continuam necessários ensaios da atualização 59 → 60, de packages.lock e restore em versões distintas, isolamento, assinatura, dados sentinela na exportação e execução ARM64. Os 35 testes não cobrem esses fluxos Android.
+
+8  •  RELAÇÃO COM OS 24 PEDIDOS DA V5
+
+Avanço direto nesta rodada — 08, modelos locais ONNX. 21, inventário e migração parcial de SDK. 23, boas-vindas e novidades.
+Contribuição indireta — 01, recomendação de provedor de inferência. 20, maior escolha de execução para modelos ONNX. Ainda não demonstram configuração global do aparelho ou criação irrestrita de engines.
+Continuam com os avanços anteriores — 02 exportação limpa, 11 datas, 15 política de tela, 16 central de limitações e 22 zoom seletivo. Não houve teste em aparelho para afirmar conclusão.
+Sem avanço adicional demonstrado nesta comparação — 03 botão Xbox, 04 notificações, 05 interação externa, 06 overlays, 07 independência Linux, 09 URLs, 10 sites e motores gráficos, 12 login, 13 widgets, 14 ícones e tarefas, 17 importação universal, 18 tela cheia padrão nos modelos, 19 AR e 24 pastas e visualizações. Esta classificação não significa ausência total das funcionalidades anteriores.
+
+PRÓXIMO ACEITE
+
+Em um Android ARM64 real, comparar o mesmo modelo ONNX com entradas e pesos idênticos em CPU, XNNPACK, NNAPI e auto. Registrar versão do aparelho, provedor solicitado e efetivo, perfil por nó disponível, latência fria e aquecida, p50 e p95, memória, temperatura, qualidade do resultado e recuos. Testar permissão negada, revogação e cancelamento. Não chamar o resultado de Hexagon sem evidência específica do dispositivo. Em seguida, testar a análise de versão com um app 4.8, um app dependente da 4.9 e um pacote assinado. Conferir os dados após atualizar e desfazer.

@@ -1,0 +1,22 @@
+# Gradle / Android
+.gradle/
+build/
+local.properties
+*.apk
+*.aab
+
+# NUNCA versionar a chave de assinatura nem as senhas
+keystore/
+keystore.properties
+*.jks
+*.keystore
+
+# Android Studio
+.idea/caches/
+.idea/workspace.xml
+.idea/deploymentTargetSelector.xml
+.idea/deviceStreaming.xml
+.DS_Store
+
+# Cópia do projeto anterior
+_backup-quil/

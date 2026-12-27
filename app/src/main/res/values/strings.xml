@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Quil Production</string>
+    <string name="widget_description">Informações de um app do Quil</string>
+    <string name="wallpaper_description">Papel de parede animado desenhado por um app do Quil</string>
+    <string name="device_admin_label">Quil: bloquear a tela</string>
+    <string name="device_admin_description">Só bloqueia a tela, para apps do Quil com a permissão Bloquear a tela. Depois deste bloqueio o Android pede o PIN ou a senha (a digital só volta a valer depois). Não apaga dados nem muda a senha.</string>
+    <string name="accessibility_label">Quil: bloquear a tela</string>
+    <string name="accessibility_summary">Bloqueia a tela como o botão liga/desliga (a digital continua valendo).</string>
+    <string name="accessibility_description">Só bloqueia a tela, para apps do Quil com a permissão Bloquear a tela, do mesmo jeito que o botão liga/desliga. Este serviço não recebe eventos, não lê o conteúdo da tela e não toca em nada.</string>
+    <string name="touch_label">Quil: toques fora do app</string>
+    <string name="touch_summary">Executa os roteiros que você iniciar no painel do Quil</string>
+    <string name="touch_description">Permite que um app do Quil, com a sua permissão, toque, arraste e escreva em outro app seguindo um roteiro. Cada roteiro só começa quando você aperta Iniciar no painel do Quil e para em Parar, ao trocar de app ou ao bloquear a tela. Não atua em senhas, bancos, pagamentos, instalação de apps nem nas Configurações. O Quil não guarda nem entrega o conteúdo da tela aos apps.</string>
+    <string name="widget_small">Quil (pequeno)</string>
+    <string name="widget_large">Quil (grande)</string>
+    <string name="tts_engine_label">Vozes offline do Quil</string>
+</resources>

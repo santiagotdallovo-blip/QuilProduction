@@ -1,0 +1,4 @@
+WebThreadsTest#onlyTheAppThatAsksGetsSharedMemoryAndRunsInParallel — 22/12/2026, emulador Android 17 (API 37), WebView 159.0.8154.107 (atualizado sozinho pela Play Store da imagem)
+12-22 13:22:19.076 I/QuilTeste(10185): threads: suporte=true {"iso":true,"sab":"function","ua":"Mozilla\/5.0 (Linux; Android 17; sdk_gphone64_x86_64 Build\/CE2A.260420.051.A2; wv) AppleWebKit\/537.36 (KHTML, like Gecko) Version\/4.0 Chrome\/159.0.8154.107 Mobile Safari\/537.36","cores":6}
+12-22 13:22:19.577 I/QuilTeste(10185): threads: {"four":{"done":4,"wall":450.92499999981374,"sum":1422.9449999998324,"iso":true},"wasm":5,"shared":true,"frame":"quadro"}
+12-22 13:22:22.587 I/TestRunner(10185): finished: onlyTheAppThatAsksGetsSharedMemoryAndRunsInParallel(com.santiovox.quilproduction.WebThreadsTest)

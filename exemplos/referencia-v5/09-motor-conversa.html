@@ -1,0 +1,456 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Motor local de conversa</title>
+<script type="quil+json">
+{
+  "id": "com.quil.referencia.motor-conversa",
+  "name": "Motor local de conversa",
+  "version": "1.0.0",
+  "minQuil": "4.4.0",
+  "display": "immersive",
+  "description": "Conversa com um modelo GGUF no aparelho: streaming, cancelamento, histórico cifrado, memória de fatos e privacidade sem rede.",
+  "permissions": [
+    "storage.files"
+  ]
+}
+</script>
+<!-- Notas desta versão para a central Feedback e Erros (e para a próxima IA que mexer no app). -->
+<script type="application/quil-dev+json">
+{
+  "appVersion": "1.0.0",
+  "changes": [
+    "primeira versão da app de referência V5"
+  ],
+  "pending": [],
+  "limitations": [],
+  "testsDone": [
+    "validador da skill (scripts/validate.mjs): 0 erros e 0 avisos"
+  ],
+  "testsNotDone": [
+    "aparelho Android físico",
+    "emulador Android",
+    "modelo GGUF real (nenhum é embutido)",
+    "GPU Vulkan",
+    "aparelho de 32 bits (limite de 1 GB não testado pelo SDK)"
+  ],
+  "fixedIssues": []
+}
+</script>
+<style>
+  :root { color-scheme: dark; --fundo: #10131b; --cartao: #171b26; --borda: #343b4f; --texto: #e6e8ef; --suave: #a3abc6; --foco: #7aa2ff;
+    --ok: #4cc38a; --falha: #ff6b6b; --recusa: #f0b84a; --info: #7aa2ff; }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  /* Tela cheia sem esconder nada: as áreas seguras entram UMA vez, aqui na raiz. */
+  body { margin: 0; min-height: 100vh; min-height: 100dvh; background: var(--fundo); color: var(--texto); font: 1rem/1.5 system-ui, sans-serif;
+    padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); }
+  main { max-width: 46rem; margin: 0 auto; }
+  h1 { font-size: 1.45rem; margin: 0; }
+  h2 { font-size: 1.1rem; margin: 0 0 8px; }
+  h3 { font-size: 1rem; margin: 12px 0 6px; }
+  .topo { display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; margin-bottom: 8px; }
+  .intro { color: var(--suave); margin: 4px 0 12px; }
+  .card { background: var(--cartao); border: 1px solid var(--borda); border-radius: 16px; padding: 14px; margin: 12px 0; }
+  .linha { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 8px 0; }
+  :focus-visible { outline: 3px solid var(--foco); outline-offset: 2px; }
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
+  button, input, select, textarea { font: inherit; min-height: 48px; border-radius: 12px; border: 1px solid var(--borda); background: #1f2433; color: inherit; padding: 0 14px; }
+  textarea { padding: 10px 14px; width: 100%; min-height: 96px; resize: vertical; }
+  input, select { max-width: 100%; }
+  input[type="checkbox"], input[type="radio"] { min-height: 24px; width: 24px; height: 24px; }
+  label.opcao { display: inline-flex; align-items: center; gap: 8px; min-height: 48px; }
+  button { cursor: pointer; min-width: 48px; }
+  button.principal { background: #2b4fb3; border-color: #3f66d6; }
+  button.perigo { border-color: var(--falha); }
+  button:disabled { opacity: .55; cursor: default; }
+  button[aria-busy="true"]::after { content: " …"; }
+  .estado { margin: 8px 0; padding: 8px 12px; border-radius: 10px; border-left: 4px solid var(--borda); color: var(--suave); white-space: pre-wrap; overflow-wrap: anywhere; }
+  .estado:empty { display: none; }
+  .estado[data-tipo="carregando"] { border-color: var(--info); color: var(--texto); }
+  .estado[data-tipo="ok"] { border-color: var(--ok); color: var(--texto); }
+  .estado[data-tipo="vazio"] { border-color: var(--borda); }
+  .estado[data-tipo="recusa"] { border-color: var(--recusa); color: var(--texto); }
+  .estado[data-tipo="falha"] { border-color: var(--falha); color: var(--texto); }
+  .estado[data-tipo="info"] { border-color: var(--info); }
+  .aviso { background: #3a2c12; border: 1px solid var(--recusa); border-radius: 12px; padding: 10px 12px; }
+  ul.itens { list-style: none; padding: 0; margin: 8px 0; }
+  ul.itens li { padding: 8px 10px; border-bottom: 1px solid var(--borda); overflow-wrap: anywhere; }
+  ul.itens li.vazio { color: var(--suave); font-style: italic; }
+  ul.itens li button { margin: 4px 4px 0 0; }
+  pre { background: #0b0e14; border: 1px solid var(--borda); border-radius: 10px; padding: 10px; overflow: auto; max-height: 18rem; white-space: pre-wrap; overflow-wrap: anywhere; font: .85rem/1.4 ui-monospace, monospace; }
+  pre:empty { display: none; }
+  .neg { border-color: var(--recusa); }
+  .lacunas li { color: var(--suave); }
+  code { font: .9em ui-monospace, monospace; }
+  canvas { max-width: 100%; border-radius: 10px; background: #0b0e14; }
+  .medidor { height: 12px; background: #0b0e14; border-radius: 6px; overflow: hidden; border: 1px solid var(--borda); }
+  .medidor > span { display: block; height: 100%; background: var(--info); width: 0; }
+</style>
+</head>
+<body>
+<main>
+<header class="topo"><h1>Motor local de conversa</h1><button id="feedback" type="button">Enviar feedback</button></header>
+<p id="aviso-quil" class="aviso" role="alert" hidden></p>
+<p class="intro">Importe um modelo <code>.gguf</code> do aparelho e converse com ele localmente (llama.cpp em processo isolado). O app não declara nenhuma permissão de rede: a conversa não tem como sair do aparelho. O histórico fica num banco cifrado e pode ser desligado.</p>
+<section class="card" aria-labelledby="mod-t">
+  <h2 id="mod-t">1. Modelo GGUF</h2>
+  <div class="linha">
+    <button id="mod-info" type="button">Ver suporte</button>
+    <button id="mod-importar" class="principal" type="button">Importar .gguf do aparelho</button>
+  </div>
+  <div class="linha">
+    <label for="mod-gpu">Processador</label>
+    <select id="mod-gpu"><option value="off">Só CPU</option><option value="auto">GPU Vulkan se houver</option></select>
+    <label for="mod-ctx">Contexto</label>
+    <select id="mod-ctx"><option>1024</option><option selected>2048</option><option>4096</option></select>
+  </div>
+  <div class="medidor" aria-hidden="true"><span id="mod-barra"></span></div>
+  <p id="mod-estado" class="estado" role="status"></p>
+  <ul id="mod-lista" class="itens"></ul>
+</section>
+<section class="card" aria-labelledby="conv-t">
+  <h2 id="conv-t">2. Conversa</h2>
+  <ul id="conv-lista" class="itens" aria-live="polite"></ul>
+  <label for="pergunta">Sua mensagem</label>
+  <textarea id="pergunta" rows="3">Explique em duas frases por que o céu é azul.</textarea>
+  <div class="linha">
+    <button id="enviar" class="principal" type="button">Enviar</button>
+    <button id="cancelar" type="button">Cancelar resposta</button>
+    <button id="nova" type="button">Nova conversa</button>
+  </div>
+  <p id="conv-estado" class="estado" role="status"></p>
+</section>
+<section class="card" aria-labelledby="mem-t">
+  <h2 id="mem-t">3. Memória</h2>
+  <p>Fatos que o modelo recebe no início de toda conversa (dados fictícios). O histórico é cortado automaticamente quando passa de 75% do contexto.</p>
+  <div class="linha"><label for="fato">Fato</label><input id="fato" value="A usuária fictícia se chama Ana e gosta de astronomia."><button id="fato-add" type="button">Memorizar</button></div>
+  <ul id="mem-lista" class="itens"></ul>
+  <p id="mem-estado" class="estado" role="status"></p>
+</section>
+<section class="card" aria-labelledby="priv-t">
+  <h2 id="priv-t">4. Privacidade e histórico</h2>
+  <label class="opcao"><input id="privado" type="checkbox"> Modo privado (não guardar esta conversa)</label>
+  <div class="linha">
+    <button id="priv-verificar" type="button">Verificar permissões de rede</button>
+    <button id="hist-exportar" type="button">Exportar histórico</button>
+    <button id="hist-apagar" class="perigo" type="button">Apagar todo o histórico</button>
+  </div>
+  <p id="priv-estado" class="estado" role="status"></p>
+</section>
+<section class="card neg" aria-labelledby="neg-t">
+  <h2 id="neg-t">Caso negativo</h2>
+  <p>Carregar um modelo que não existe (<code>modelos/nao-existe.gguf</code>).</p>
+  <p><strong>Resultado esperado:</strong> recusa com <code>not_found</code>; nenhum modelo fica carregado pela metade.</p>
+  <button id="neg-rodar" type="button">Executar caso negativo</button>
+  <p id="neg-saida" class="estado" role="status"></p>
+</section>
+
+</main>
+<script>
+// Base comum das apps de referência V5 (igual em todas): estados visíveis, erros com e.code e e.message,
+// aviso fora do Quil, botão de feedback, caso negativo executável e navegação por teclado/controle (setas).
+window.UI = (function () {
+  'use strict';
+  const $ = (id) => document.getElementById(id);
+  const temQuil = typeof window.Quil === 'object' && window.Quil !== null;
+
+  /** Mostra um estado visível: carregando | vazio | recusa | falha | ok | info. */
+  function status(id, tipo, texto) {
+    const el = $(id);
+    if (!el) return;
+    el.dataset.tipo = tipo;
+    el.textContent = texto;
+  }
+  /** Sempre "código: mensagem", para quem lê o erro saber o que aconteceu. */
+  function erroTexto(e) {
+    if (!e) return 'erro: desconhecido';
+    return (e.code || e.name || 'erro') + ': ' + (e.message || String(e));
+  }
+  const RECUSAS = ['permission_denied', 'android_permission_denied', 'android_special_permission_needed', 'not_allowed', 'auth_failed', 'trusted_mode_off'];
+  const ENTRADA = ['not_found', 'bad_args', 'bad_path', 'bad_type'];
+  function tipoDoErro(e) {
+    if (e && e.code === 'cancelled') return 'info';
+    // entrada que não existe ou não serve (arquivo, modelo, argumento): o usuário corrige; não é defeito do app
+    if (e && ENTRADA.includes(e.code)) return 'entrada';
+    return e && RECUSAS.includes(e.code) ? 'recusa' : 'falha';
+  }
+  /** Falha tratada: estado na tela + registro na central Feedback e Erros (menos cancelamento e recusa). */
+  function falha(id, e, onde) {
+    const tipo = tipoDoErro(e);
+    const dica = tipo === 'recusa' ? ' — permita em Detalhes do app, no Quil, e toque de novo.'
+      : tipo === 'info' ? ' — nada foi alterado.' : tipo === 'entrada' ? ' — confira o que foi informado; nada foi alterado.' : ' — toque de novo para tentar outra vez.';
+    status(id, tipo === 'entrada' ? 'recusa' : tipo, (tipo === 'recusa' ? 'Recusado: ' : tipo === 'info' ? 'Cancelado: ' : tipo === 'entrada' ? 'Não deu: ' : 'Falhou: ') + erroTexto(e) + dica);
+    if (temQuil && Quil.errors && tipo === 'falha') Quil.errors.report(e, { code: onde || 'app' }).catch(() => {});
+    return tipo;
+  }
+  /** Liga um botão a uma ação assíncrona; desativa enquanto roda (evita toque duplo). */
+  function liga(id, fn) {
+    const b = $(id);
+    if (!b) return;
+    b.addEventListener('click', async () => {
+      if (b.disabled) return;
+      b.disabled = true;
+      b.setAttribute('aria-busy', 'true');
+      try { await fn(); } catch (e) { console.error(e); } finally { b.disabled = false; b.removeAttribute('aria-busy'); }
+    });
+  }
+  /** Preenche uma lista; sem itens mostra o estado vazio. fmt(item, li) pode devolver texto ou montar o li. */
+  function lista(id, itens, vazio, fmt) {
+    const ul = $(id);
+    if (!ul) return;
+    ul.textContent = '';
+    if (!itens || !itens.length) {
+      const li = document.createElement('li');
+      li.className = 'vazio';
+      li.textContent = vazio;
+      ul.appendChild(li);
+      return;
+    }
+    for (const it of itens) {
+      const li = document.createElement('li');
+      const r = fmt ? fmt(it, li) : String(it);
+      if (typeof r === 'string') li.textContent = r;
+      ul.appendChild(li);
+    }
+  }
+  /** Botão auxiliar dentro de listas. */
+  function botao(texto, fn, classe) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = texto;
+    if (classe) b.className = classe;
+    b.addEventListener('click', async () => { b.disabled = true; try { await fn(); } finally { b.disabled = false; } });
+    return b;
+  }
+  /**
+   * Caso negativo: fn deve REJEITAR com um dos códigos esperados (ou devolver {passou, obtido}).
+   * O resultado obtido aparece ao lado do esperado.
+   */
+  function negativo(codigos, fn) {
+    liga('neg-rodar', async () => {
+      status('neg-saida', 'carregando', 'Executando o caso negativo…');
+      try {
+        const r = await fn();
+        if (r && typeof r.passou === 'boolean') status('neg-saida', r.passou ? 'ok' : 'falha', (r.passou ? 'CONFERE — ' : 'DIVERGENTE — ') + 'obtido: ' + r.obtido);
+        else status('neg-saida', 'falha', 'DIVERGENTE — a chamada deveria falhar, mas resolveu: ' + JSON.stringify(r));
+      } catch (e) {
+        const confere = !codigos.length || codigos.includes(e.code);
+        status('neg-saida', confere ? 'ok' : 'falha', (confere ? 'CONFERE — recusou como esperado. ' : 'DIVERGENTE — recusou com outro código. ') + 'Obtido: ' + erroTexto(e));
+      }
+    });
+  }
+  /** Lê o manifesto embutido (para comparar minQuil com a versão do Quil). */
+  function manifesto() {
+    try { return JSON.parse(document.querySelector('script[type="quil+json"]').textContent); } catch (e) { return {}; }
+  }
+  function versaoMenor(a, b) {
+    const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number);
+    for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) < (y[i] || 0); }
+    return false;
+  }
+  // Setas (teclado, controle remoto de TV e D-pad de controle) movem o foco entre os controles da página.
+  function focaveis() {
+    return [...document.querySelectorAll('button, input, select, textarea, a[href], [tabindex="0"]')]
+      .filter((el) => !el.disabled && !el.hidden && el.offsetParent !== null);
+  }
+  document.addEventListener('keydown', (ev) => {
+    if (!['ArrowDown', 'ArrowUp'].includes(ev.key)) return;
+    const alvo = document.activeElement;
+    if (alvo && (alvo.tagName === 'TEXTAREA' || alvo.tagName === 'SELECT' || (alvo.tagName === 'INPUT' && alvo.type !== 'checkbox' && alvo.type !== 'radio'))) return;
+    const lista2 = focaveis();
+    if (!lista2.length) return;
+    const i = lista2.indexOf(alvo);
+    const prox = ev.key === 'ArrowDown' ? lista2[Math.min(lista2.length - 1, i + 1)] : lista2[Math.max(0, i - 1)];
+    if (prox) { prox.focus(); ev.preventDefault(); }
+  });
+  function iniciar() {
+    const aviso = $('aviso-quil');
+    const fb = $('feedback');
+    if (!temQuil) {
+      // Fora do Quil (navegador comum): explica e desativa o que depende do Quil; os botões data-livre continuam.
+      aviso.hidden = false;
+      aviso.textContent = 'Este app foi feito para o Quil Production. Fora dele (navegador comum) as funções do Quil não existem: '
+        + 'importe o arquivo no Quil para usar. Os botões que dependem do Quil ficam desativados.';
+      document.querySelectorAll('button:not([data-livre])').forEach((b) => { b.disabled = true; });
+      if (fb) fb.hidden = true;
+      return false;
+    }
+    const m = manifesto();
+    if (m.minQuil && Quil.version && versaoMenor(Quil.version, m.minQuil)) {
+      aviso.hidden = false;
+      aviso.textContent = 'Este app pede o Quil ' + m.minQuil + ' ou mais novo; este é o ' + Quil.version + '. Atualize o Quil: algumas funções vão falhar.';
+    }
+    if (fb) {
+      if (!Quil.feedback) fb.hidden = true;
+      else fb.addEventListener('click', () => Quil.feedback.open({ screen: document.title }).catch((e) => { aviso.hidden = false; falha('aviso-quil', e, 'feedback'); }));
+    }
+    return true;
+  }
+  return { $, temQuil, status, erroTexto, falha, liga, lista, botao, negativo, iniciar };
+})();
+</script>
+<script>
+(function () {
+  'use strict';
+  const { $, status, falha, liga, lista, botao, negativo } = UI;
+  if (!UI.iniciar()) return;
+
+  let info = null, modelo = null, db = null, cancelador = null;
+  let conversa = [];       // {role, content}
+  let conversaId = Date.now();
+  const SISTEMA = 'Você é um assistente local, responde em português do Brasil, com frases curtas.';
+
+  async function banco() {
+    if (db) return db;
+    db = await Quil.sql.open('conversas', { encrypted: true });
+    await db.batch([
+      'CREATE TABLE IF NOT EXISTS mensagens (id INTEGER PRIMARY KEY, conversa INTEGER, papel TEXT, texto TEXT, em INTEGER)',
+      'CREATE TABLE IF NOT EXISTS fatos (id INTEGER PRIMARY KEY, texto TEXT NOT NULL)',
+    ]);
+    return db;
+  }
+
+  // ------------------------------------------------------------------ modelo
+  async function listarModelos() {
+    const itens = (await Quil.fs.exists('modelos')) ? (await Quil.fs.list('modelos')).entries.filter((e) => /\.gguf$/i.test(e.name)) : [];
+    lista('mod-lista', itens, 'Nenhum modelo importado. Toque em "Importar .gguf do aparelho".', (f, li) => {
+      li.textContent = f.name + ' — ' + (f.size / 1048576).toFixed(0) + ' MB ';
+      li.appendChild(botao('Carregar', () => carregar('modelos/' + f.name)));
+      li.appendChild(botao('Apagar', async () => { await Quil.fs.remove('modelos/' + f.name).catch((e) => falha('mod-estado', e, 'apagar')); await listarModelos(); }, 'perigo'));
+    });
+  }
+  liga('mod-info', async () => {
+    try {
+      info = await Quil.llm.info();
+      status('mod-estado', info.supported ? 'ok' : 'falha', info.supported ? 'Motor ' + info.engine + ' · modelo até ' + (info.maxModelBytes / 1073741824).toFixed(1) + ' GB · ' + info.recommendedThreads + ' threads recomendadas' : 'Este processador não roda modelos de linguagem (unsupported).');
+    } catch (e) { falha('mod-estado', e, 'info'); }
+  });
+  liga('mod-importar', async () => {
+    status('mod-estado', 'carregando', 'Escolha o arquivo .gguf…');
+    try {
+      if (!info) info = await Quil.llm.info();
+      const [arq] = await Quil.files.pick({ accept: ['application/octet-stream'] });
+      if (!arq) { status('mod-estado', 'info', 'Nada escolhido.'); return; }
+      if (!/\.gguf$/i.test(arq.name)) { await Quil.files.close(arq); status('mod-estado', 'falha', 'O arquivo precisa terminar em .gguf.'); return; }
+      if (arq.size > info.maxModelBytes) { await Quil.files.close(arq); status('mod-estado', 'falha', 'too_large: o modelo tem ' + (arq.size / 1073741824).toFixed(2) + ' GB e este aparelho aceita até ' + (info.maxModelBytes / 1073741824).toFixed(2) + ' GB.'); return; }
+      const f = await Quil.files.read(arq, { onProgress: (l, t) => { $('mod-barra').style.width = Math.round((l / t) * 100) + '%'; status('mod-estado', 'carregando', 'Lendo ' + Math.round((l / t) * 100) + '%…'); } });
+      const magia = new TextDecoder().decode(await f.slice(0, 4).arrayBuffer());
+      if (magia !== 'GGUF') { status('mod-estado', 'falha', 'O arquivo não começa com a assinatura GGUF (encontrado: ' + JSON.stringify(magia) + ').'); return; }
+      const nome = arq.name.replace(/[^\w.-]/g, '_');
+      await Quil.fs.writeFile('modelos/' + nome, f);
+      status('mod-estado', 'ok', 'Importado: ' + nome + '. Toque em "Carregar".');
+      await listarModelos();
+    } catch (e) { falha('mod-estado', e, 'importar'); }
+  });
+  async function carregar(caminho) {
+    status('mod-estado', 'carregando', 'Carregando ' + caminho + '…');
+    try {
+      const antes = await Quil.device.resources();
+      if (modelo) { await modelo.close(); modelo = null; }
+      const gpu = $('mod-gpu').value === 'auto' ? 'auto' : false;
+      modelo = await Quil.llm.load(caminho, { contextSize: Number($('mod-ctx').value), gpu });
+      const depois = await Quil.device.resources();
+      const i = modelo.info;
+      status('mod-estado', 'ok', 'Carregado em ' + i.loadMs + ' ms · ' + i.backend + ' · ' + (i.parameters / 1e6).toFixed(0) + ' M parâmetros · contexto ' + i.contextSize + ' · memória livre ' + (antes.memory.availableBytes / 1048576).toFixed(0) + ' → ' + (depois.memory.availableBytes / 1048576).toFixed(0) + ' MB' + (i.hasChatTemplate ? '' : ' · sem modelo de conversa no arquivo (usa ChatML)'));
+    } catch (e) { modelo = null; falha('mod-estado', e, 'carregar'); throw e; }
+  }
+
+  // ------------------------------------------------------------------ memória (fatos + corte do histórico)
+  async function fatos() { return (await banco()).query('SELECT id, texto FROM fatos ORDER BY id'); }
+  async function mostrarFatos() {
+    lista('mem-lista', await fatos(), 'Nenhum fato memorizado.', (f, li) => {
+      li.textContent = f.texto + ' ';
+      li.appendChild(botao('Esquecer', async () => { await (await banco()).exec('DELETE FROM fatos WHERE id = ?', [f.id]); await mostrarFatos(); }, 'perigo'));
+    });
+  }
+  liga('fato-add', async () => {
+    const t = $('fato').value.trim();
+    if (!t) { status('mem-estado', 'falha', 'Escreva o fato.'); return; }
+    try { await (await banco()).exec('INSERT INTO fatos (texto) VALUES (?)', [t]); $('fato').value = ''; await mostrarFatos(); status('mem-estado', 'ok', 'Memorizado.'); }
+    catch (e) { falha('mem-estado', e, 'fato'); }
+  });
+  async function montarMensagens() {
+    const f = (await fatos()).map((x) => '- ' + x.texto).join('\n');
+    const sistema = { role: 'system', content: SISTEMA + (f ? '\nFatos que você sabe:\n' + f : '') };
+    let msgs = [sistema].concat(conversa);
+    const limite = Math.floor(modelo.info.contextSize * 0.75);
+    let tokens = (await modelo.tokenize(msgs.map((m) => m.content).join('\n'))).length;
+    let cortadas = 0;
+    while (tokens > limite && msgs.length > 2) { msgs.splice(1, 1); cortadas++; tokens = (await modelo.tokenize(msgs.map((m) => m.content).join('\n'))).length; }
+    if (cortadas) status('mem-estado', 'info', cortadas + ' mensagem(ns) antigas saíram da memória de curto prazo (contexto em ' + tokens + ' de ' + modelo.info.contextSize + ' tokens).');
+    return msgs;
+  }
+
+  // ------------------------------------------------------------------ conversa com streaming e cancelamento
+  function desenhar(parcial) {
+    const itens = conversa.slice();
+    if (parcial !== undefined) itens.push({ role: 'assistant', content: parcial + '▌' });
+    lista('conv-lista', itens, 'Conversa vazia.', (m) => (m.role === 'user' ? 'Você: ' : 'Modelo: ') + m.content);
+  }
+  async function guardar(papel, texto) {
+    if ($('privado').checked) return;
+    await (await banco()).exec('INSERT INTO mensagens (conversa, papel, texto, em) VALUES (?, ?, ?, ?)', [conversaId, papel, texto, Date.now()]);
+  }
+  liga('enviar', async () => {
+    if (!modelo) { status('conv-estado', 'vazio', 'Carregue um modelo primeiro (seção 1).'); return; }
+    const p = $('pergunta').value.trim();
+    if (!p) { status('conv-estado', 'falha', 'Escreva uma mensagem.'); return; }
+    conversa.push({ role: 'user', content: p });
+    $('pergunta').value = '';
+    await guardar('user', p).catch((e) => falha('conv-estado', e, 'guardar'));
+    let parcial = '';
+    desenhar(parcial);
+    status('conv-estado', 'carregando', 'Gerando…');
+    cancelador = new AbortController();
+    try {
+      const r = await modelo.chat(await montarMensagens(), { maxTokens: 400, temperature: 0.7, signal: cancelador.signal, onToken: (t) => { parcial += t; desenhar(parcial); } });
+      conversa.push({ role: 'assistant', content: r.text });
+      desenhar();
+      await guardar('assistant', r.text);
+      const fim = { stop: 'fim natural', length: 'limite de tokens', cancelled: 'cancelada por você', timeout: 'tempo esgotado', error: 'erro do motor' }[r.finishReason];
+      status('conv-estado', r.finishReason === 'stop' || r.finishReason === 'length' ? 'ok' : r.finishReason === 'cancelled' ? 'info' : 'falha', 'Resposta: ' + fim + ' · ' + r.tokens + ' tokens · primeiro token em ' + r.firstTokenMs + ' ms · ' + r.tokensPerSecond.toFixed(1) + ' tokens/s');
+    } catch (e) {
+      if (parcial) { conversa.push({ role: 'assistant', content: parcial + ' [interrompida]' }); desenhar(); }
+      falha('conv-estado', e, 'chat');
+    } finally { cancelador = null; }
+  });
+  liga('cancelar', async () => {
+    if (!cancelador) { status('conv-estado', 'vazio', 'Nada sendo gerado.'); return; }
+    cancelador.abort();
+    try { await modelo.cancel(); } catch (e) { falha('conv-estado', e, 'cancelar'); }
+  });
+  liga('nova', async () => { conversa = []; conversaId = Date.now(); desenhar(); status('conv-estado', 'vazio', 'Conversa nova (os fatos memorizados continuam).'); });
+
+  // ------------------------------------------------------------------ privacidade e histórico
+  liga('priv-verificar', async () => {
+    try {
+      const l = await Quil.permissions.list();
+      const rede = [...new Set(l.declared.concat(l.granted))].filter((p) => /^network\./.test(p));
+      status('priv-estado', rede.length ? 'falha' : 'ok', rede.length ? 'Atenção: há permissões de rede: ' + rede.join(', ') : 'Nenhuma permissão de rede declarada ou concedida (declaradas: ' + (l.declared.join(', ') || 'nenhuma') + '): a conversa fica no aparelho.');
+    } catch (e) { falha('priv-estado', e, 'permissoes'); }
+  });
+  liga('hist-exportar', async () => {
+    try {
+      const linhas = await (await banco()).query('SELECT conversa, papel, texto, em FROM mensagens ORDER BY id', [], { maxRows: 5000 });
+      if (!linhas.length) { status('priv-estado', 'vazio', 'Histórico vazio.'); return; }
+      const r = await Quil.files.save(JSON.stringify(linhas, null, 2), { name: 'historico-conversas.json', mime: 'application/json', dialog: true });
+      status('priv-estado', 'ok', linhas.length + ' mensagens exportadas' + (r.path ? ' para ' + r.path : '') + '.');
+    } catch (e) { falha('priv-estado', e, 'exportar'); }
+  });
+  liga('hist-apagar', async () => {
+    try { const r = await (await banco()).exec('DELETE FROM mensagens'); status('priv-estado', 'ok', r.changes + ' mensagem(ns) apagadas do banco cifrado.'); }
+    catch (e) { falha('priv-estado', e, 'apagar'); }
+  });
+
+  negativo(['not_found'], () => carregar('modelos/nao-existe.gguf'));
+
+  desenhar();
+  listarModelos().catch((e) => falha('mod-estado', e, 'modelos'));
+  mostrarFatos().catch((e) => falha('mem-estado', e, 'fatos'));
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,5 @@
+[
+  {"nome": "bytes da instrucao em librhash", "cmd": "apk update >/dev/null && apk add --no-progress rhash-libs >/dev/null && python3 -c 'd=open(\"/usr/lib/librhash.so.1.4.6\",\"rb\").read(); o=0x313e; print(\"antes\", d[o-32:o].hex(\" \")); print(\"aqui \", d[o:o+16].hex(\" \"))'", "timeout": 200000},
+  {"nome": "o cmake registra o trap tambem pelo ctypes?", "cmd": "python3 -c 'import ctypes; l=ctypes.CDLL(\"librhash.so.1\"); l.rhash_library_init(); print(\"init ok\")'; echo saida $?; dmesg | grep 'invalid opcode' | tail -1"},
+  {"nome": "versoes", "cmd": "apk info -v rhash-libs"}
+]

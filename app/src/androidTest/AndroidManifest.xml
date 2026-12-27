@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  O APK de teste faz o papel de "outro app" para o Quil: uma sessão de mídia tocando e widgets com tela de configuração.
+  Nada disto vai para o APK do Quil.
+-->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
+    <application>
+        <!-- "outro app" em que o teste de toques fora do Quil atua -->
+        <activity android:name="com.santiovox.quilproduction.AlvoActivity" android:exported="true" android:theme="@android:style/Theme.Material.Light" />
+
+        <activity
+            android:name="com.santiovox.quilproduction.fixtures.VeuActivity"
+            android:exported="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+
+        <activity
+            android:name="com.santiovox.quilproduction.fixtures.PlainWebViewActivity"
+            android:exported="true" />
+
+        <service
+            android:name="com.santiovox.quilproduction.fixtures.MagnifierService"
+            android:exported="true"
+            android:label="Teste: lupa"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter><action android:name="android.accessibilityservice.AccessibilityService" /></intent-filter>
+            <meta-data android:name="android.accessibilityservice" android:resource="@xml/magnifier_service" />
+        </service>
+
+        <receiver
+            android:name="com.santiovox.quilproduction.fixtures.NoteFixture"
+            android:exported="true" />
+
+        <service
+            android:name="com.santiovox.quilproduction.fixtures.MediaFixtureService"
+            android:exported="true"
+            android:foregroundServiceType="mediaPlayback" />
+
+        <receiver
+            android:name="com.santiovox.quilproduction.fixtures.ConfigOkWidget"
+            android:exported="false"
+            android:label="Teste: configura e aceita">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_config_ok" />
+        </receiver>
+        <receiver
+            android:name="com.santiovox.quilproduction.fixtures.ConfigCancelWidget"
+            android:exported="false"
+            android:label="Teste: configura e cancela">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_config_cancel" />
+        </receiver>
+
+        <activity
+            android:name="com.santiovox.quilproduction.fixtures.ConfigOkActivity"
+            android:exported="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" /></intent-filter>
+        </activity>
+        <activity
+            android:name="com.santiovox.quilproduction.fixtures.ConfigCancelActivity"
+            android:exported="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" /></intent-filter>
+        </activity>
+    </application>
+</manifest>

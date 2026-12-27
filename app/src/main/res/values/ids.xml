@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Camada dos widgets de outros apps sobre a página (RunnerScreen / AppWidgetHosting). -->
+    <item name="quil_widget_layer" type="id" />
+    <!-- Cor atrás da página (PageCanvas). -->
+    <item name="quil_page_canvas" type="id" />
+</resources>

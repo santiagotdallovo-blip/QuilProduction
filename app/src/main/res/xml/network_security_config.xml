@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  http puro precisa estar liberado aqui para a rede nativa do Quil (OkHttp) falar com a rede local
+  (roteador, NAS, IoT quase nunca têm certificado). Quem decide DE VERDADE o que pode usar http é o
+  NativeHttp: http só para endereços da rede local e só com a permissão network.local. O WebView continua
+  bloqueando conteúdo misto (página https carregando http) e navegação para fora.
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>

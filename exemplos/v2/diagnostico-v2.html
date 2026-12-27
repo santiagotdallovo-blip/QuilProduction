@@ -1,0 +1,298 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Diagnóstico V2</title>
+<script type="quil+json">
+{
+  "id": "com.quil.diagnostico-v2",
+  "name": "Diagnóstico V2",
+  "version": "2.0.0",
+  "description": "Testa cada módulo do SDK do Quil V2 (arquivos, SQLite, rede, servidor, sensores, aparelho).",
+  "permissions": ["network.internet", "network.local", "network.server", "sensors", "clipboard", "background"]
+}
+</script>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 14px; background: #10131b; color: #e6e8ef; font: 15px/1.45 system-ui, sans-serif; }
+  h1 { font-size: 20px; margin: 0 0 8px; }
+  button { font: inherit; min-height: 48px; padding: 0 16px; border-radius: 12px; border: 1px solid #3a4052; background: #1a1e29; color: inherit; margin: 0 8px 8px 0; }
+  .row { display: flex; gap: 8px; padding: 6px 0; border-bottom: 1px solid #222838; }
+  .ok { color: #6fdc8c; } .bad { color: #ff7b7b; } .skip { color: #ffc857; }
+  .n { flex: 1; } .d { color: #9aa3c0; font-size: 12px; word-break: break-all; }
+  #sum { margin: 8px 0; font-weight: 600; }
+</style>
+</head>
+<body>
+<h1>Diagnóstico Quil V2</h1>
+<button id="run">Rodar todos os testes</button>
+<div id="sum">aguardando…</div>
+<div id="out"></div>
+<script>
+(function () {
+  const out = document.getElementById('out'), sum = document.getElementById('sum');
+  const results = [];
+  const enc = new TextEncoder();
+  const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+  const eq = (a, b, msg) => { if (JSON.stringify(a) !== JSON.stringify(b)) throw new Error((msg || 'esperado') + ': ' + JSON.stringify(a) + ' !== ' + JSON.stringify(b)); };
+  const truthy = (v, msg) => { if (!v) throw new Error(msg || 'falso'); };
+  const rejects = async (p, code) => { try { await p; } catch (e) { if (code && e.code !== code) throw new Error('código ' + e.code + ' (esperado ' + code + '): ' + e.message); return e; } throw new Error('devia falhar' + (code ? ' com ' + code : '')); };
+
+  function show(r) {
+    const d = document.createElement('div'); d.className = 'row';
+    d.innerHTML = '<span class="' + (r.skip ? 'skip' : r.ok ? 'ok' : 'bad') + '">' + (r.skip ? '•' : r.ok ? '✔' : '✘') + '</span><div class="n">' + r.name + '<div class="d"></div></div>';
+    d.querySelector('.d').textContent = r.detail || '';
+    out.appendChild(d);
+  }
+
+  async function test(name, fn) {
+    let r;
+    try { const detail = await fn(); r = { name, ok: true, detail: detail === undefined ? '' : String(detail).slice(0, 300) }; }
+    catch (e) { r = { name, ok: false, detail: (e.code ? '[' + e.code + '] ' : '') + (e.message || e) }; }
+    results.push(r); show(r); return r;
+  }
+  const skip = (name, why) => { const r = { name, ok: true, skip: true, detail: why }; results.push(r); show(r); };
+
+  async function runAll() {
+    out.innerHTML = ''; results.length = 0; sum.textContent = 'rodando…';
+    if (!window.Quil) { sum.textContent = 'Sem window.Quil (fora do Quil)'; return results; }
+    let lan = null;
+
+    await test('app.info', async () => {
+      const i = await Quil.app.info();
+      eq(i.sdk, '2.0.0'); truthy(i.methods.includes('server.start') && i.methods.includes('sql.open'), 'lista de métodos');
+      return i.kind + ' ' + i.methods.length + ' métodos';
+    });
+    await test('permissions.list/has/request', async () => {
+      const l = await Quil.permissions.list();
+      truthy(l.declared.includes('sensors')); truthy(l.states['network.server']);
+      const got = await Quil.permissions.request('clipboard'); // só consulta se já decidido
+      return JSON.stringify(l.states) + ' clipboard=' + got;
+    });
+
+    // ---------------- fs
+    await test('fs: escrever, ler, listar, stat', async () => {
+      await Quil.fs.mkdir('t/a');
+      await Quil.fs.writeText('t/a/oi.txt', 'olá mundo ✓');
+      eq(await Quil.fs.readText('t/a/oi.txt'), 'olá mundo ✓');
+      await Quil.fs.writeFile('t/a/oi.txt', ' +mais', { append: true });
+      eq(await Quil.fs.readText('t/a/oi.txt'), 'olá mundo ✓ +mais');
+      await Quil.fs.writeJSON('t/a/o.json', { a: 1 }); eq(await Quil.fs.readJSON('t/a/o.json'), { a: 1 });
+      const l = await Quil.fs.list('t/a'); eq(l.entries.map(e => e.name).sort(), ['o.json', 'oi.txt']);
+      const s = await Quil.fs.stat('t/a/oi.txt'); truthy(s.exists && s.size === 20 && !s.isDir, 'stat ' + JSON.stringify(s)); // "olá mundo ✓ +mais" = 20 bytes em UTF-8
+      return JSON.stringify(s);
+    });
+    await test('fs: binário grande (3 MB) vai e volta íntegro', async () => {
+      const big = new Uint8Array(3 * 1024 * 1024); for (let i = 0; i < big.length; i++) big[i] = (i * 31 + 7) & 255;
+      await Quil.fs.writeFile('t/big.bin', big);
+      const back = await Quil.fs.readBytes('t/big.bin');
+      eq(back.length, big.length); for (let i = 0; i < big.length; i += 4099) if (back[i] !== big[i]) throw new Error('byte ' + i);
+      return 'ok ' + back.length;
+    });
+    await test('fs: servido em /_quil/data/ com Range (página)', async () => {
+      const r = await fetch(Quil.fs.url('t/a/oi.txt')); eq(await r.text(), 'olá mundo ✓ +mais');
+      const p = await fetch(Quil.fs.url('t/big.bin'), { headers: { Range: 'bytes=10-19' } });
+      eq(p.status, 206); eq(p.headers.get('content-range'), 'bytes 10-19/' + (3 * 1024 * 1024));
+      const b = new Uint8Array(await p.arrayBuffer()); eq(b.length, 10); eq(b[0], (10 * 31 + 7) & 255);
+      // Início além do fim: o Chromium falha o fetch em fluxos interceptados (não entrega 416); qualquer das duas respostas é aceitável.
+      let r2 = null; try { r2 = await fetch(Quil.fs.url('t/big.bin'), { headers: { Range: 'bytes=99999999-' } }); } catch (_) { return '206 ok; além do fim: fetch falha (Chromium)'; }
+      truthy(r2.status === 416 || r2.status >= 400, 'status ' + r2.status);
+      return '206 ok; além do fim: ' + r2.status;
+    });
+    await test('fs: <audio> com seek lê Range corretamente (WAV 1 s)', async () => {
+      const sr = 8000, n = sr, buf = new ArrayBuffer(44 + n), v = new DataView(buf);
+      const str = (o, t) => { for (let i = 0; i < t.length; i++) v.setUint8(o + i, t.charCodeAt(i)); };
+      str(0, 'RIFF'); v.setUint32(4, 36 + n, true); str(8, 'WAVE'); str(12, 'fmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+      v.setUint32(24, sr, true); v.setUint32(28, sr, true); v.setUint16(32, 1, true); v.setUint16(34, 8, true); str(36, 'data'); v.setUint32(40, n, true);
+      for (let i = 0; i < n; i++) v.setUint8(44 + i, 128 + Math.round(60 * Math.sin(i / 8)));
+      await Quil.fs.writeFile('t/a.wav', new Uint8Array(buf));
+      const a = new Audio(); a.preload = 'auto'; a.src = Quil.fs.url('t/a.wav');
+      await new Promise((res, rej) => { a.onloadedmetadata = res; a.onerror = () => rej(new Error('erro de mídia ' + (a.error && a.error.code))); });
+      eq(Math.round(a.duration * 10) / 10, 1);
+      a.currentTime = 0.6;
+      await new Promise((res, rej) => { a.onseeked = res; a.onerror = () => rej(new Error('erro no seek ' + (a.error && a.error.code))); setTimeout(() => rej(new Error('seek sem resposta')), 8000); });
+      truthy(a.error === null && Math.abs(a.currentTime - 0.6) < 0.05, 'currentTime=' + a.currentTime);
+      return 'duração ' + a.duration.toFixed(2) + ' s, seek ok';
+    });
+    await test('fs: rename, remove, proteção contra .. e raiz', async () => {
+      await Quil.fs.rename('t/a/oi.txt', 't/a/novo.txt'); eq(await Quil.fs.exists('t/a/oi.txt'), false); eq(await Quil.fs.exists('t/a/novo.txt'), true);
+      await rejects(Quil.fs.readText('../../../x'), 'bad_path');
+      await rejects(Quil.fs.writeText('a/../../x', 'x'), 'bad_path');
+      await rejects(Quil.fs.remove(''), 'bad_path');
+      await Quil.fs.remove('t', { recursive: true }); eq(await Quil.fs.exists('t'), false);
+      const u = await Quil.fs.usage(); truthy(u.quotaBytes > 0);
+      return 'ok';
+    });
+    await test('fs scope=all sem permissão storage.all pergunta/nega', async () => {
+      const st = (await Quil.permissions.list()).states['storage.all'];
+      if (st === 'allow') return 'permitida (nada a testar)';
+      // 'ask' + usuário permite no diálogo -> falta o acesso especial do Android; 'deny' ou "negar" -> permission_denied
+      const e = await rejects(Quil.fs.list('/storage/emulated/0', { scope: 'all' }));
+      truthy(e.code === 'permission_denied' || e.code === 'android_special_permission_needed', 'código ' + e.code);
+      return 'barrado: ' + e.code + ' (' + st + ')';
+    });
+
+    // ---------------- sql
+    await test('sql: CRUD, tipos, BLOB, batch, bloqueios', async () => {
+      await Quil.sql.delete('diag.db').catch(() => {});
+      const db = await Quil.sql.open('diag.db');
+      await db.exec('CREATE TABLE t(id INTEGER PRIMARY KEY, nome TEXT, n REAL, b BLOB, f INTEGER)');
+      const r = await db.exec('INSERT INTO t(nome,n,b,f) VALUES (?,?,?,?)', ['Ana', 1.5, new Uint8Array([1, 2, 255]), true]);
+      eq(r.changes, 1); eq(r.lastInsertId, 1);
+      const rows = await db.query('SELECT * FROM t'); eq(rows.length, 1);
+      eq(rows[0].nome, 'Ana'); eq(rows[0].n, 1.5); eq(Array.from(rows[0].b), [1, 2, 255]); eq(rows[0].f, 1);
+      await db.batch(['INSERT INTO t(nome) VALUES (\'x\')', { sql: 'INSERT INTO t(nome) VALUES (?)', params: ['y'] }]);
+      eq((await db.get('SELECT COUNT(*) AS c FROM t')).c, 3);
+      await rejects(db.batch(['INSERT INTO t(nome) VALUES (\'z\')', 'INSERT INTO nao_existe VALUES (1)']), 'sql_error');
+      eq((await db.get('SELECT COUNT(*) AS c FROM t')).c, 3, 'rollback da transação');
+      await rejects(db.exec("ATTACH DATABASE '/data/data/x.db' AS x"), 'sql_blocked');
+      await rejects(db.exec('SELECT 1; SELECT 2'), 'sql_blocked');
+      await rejects(db.exec('VACUUM INTO \'/sdcard/x.db\''), 'sql_blocked');
+      await rejects(db.exec("PRAGMA writable_schema=1"), 'sql_blocked');
+      eq((await db.get("SELECT 'attach' AS s")).s, 'attach'); // palavra dentro de texto é válida
+      eq((await db.get("SELECT json_extract('{\"a\":5}', '$.a') AS v")).v, 5);
+      await db.exec('CREATE VIRTUAL TABLE docs USING fts4(txt)'); // o SQLite do Android tem FTS3/FTS4 (não FTS5)
+      await db.exec("INSERT INTO docs VALUES ('quil roda servidor no celular')");
+      eq((await db.query("SELECT txt FROM docs WHERE docs MATCH 'servidor'")).length, 1);
+      await db.close();
+      await rejects(db.query('SELECT 1'), 'bad_handle');
+      return 'sqlite ok (FTS4 e JSON1)';
+    });
+    await test('sql: 17º banco aberto é recusado (limite)', async () => {
+      const dbs = []; let err = null;
+      try { for (let i = 0; i < 20; i++) dbs.push(await Quil.sql.open('lim' + i + '.db')); } catch (e) { err = e; }
+      for (const d of dbs) await d.close();
+      for (let i = 0; i < 20; i++) await Quil.sql.delete('lim' + i + '.db').catch(() => {});
+      truthy(err && err.code === 'limit_reached', 'esperava limit_reached, veio ' + (err && err.code) + ' após ' + dbs.length);
+      return 'parou em ' + dbs.length;
+    });
+
+    // ---------------- rede / servidor
+    await test('net.info', async () => {
+      const n = await Quil.net.info(); truthy(n.interfaces.length > 0);
+      lan = (n.lanAddresses[0] || '').replace('http://', '');
+      return 'lan=' + JSON.stringify(n.lanAddresses);
+    });
+    await test('http.fetch: loopback e metadata nunca; destino inválido', async () => {
+      await rejects(Quil.http.fetch('http://127.0.0.1:1/'), 'network_blocked');
+      await rejects(Quil.http.fetch('http://localhost/'), 'network_blocked');
+      await rejects(Quil.http.fetch('ftp://x/'), 'bad_url');
+      await rejects(Quil.http.fetch('http://example.com/'), 'cleartext_blocked');
+      return 'ok';
+    });
+
+    let srv = null, port = 0;
+    await test('server.start + http.fetch até o próprio servidor (LAN)', async () => {
+      truthy(lan, 'sem IP de rede local neste aparelho');
+      srv = await Quil.server.start({
+        port: 0, token: 'senha-de-teste-123',
+        onrequest: async (req, res) => {
+          if (req.path === '/eco') return res.json({ m: req.method, q: req.query, b: req.text(), h: req.headers['x-teste'] || null });
+          if (req.path === '/lento') { await sleep(50); return res.status(201).header('x-quil', 'sim').send('devagar'); }
+          if (req.path === '/bin') return res.send(new Uint8Array([0, 1, 2, 250, 251]));
+          if (req.path === '/erro') throw new Error('boom');
+          res.status(404).send('nada');
+        },
+        ws: { onmessage: (c, d) => { c.send('eco:' + d); srv.ws.broadcast('todos:' + d, { except: c.id }); } }
+      });
+      port = srv.port; truthy(port > 1023, 'porta ' + port); truthy(srv.urls.length >= 1);
+      const base = 'http://' + lan + ':' + port, auth = { Authorization: 'Bearer senha-de-teste-123' };
+      const sem = await Quil.http.fetch(base + '/eco'); eq(sem.status, 401);
+      const r = await Quil.http.fetch(base + '/eco?a=1', { method: 'POST', headers: { ...auth, 'x-teste': 'v' }, body: 'corpo' });
+      eq(r.status, 200); eq(await r.json(), { m: 'POST', q: 'a=1', b: 'corpo', h: 'v' });
+      const l = await Quil.http.fetch(base + '/lento', { headers: auth }); eq(l.status, 201); eq(l.headers.get('x-quil'), 'sim'); eq(await l.text(), 'devagar');
+      const b = new Uint8Array(await (await Quil.http.fetch(base + '/bin', { headers: auth })).arrayBuffer()); eq(Array.from(b), [0, 1, 2, 250, 251]);
+      eq((await Quil.http.fetch(base + '/erro', { headers: auth })).status, 500);
+      eq((await Quil.http.fetch(base + '/x', { headers: auth })).status, 404);
+      return base;
+    });
+    await test('server: WebSocket (Quil.ws) eco e broadcast', async () => {
+      truthy(srv, 'sem servidor');
+      const url = 'ws://' + lan + ':' + port + '/?token=senha-de-teste-123';
+      const a = await Quil.ws.connect(url), b = await Quil.ws.connect(url);
+      const gotA = [], gotB = [];
+      a.on('message', e => gotA.push(e.data)); b.on('message', e => gotB.push(e.data));
+      await a.send('oi');
+      for (let i = 0; i < 40 && !(gotA.length && gotB.length); i++) await sleep(100);
+      eq(gotA, ['eco:oi']); eq(gotB, ['todos:oi']);
+      await a.close(); await b.close();
+      return 'eco e broadcast ok';
+    });
+    await test('server: WebSocket sem token é recusado', async () => {
+      await rejects(Quil.ws.connect('ws://' + lan + ':' + port + '/'));
+      return 'recusado';
+    });
+    await test('server.stop fecha a porta', async () => {
+      await srv.stop(); await sleep(200);
+      await rejects(Quil.http.fetch('http://' + lan + ':' + port + '/eco', { timeout: 3000 }));
+      return 'porta fechada';
+    });
+    await test('tcp.listen + tcp.connect (eco)', async () => {
+      const s = await Quil.tcp.listen(0);
+      s.on('connection', c => c.on('data', b => c.send(b)));
+      const c = await Quil.tcp.connect(lan, s.port); const got = [];
+      c.on('data', b => got.push(new TextDecoder().decode(b)));
+      await c.send('ping-tcp'); await sleep(400);
+      eq(got.join(''), 'ping-tcp'); await c.close(); await s.close();
+      return 'porta ' + s.port;
+    });
+    await test('udp: dois sockets trocam datagramas', async () => {
+      const a = await Quil.udp.open({ port: 0 }), b = await Quil.udp.open({ port: 0 }); const got = [];
+      b.on('message', m => got.push(new TextDecoder().decode(m.data)));
+      await a.send(lan, b.port, 'oi-udp'); await sleep(400);
+      eq(got, ['oi-udp']); await a.close(); await b.close();
+      return 'ok';
+    });
+    await test('canais: stream.close é idempotente', async () => {
+      const s = await Quil.tcp.listen(0); eq(await Quil.stream.close(s.sid), true); eq(await Quil.stream.close(s.sid), false); return 'ok';
+    });
+
+    // ---------------- sensores e aparelho
+    await test('sensors.list + watch(accelerometer)', async () => {
+      const l = await Quil.sensors.list(); truthy(Array.isArray(l));
+      const has = l.some(s => s.type === 'accelerometer');
+      if (!has) return 'sem acelerômetro neste aparelho: ' + l.map(s => s.type);
+      const got = []; const w = await Quil.sensors.watch('accelerometer', { hz: 30 }, r => got.push(r));
+      await sleep(1500); await w.stop();
+      truthy(got.length >= 3, 'leituras: ' + got.length); truthy(typeof got[0].x === 'number' && typeof got[0].t === 'number');
+      return got.length + ' leituras, tipos: ' + l.map(s => s.type).join(',');
+    });
+    await test('sensors: tipo inválido e sensor ausente', async () => {
+      await rejects(Quil.sensors.watch('inexistente', {}, () => {}), 'bad_type');
+      return 'ok';
+    });
+    await test('device.info / clipboard / screen / vibrate', async () => {
+      const d = await Quil.device.info(); truthy(d.model && d.androidSdk > 28);
+      await Quil.clipboard.write('quil-v2'); eq(await Quil.clipboard.read(), 'quil-v2');
+      await Quil.screen.keepOn(true); await Quil.screen.keepOn(false);
+      await rejects(Quil.screen.orientation('diagonal'), 'bad_mode');
+      const v = await Quil.device.vibrate(30);
+      return d.manufacturer + ' ' + d.model + ' API' + d.androidSdk + ' bat=' + JSON.stringify(d.battery) + ' rede=' + JSON.stringify(d.network) + ' vib=' + JSON.stringify(v);
+    });
+    await test('tts.speak (depende de mecanismo de voz)', async () => {
+      try { const t = await Quil.tts.speak('teste', { lang: 'pt-BR' }); await t.stop(); return 'falou'; }
+      catch (e) { if (e.code === 'tts_unavailable' || e.code === 'tts_language') return 'sem voz neste aparelho (' + e.code + ')'; throw e; }
+    });
+    await test('background.keepAlive liga e desliga', async () => {
+      try { eq(await Quil.background.keepAlive(true), true); eq(await Quil.background.keepAlive(false), false); return 'ok'; }
+      catch (e) { if (e.code === 'not_allowed') return 'Android recusou (app fora da tela)'; throw e; }
+    });
+    await test('página: crossOriginIsolated e APIs', async () => {
+      return 'isolated=' + self.crossOriginIsolated + ' secure=' + isSecureContext + ' gamepads=' + (navigator.getGamepads ? 'sim' : 'não') + ' sw=' + ('serviceWorker' in navigator) + ' wasm=' + (typeof WebAssembly);
+    });
+
+    const bad = results.filter(r => !r.ok).length;
+    sum.textContent = (bad ? '✘ ' + bad + ' falha(s) de ' : '✔ todos ok: ') + results.length + ' testes';
+    sum.className = bad ? 'bad' : 'ok';
+    window.__results = results;
+    return results;
+  }
+
+  window.runAll = runAll;
+  document.getElementById('run').onclick = runAll;
+})();
+</script>
+</body>
+</html>

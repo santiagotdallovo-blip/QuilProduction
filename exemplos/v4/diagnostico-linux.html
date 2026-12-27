@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Diagnóstico Linux</title>
+<script type="quil+json">
+{
+  "id": "com.quil.diagnostico-linux",
+  "name": "Diagnóstico Linux",
+  "version": "4.0.4",
+  "minQuil": "4.0.0",
+  "description": "Testa o Linux interno do Quil, sem Termux: máquina virtual Alpine, arquivos, processos, terminal, servidores, rede, pacotes e compilação.",
+  "permissions": ["linux", "network.internet"]
+}
+</script>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 14px; background: #10131b; color: #e6e8ef; font: 15px/1.45 system-ui, sans-serif; }
+  button { font: inherit; min-height: 48px; padding: 0 16px; border-radius: 12px; border: 1px solid #3a4052; background: #1a1e29; color: inherit; margin-right: 8px; }
+  .row { display: flex; gap: 8px; padding: 6px 0; border-bottom: 1px solid #222838; }
+  .ok { color: #6fdc8c; } .bad { color: #ff7b7b; }
+  .n { flex: 1; } .d { color: #9aa3c0; font-size: 12px; word-break: break-all; flex: 2; }
+  pre { background: #000; color: #ddd; padding: 8px; border-radius: 8px; max-height: 180px; overflow: auto; font-size: 11px; }
+</style>
+</head>
+<body>
+<h1 style="font-size:20px">Diagnóstico do Linux interno</h1>
+<p class="d">O primeiro boot leva alguns segundos. Os testes de rede e compilação baixam pacotes do Alpine.</p>
+<button id="basico">Testes básicos</button><button id="pesado">Rede e compilação</button>
+<p id="estado" class="d">desligado</p>
+<div id="out"></div>
+<pre id="console" aria-label="Console do Linux"></pre>
+<script>
+'use strict';
+var out = document.getElementById('out');
+function line(name, ok, detail) {
+  var r = document.createElement('div'); r.className = 'row';
+  var s = document.createElement('span'); s.className = ok ? 'ok' : 'bad'; s.textContent = ok ? '✔' : '✘';
+  var n = document.createElement('span'); n.className = 'n'; n.textContent = name;
+  var d = document.createElement('span'); d.className = 'd'; d.textContent = detail || '';
+  r.append(s, n, d); out.appendChild(r);
+}
+function must(c, m) { if (!c) throw new Error(typeof m === 'string' ? m : JSON.stringify(m).slice(0, 900)); }
+function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+var tests = {};
+var groups = { basico: [], pesado: [] };
+function add(group, name, fn) { tests[name] = fn; groups[group].push(name); }
+var dec = new TextDecoder();
+var R = function (r) { must(r.ok, (r.stderr || '') + (r.stdout || '')); return r; };
+
+// o SDK já está pronto antes de qualquer script da página
+Quil.linux.on('state', function (s) { document.getElementById('estado').textContent = s; });
+var consoleBox = document.getElementById('console');
+Quil.linux.console.on(function (b) { consoleBox.textContent = (consoleBox.textContent + dec.decode(b)).slice(-4000); });
+
+add('basico', 'status', async function () {
+  var s = await Quil.linux.status(); must(s.backend === 'quil' && s.diskBytes > 1e9, s); return s.engine + ' · ' + s.distro + ' · ' + s.memoryMb + ' MB';
+});
+add('basico', 'ligar', async function () {
+  var i = await Quil.linux.start(); must(i.kernel && i.bootMs > 0, i); return 'boot em ' + (i.bootMs / 1000).toFixed(1) + ' s · kernel ' + i.kernel;
+});
+add('basico', 'versoes', async function () {
+  var r = R(await Quil.linux.exec('uname -sm; cat /etc/alpine-release; bash --version | head -1; python3 --version; git --version; nproc'));
+  return r.stdout.replace(/\n/g, ' | ');
+});
+add('basico', 'argumentos, stdin, cwd e codigo de saida', async function () {
+  var r = await Quil.linux.run('bash', ['-c', 'read x; echo "$1:$x:$(pwd)"; echo erro >&2; exit 7', 'q', 'arg com espaço'], { stdin: 'entrada\n', cwd: '~' });
+  must(r.exitCode === 7 && r.stdout === 'arg com espaço:entrada:/root\n' && r.stderr === 'erro\n', r); return r.stdout.trim();
+});
+add('basico', 'tempo limite', async function () {
+  var r = await Quil.linux.run('sleep', ['30'], { timeout: 3000 }); must(r.timedOut && !r.ok, r); return 'encerrado com ' + r.exitCode;
+});
+add('basico', 'arquivos binarios de ida e volta', async function () {
+  var dir = await Quil.linux.workspace('t'); var data = Quil.crypto.randomBytes(300000);
+  var t = performance.now(); await Quil.linux.writeFile(dir + '/dados.bin', data); var back = await Quil.linux.readFile(dir + '/dados.bin');
+  must(back.length === data.length && back.every(function (v, i) { return v === data[i]; }), 'diferente');
+  return '300 KB em ' + Math.round(performance.now() - t) + ' ms';
+});
+add('basico', 'python', async function () {
+  var c = await Quil.python.call('print(json.dumps({"dobro": [x*2 for x in INPUT["n"]]}))', { n: [1, 2, 3] }); must(c.dobro.join() === '2,4,6', c);
+  return 'Python ' + await Quil.python.version();
+});
+add('basico', 'processo em fluxo e cancelamento', async function () {
+  var p = await Quil.linux.spawn('bash', ['-c', 'i=0; while true; do echo tique $i; i=$((i+1)); sleep 0.3; done']);
+  var seen = ''; p.on('stdout', function (d) { seen += dec.decode(d); });
+  await wait(2500); must(/tique 2/.test(seen), seen); await p.kill(15); var e = await p.done; must(e.exitCode !== 0, e); return 'cancelado, saida ' + e.exitCode;
+});
+add('basico', 'terminal PTY', async function () {
+  var t = await Quil.terminal.open({ cols: 100, rows: 30 }); var seen = '';
+  t.on('data', function (d) { seen += dec.decode(d); });
+  await t.write('tty; stty size; echo ok$((6*7))\n'); for (var i = 0; i < 60 && !/ok42/.test(seen); i++) await wait(250);
+  await t.close(); must(/\/dev\/pts\/\d/.test(seen) && /30 100/.test(seen) && /ok42/.test(seen), seen.slice(-500)); return 'pts com 100x30';
+});
+add('basico', 'servidor local no Linux', async function () {
+  await Quil.linux.services.start('web', 'cd /tmp && echo pagina-do-linux > index.html && exec python3 -m http.server 8000 --bind 127.0.0.1');
+  var r; for (var i = 0; i < 40; i++) { try { r = await Quil.linux.http(8000, { path: '/index.html' }); break; } catch (e) { await wait(500); } }
+  var text = r && await r.text(); var list = await Quil.linux.services.list(); await Quil.linux.services.stop('web');
+  must(r && r.status === 200 && text.trim() === 'pagina-do-linux' && list.some(function (s) { return s.name === 'web'; }), text); return 'HTTP 200';
+});
+add('basico', 'git', async function () {
+  var d = (await Quil.linux.workspace('git')) + '/r' + Date.now(); await Quil.git.init(d);
+  await Quil.linux.exec('cd "$1" && git config user.email a@b && git config user.name q && echo oi > a.txt', { args: [d] });
+  await Quil.git.add(d); await Quil.git.commit(d, 'primeiro'); var log = await Quil.git.log(d); must(log.length === 1 && log[0].subject === 'primeiro', log); return log[0].hash.slice(0, 10);
+});
+add('basico', 'recursos do Linux', async function () {
+  var s = await Quil.linux.stats(); must(s.memory.total > 0 && s.processes.some(function (p) { return p.name === 'init'; }) && s.storage.system > 0, s);
+  return Math.round(s.memory.available / 1048576) + '/' + Math.round(s.memory.total / 1048576) + ' MB livres · ' + s.processes.length + ' processos · disco gravado ' + Math.round(s.storage.system / 1048576) + ' MB';
+});
+add('basico', 'persistencia depois de desligar', async function () {
+  var mark = 'marca-' + Date.now(); await Quil.linux.writeFile('/root/marca.txt', mark); await Quil.linux.exec('echo "$1" > /var/marca-sistema', { args: [mark] });
+  await Quil.linux.stop(); var i = await Quil.linux.start(); var a = new TextDecoder().decode(await Quil.linux.readFile('/root/marca.txt'));
+  var b = R(await Quil.linux.exec('cat /var/marca-sistema')).stdout.trim(); must(a === mark && b === mark, [a, b]); return 'religou em ' + (i.bootMs / 1000).toFixed(1) + ' s';
+});
+add('pesado', 'rede: apk update e HTTPS', async function () {
+  var u = R(await Quil.packages.update()); var c = R(await Quil.linux.exec('curl -sS -o /dev/null -w "%{http_code} %{ssl_verify_result}" https://dl-cdn.alpinelinux.org/alpine/'));
+  must(c.stdout === '200 0', c); return u.stdout.trim().split('\n').pop();
+});
+add('pesado', 'instalar pacote', async function () {
+  R(await Quil.packages.install(['lua5.4'])); var r = R(await Quil.linux.exec('lua5.4 -e "print(6*7)"')); must(r.stdout.trim() === '42', r);
+  var lock = await Quil.packages.lock(); must(lock.packages.some(function (p) { return p.name === 'lua5.4'; }), 'sem lua no lock'); return lock.packages.length + ' pacotes no lockfile';
+});
+add('pesado', 'compilar C', async function () {
+  var t = performance.now(); R(await Quil.packages.install(['gcc', 'musl-dev'])); var inst = (performance.now() - t) / 1000;
+  var c = await Quil.compiler.c('#include <stdio.h>\nint main(void){ long long s=0; for(int i=1;i<=100000;i++) s+=i; printf("%lld %d\\n", s, (int)sizeof(long)); return 0; }', { run: true });
+  must(c.ok && c.run && c.run.stdout.trim() === '5000050000 4', c); return 'gcc instalado em ' + inst.toFixed(0) + ' s';
+});
+add('pesado', 'node', async function () {
+  R(await Quil.packages.install(['nodejs'])); var r = R(await Quil.node.run('console.log([1,2,3].map(x=>x*10).join())')); must(r.stdout.trim() === '10,20,30', r); return 'Node ' + await Quil.node.version();
+});
+add('pesado', 'ffmpeg', async function () {
+  R(await Quil.packages.install(['ffmpeg'])); R(await Quil.ffmpeg.run(['-loglevel', 'error', '-y', '-f', 'lavfi', '-i', 'testsrc=duration=1:size=160x120:rate=10', '/tmp/v.mp4']));
+  var p = await Quil.ffmpeg.probe('/tmp/v.mp4'); must(p.streams[0].width === 160, p); return p.streams[0].codec_name;
+});
+
+window.run = async function (name) {
+  if (groups[name]) { var all = []; for (var i = 0; i < groups[name].length; i++) all.push(await window.run(groups[name][i])); return all; }
+  var t = performance.now(); var result;
+  try { result = { name: name, ok: true, detail: String(await tests[name]()) }; }
+  catch (e) { result = { name: name, ok: false, detail: (e.code ? e.code + ': ' : '') + e.message }; }
+  result.ms = Math.round(performance.now() - t);
+  line(name, result.ok, result.detail + ' · ' + result.ms + ' ms');
+  return result;
+};
+document.getElementById('basico').onclick = function () { window.run('basico'); };
+document.getElementById('pesado').onclick = function () { window.run('pesado'); };
+</script>
+</body>
+</html>

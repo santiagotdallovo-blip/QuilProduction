@@ -1,0 +1,61 @@
+REFERÊNCIA HISTÓRICA DA 4.7  |  Conferir versões posteriores antes de usar como restrição.
+
+06  •  Inventário de restrições a fechar na revisão do produto
+
+A seguir estão os 31 tópicos, 18 limites numéricos e quatro condições finais de references/limitations.md do checkpoint, com ressalvas e ligação ao requisito principal. São informações documentais, algumas antigas ou contraditórias. Não as anunciar como medições atuais. Buscar também as restrições fora deste arquivo, no código, nas telas, nos runtimes e nos relatos. Nenhuma lista estática permite presumir que não existam outras.
+
+Para L01–L31 reproduzir o cenário e sua alternativa. Para L32–L49 localizar as constantes reais em todas as camadas, testar abaixo, no limite e acima, medir memória e preferir streaming, divisão em partes e cotas por perfil. Conferir no guia de manifesto do checkpoint também 512 MB por arquivo, 20 mil arquivos, 1 GB descompactado e proteção contra caminhos indevidos. Para L50–L53 testar mudanças de estado. Documentar quais limites vêm de decisão do produto e oferecer ajuste ao usuário quando tecnicamente viável. Corrigir divergências no mesmo commit que atualiza as APIs.
+
+L01 → H05  |  Compiladores, pacotes pip e npm na velocidade nativa do aparelho — Rever a distinção entre VM, motores nativos e ambiente Linux confiável.
+L02 → H04  |  Python e Node nativos em aparelhos de 32 bits — não (as compilações para Android usadas são só 64 bits)
+L03 → H23  |  Substituir a central de controle (cortina) ou a tela de bloqueio segura — o Android não permite a nenhum app comum
+L04 → 14  |  Python/Node agendados longos — até 3 min por disparo (o Android limita trabalho com o app fechado)
+L05 → H06  |  Linux de 64 bits, SSE4/AVX, vários núcleos, CMake do Alpine — o emulador é um PC de 32 bits
+L06 → 07  |  apt/Debian no Linux interno — Alpine usa apk. Separar de apt no ambiente nativo e de uma distribuição Debian convidada.
+L07 → 09  |  Link público com endereço fixo — os provedores sem conta trocam o endereço a cada conexão
+L08 → 09  |  Servidor que volta sozinho depois de reiniciar o aparelho — não
+L09 → H04  |  PTY no shell isolado — exigiria código nativo
+L10 → H11  |  Esconder de outros comandos isolados os argumentos de programas externos — o Android não permite
+L11 → H08  |  NPU, DSP/Hexagon, QNN, Vulkan, OpenCL, NNAPI — O guia nega o conjunto. Há rotas Vulkan e OpenCL no SDK. Validar cada backend separadamente e distinguir execução de sonda.
+L12 → 08  |  Modelos de linguagem acima de 1 GB em aparelhos de 32 bits — não (memória do processo), até 1 GB não foi testado
+L13 → H03  |  Bloquear o WebRTC com a internet negada (WebView comum) — o WebView não oferece como
+L14 → H09  |  Quil.models (ONNX) garantido em celular ARM — não validado: no tradutor ARM do emulador a biblioteca derruba o processo ao carregar
+L15 → H06  |  Docker, KVM, root — Não contar com Docker, KVM ou privilégios de root no Android comum. Avaliar emulação de sistema sem root.
+L16 → 07  |  PRoot/distros como fronteira de segurança — PRoot não isola
+L17 → H21  |  Pré-visualização de câmera nativa dentro da página, AudioRecord cru — não
+L18 → 19  |  Renderização 3D em realidade aumentada — só medição de pontos (Quil.ar)
+L19 → H22  |  Conexão Saúde no Android 13 ou anterior — não
+L20 → H22  |  VPN que não seja WireGuard — não
+L21 → 05  |  Serviço de acessibilidade, teclado (IME) — A ausência genérica de acessibilidade alegada no guia conflita com o serviço declarado. Medir escopo efetivo e tratar IME em separado.
+L22 → H22  |  Telefonar/enviar SMS sozinho, ler SMS/chamadas — não implementado por privacidade
+L23 → H21  |  Capturar ou gravar a tela sem o consentimento do Android — não
+L24 → H20  |  Emulação de cartão NFC (HCE), cartões bancários — não implementado
+L25 → H20  |  Bluetooth como periférico (servidor GATT) — não implementado
+L26 → H21  |  OCR em outros idiomas sem arquivo treinado — só português e inglês incluídos
+L27 → 08  |  Modelos generativos grandes no celular — O texto cita apenas CPU. A documentação posterior descreve GPU Vulkan em 64 bits. Medir modelo a modelo.
+L28 → 14  |  Código agendado rodando continuamente — só execuções curtas (60 s)
+L29 → H24  |  bz2, xz, zstd, 7z, rar nativos — não suportado
+L30 → H24  |  DuckDB nativo — não
+L31 → H06  |  SharedArrayBuffer, WASM com threads — O documento aponta ausência de isolamento de origem para threads. Separar WebView e runtime independente.
+L32 → 17  |  Arquivo HTML / pacote — 64 MB / 1 GB
+L33 → H04  |  Canais abertos — 64 por app
+L34 → H17  |  Quil.http.fetch — resposta 16 MB, corpo ~700 KB, 4 simultâneas
+L35 → H17  |  Quil.http.stream — 256 MB por fluxo, 4 simultâneos
+L36 → H17  |  Downloads — 16 GB, 4 simultâneos
+L37 → H17  |  Conexões novas — 60 a cada 10 s
+L38 → H24  |  Quil.fs privado — 16 GB
+L39 → 09  |  Servidor — corpo 16 MB, 96 conexões, 48 WebSockets, mensagem WS 1 MB
+L40 → H04  |  Shell isolado — saída 4 MB, 4 processos, até 10 min (exec)
+L41 → 07  |  Termux — cada saída cortada em ~51 mil caracteres, stdin 180 mil, argumentos 60 mil
+L42 → H11  |  Segredos — 500 itens de 64 KB
+L43 → H06  |  WASM isolado — módulo 64 MB, resultado 24 MB, saída 4 MB, até 10 min
+L44 → 08  |  Modelos ONNX — 512 MB por modelo, 2 por app, entradas 256 MB
+L45 → 14  |  Script agendado — 128 KB de código, 60 s, 5 endereços de 512 KB
+L46 → H21  |  Gravação de tela — até 1 h por gravação
+L47 → 14  |  Agendamentos — 50 por app, repetição ≥ 15 min
+L48 → F02  |  IPC — 256 KB por mensagem
+L49 → H11  |  Cripto por chamada — 700 KB
+L50 → 14  |  Condição de operação — Segundo plano pode ser encerrado por memória ou economia de bateria, fechar nos recentes encerra o app.
+L51 → 14  |  Condição de operação — Agendamentos não têm horário exato.
+L52 → 06  |  Condição de operação — Janela flutuante não abre seletores, câmera, diálogos, NFC nem impressão.
+L53 → 01  |  Condição de operação — Hardware e sensores variam por aparelho.

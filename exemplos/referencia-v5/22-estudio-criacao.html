@@ -1,0 +1,560 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Estúdio de criação</title>
+<script type="quil+json">
+{
+  "id": "com.quil.referencia.estudio-criacao",
+  "name": "Estúdio de criação",
+  "version": "1.0.0",
+  "minQuil": "4.4.0",
+  "display": "immersive",
+  "description": "Gera um mini app com modelo de linguagem local, mostra a prévia isolada, reproduz uma falha, registra feedback e corrige por patch revisável.",
+  "permissions": [
+    "storage.files"
+  ]
+}
+</script>
+<!-- Notas desta versão para a central Feedback e Erros (e para a próxima IA que mexer no app). -->
+<script type="application/quil-dev+json">
+{
+  "appVersion": "1.0.0",
+  "changes": [
+    "primeira versão da app de referência V5"
+  ],
+  "pending": [],
+  "limitations": [
+    "Publicar por MCP: O SDK 4.11.0 não publica ferramentas por MCP (a documentação do Nexus diz que não existe nesta versão); o estúdio não expõe o modelo nem o código a clientes MCP.",
+    "Geração de código: Modelos pequenos no celular erram código com frequência; por isso todo código gerado passa pela prévia isolada e por patch revisável."
+  ],
+  "testsDone": [
+    "validador da skill (scripts/validate.mjs): 0 erros e 0 avisos",
+    "criarPatch/aplicarPatch conferidos no Node no PC: 300 casos aleatórios reproduzem o texto novo e o conflito de contexto é detectado"
+  ],
+  "testsNotDone": [
+    "aparelho Android físico",
+    "emulador Android",
+    "modelo GGUF real gerando código",
+    "envio do feedback para a central do Quil"
+  ],
+  "fixedIssues": []
+}
+</script>
+<!-- Limitações conhecidas (o Quil mostra em Detalhes do app). -->
+<script type="application/quil-limitations+json">
+{
+  "schemaVersion": 1,
+  "items": [
+    {
+      "id": "mcp.publicacao-ausente",
+      "feature": "Publicar por MCP",
+      "summary": "O SDK 4.11.0 não publica ferramentas por MCP (a documentação do Nexus diz que não existe nesta versão); o estúdio não expõe o modelo nem o código a clientes MCP.",
+      "impact": "medium",
+      "evidence": "API do Quil 4.11.0 (scripts/api.json)",
+      "kind": "sdk_gap",
+      "confidence": "reported"
+    },
+    {
+      "id": "modelo.qualidade",
+      "feature": "Geração de código",
+      "summary": "Modelos pequenos no celular erram código com frequência; por isso todo código gerado passa pela prévia isolada e por patch revisável.",
+      "impact": "low",
+      "evidence": "API do Quil 4.11.0 (scripts/api.json)",
+      "kind": "runtime",
+      "confidence": "hypothesis"
+    }
+  ]
+}
+</script>
+<style>
+  :root { color-scheme: dark; --fundo: #10131b; --cartao: #171b26; --borda: #343b4f; --texto: #e6e8ef; --suave: #a3abc6; --foco: #7aa2ff;
+    --ok: #4cc38a; --falha: #ff6b6b; --recusa: #f0b84a; --info: #7aa2ff; }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  /* Tela cheia sem esconder nada: as áreas seguras entram UMA vez, aqui na raiz. */
+  body { margin: 0; min-height: 100vh; min-height: 100dvh; background: var(--fundo); color: var(--texto); font: 1rem/1.5 system-ui, sans-serif;
+    padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); }
+  main { max-width: 46rem; margin: 0 auto; }
+  h1 { font-size: 1.45rem; margin: 0; }
+  h2 { font-size: 1.1rem; margin: 0 0 8px; }
+  h3 { font-size: 1rem; margin: 12px 0 6px; }
+  .topo { display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; margin-bottom: 8px; }
+  .intro { color: var(--suave); margin: 4px 0 12px; }
+  .card { background: var(--cartao); border: 1px solid var(--borda); border-radius: 16px; padding: 14px; margin: 12px 0; }
+  .linha { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 8px 0; }
+  :focus-visible { outline: 3px solid var(--foco); outline-offset: 2px; }
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
+  button, input, select, textarea { font: inherit; min-height: 48px; border-radius: 12px; border: 1px solid var(--borda); background: #1f2433; color: inherit; padding: 0 14px; }
+  textarea { padding: 10px 14px; width: 100%; min-height: 96px; resize: vertical; }
+  input, select { max-width: 100%; }
+  input[type="checkbox"], input[type="radio"] { min-height: 24px; width: 24px; height: 24px; }
+  label.opcao { display: inline-flex; align-items: center; gap: 8px; min-height: 48px; }
+  button { cursor: pointer; min-width: 48px; }
+  button.principal { background: #2b4fb3; border-color: #3f66d6; }
+  button.perigo { border-color: var(--falha); }
+  button:disabled { opacity: .55; cursor: default; }
+  button[aria-busy="true"]::after { content: " …"; }
+  .estado { margin: 8px 0; padding: 8px 12px; border-radius: 10px; border-left: 4px solid var(--borda); color: var(--suave); white-space: pre-wrap; overflow-wrap: anywhere; }
+  .estado:empty { display: none; }
+  .estado[data-tipo="carregando"] { border-color: var(--info); color: var(--texto); }
+  .estado[data-tipo="ok"] { border-color: var(--ok); color: var(--texto); }
+  .estado[data-tipo="vazio"] { border-color: var(--borda); }
+  .estado[data-tipo="recusa"] { border-color: var(--recusa); color: var(--texto); }
+  .estado[data-tipo="falha"] { border-color: var(--falha); color: var(--texto); }
+  .estado[data-tipo="info"] { border-color: var(--info); }
+  .aviso { background: #3a2c12; border: 1px solid var(--recusa); border-radius: 12px; padding: 10px 12px; }
+  ul.itens { list-style: none; padding: 0; margin: 8px 0; }
+  ul.itens li { padding: 8px 10px; border-bottom: 1px solid var(--borda); overflow-wrap: anywhere; }
+  ul.itens li.vazio { color: var(--suave); font-style: italic; }
+  ul.itens li button { margin: 4px 4px 0 0; }
+  pre { background: #0b0e14; border: 1px solid var(--borda); border-radius: 10px; padding: 10px; overflow: auto; max-height: 18rem; white-space: pre-wrap; overflow-wrap: anywhere; font: .85rem/1.4 ui-monospace, monospace; }
+  pre:empty { display: none; }
+  .neg { border-color: var(--recusa); }
+  .lacunas li { color: var(--suave); }
+  code { font: .9em ui-monospace, monospace; }
+  canvas { max-width: 100%; border-radius: 10px; background: #0b0e14; }
+  .medidor { height: 12px; background: #0b0e14; border-radius: 6px; overflow: hidden; border: 1px solid var(--borda); }
+  .medidor > span { display: block; height: 100%; background: var(--info); width: 0; }
+  iframe { width: 100%; height: 260px; border: 2px solid var(--borda); border-radius: 12px; background: #fff; }
+  textarea { width: 100%; min-height: 12rem; font-family: ui-monospace, monospace; font-size: .85rem; }
+  .diff-add { color: var(--ok); } .diff-del { color: var(--falha); }
+</style>
+</head>
+<body>
+<main>
+<header class="topo"><h1>Estúdio de criação</h1><button id="feedback" type="button">Enviar feedback</button></header>
+<p id="aviso-quil" class="aviso" role="alert" hidden></p>
+<p class="intro">Ciclo completo de criação no aparelho: <strong>pedido → código</strong> (modelo GGUF local, ou o modelo de exemplo embutido) → <strong>prévia</strong> isolada → <strong>teste automático</strong> que reproduz a falha → <strong>registro</strong> (Erros e Feedback do Quil) → <strong>patch</strong> revisável → teste de novo. Nada sai do aparelho.</p>
+<section class="card" aria-labelledby="mod-t">
+  <h2 id="mod-t">1. Modelo local</h2>
+  <div class="linha">
+    <button id="mod-importar" type="button">Importar .gguf</button>
+    <select id="mod-sel" aria-label="Modelo a carregar"><option value="">Modelo de exemplo (sem IA, embutido)</option></select>
+    <button id="mod-carregar" class="principal" type="button">Carregar</button>
+  </div>
+  <p id="mod-estado" class="estado" role="status" data-tipo="vazio">Usando o modelo de exemplo embutido.</p>
+</section>
+<section class="card" aria-labelledby="ped-t">
+  <h2 id="ped-t">2. Pedido e código</h2>
+  <label for="pedido">O que criar</label>
+  <input id="pedido" value="Um contador de copos de água com botão + e meta diária de 8 copos">
+  <div class="linha">
+    <button id="gerar" class="principal" type="button">Gerar app</button>
+    <button id="parar" class="perigo" type="button" data-livre disabled>Parar geração</button>
+    <button id="exportar" type="button">Salvar .html</button>
+  </div>
+  <p id="ped-estado" class="estado" role="status"></p>
+  <label for="codigo">Código atual (versão <span id="versao">0</span>)</label>
+  <textarea id="codigo" spellcheck="false"></textarea>
+</section>
+<section class="card" aria-labelledby="pre-t">
+  <h2 id="pre-t">3. Prévia isolada e teste</h2>
+  <div class="linha">
+    <button id="previa" class="principal" type="button" data-livre>Atualizar prévia</button>
+    <button id="testar" type="button" data-livre>Rodar teste automático</button>
+  </div>
+  <iframe id="quadro" sandbox="allow-scripts" title="Prévia do app gerado"></iframe>
+  <p id="pre-estado" class="estado" role="status"></p>
+</section>
+<section class="card" aria-labelledby="fal-t">
+  <h2 id="fal-t">4. Falha reproduzível e feedback</h2>
+  <p>Passos fixos do teste: abrir a prévia → tocar em cada botão marcado com <code>data-teste</code> → esperar 300 ms → conferir que não houve erro e que o texto mudou.</p>
+  <div class="linha">
+    <button id="registrar" type="button">Registrar a falha em Erros</button>
+    <button id="enviar-feedback" type="button">Enviar como feedback</button>
+  </div>
+  <p id="fal-estado" class="estado" role="status"></p>
+</section>
+<section class="card" aria-labelledby="pat-t">
+  <h2 id="pat-t">5. Patch</h2>
+  <div class="linha">
+    <button id="propor" class="principal" type="button">Propor correção</button>
+    <button id="aplicar" type="button" data-livre>Aplicar patch</button>
+    <button id="desfazer" type="button">Voltar à versão anterior</button>
+  </div>
+  <label for="patch">Patch (diff unificado; revise antes de aplicar)</label>
+  <textarea id="patch" spellcheck="false"></textarea>
+  <p id="pat-estado" class="estado" role="status"></p>
+</section>
+<section class="card neg" aria-labelledby="neg-t">
+  <h2 id="neg-t">Caso negativo</h2>
+  <p>Aplicar um patch cujo contexto não confere com o código atual (patch feito para outra versão).</p>
+  <p><strong>Resultado esperado:</strong> recusa com <code>patch_conflito</code>, indicando a linha; o código atual não muda.</p>
+  <button id="neg-rodar" type="button" data-livre>Executar caso negativo</button>
+  <p id="neg-saida" class="estado" role="status"></p>
+</section>
+<section class="card lacunas" aria-labelledby="lac-t"><h2 id="lac-t">Limitações declaradas</h2><ul class="itens"><li><strong>Publicar por MCP</strong> — O SDK 4.11.0 não publica ferramentas por MCP (a documentação do Nexus diz que não existe nesta versão); o estúdio não expõe o modelo nem o código a clientes MCP.</li><li><strong>Geração de código</strong> — Modelos pequenos no celular erram código com frequência; por isso todo código gerado passa pela prévia isolada e por patch revisável.</li></ul></section>
+</main>
+<script>
+// Base comum das apps de referência V5 (igual em todas): estados visíveis, erros com e.code e e.message,
+// aviso fora do Quil, botão de feedback, caso negativo executável e navegação por teclado/controle (setas).
+window.UI = (function () {
+  'use strict';
+  const $ = (id) => document.getElementById(id);
+  const temQuil = typeof window.Quil === 'object' && window.Quil !== null;
+
+  /** Mostra um estado visível: carregando | vazio | recusa | falha | ok | info. */
+  function status(id, tipo, texto) {
+    const el = $(id);
+    if (!el) return;
+    el.dataset.tipo = tipo;
+    el.textContent = texto;
+  }
+  /** Sempre "código: mensagem", para quem lê o erro saber o que aconteceu. */
+  function erroTexto(e) {
+    if (!e) return 'erro: desconhecido';
+    return (e.code || e.name || 'erro') + ': ' + (e.message || String(e));
+  }
+  const RECUSAS = ['permission_denied', 'android_permission_denied', 'android_special_permission_needed', 'not_allowed', 'auth_failed', 'trusted_mode_off'];
+  const ENTRADA = ['not_found', 'bad_args', 'bad_path', 'bad_type'];
+  function tipoDoErro(e) {
+    if (e && e.code === 'cancelled') return 'info';
+    // entrada que não existe ou não serve (arquivo, modelo, argumento): o usuário corrige; não é defeito do app
+    if (e && ENTRADA.includes(e.code)) return 'entrada';
+    return e && RECUSAS.includes(e.code) ? 'recusa' : 'falha';
+  }
+  /** Falha tratada: estado na tela + registro na central Feedback e Erros (menos cancelamento e recusa). */
+  function falha(id, e, onde) {
+    const tipo = tipoDoErro(e);
+    const dica = tipo === 'recusa' ? ' — permita em Detalhes do app, no Quil, e toque de novo.'
+      : tipo === 'info' ? ' — nada foi alterado.' : tipo === 'entrada' ? ' — confira o que foi informado; nada foi alterado.' : ' — toque de novo para tentar outra vez.';
+    status(id, tipo === 'entrada' ? 'recusa' : tipo, (tipo === 'recusa' ? 'Recusado: ' : tipo === 'info' ? 'Cancelado: ' : tipo === 'entrada' ? 'Não deu: ' : 'Falhou: ') + erroTexto(e) + dica);
+    if (temQuil && Quil.errors && tipo === 'falha') Quil.errors.report(e, { code: onde || 'app' }).catch(() => {});
+    return tipo;
+  }
+  /** Liga um botão a uma ação assíncrona; desativa enquanto roda (evita toque duplo). */
+  function liga(id, fn) {
+    const b = $(id);
+    if (!b) return;
+    b.addEventListener('click', async () => {
+      if (b.disabled) return;
+      b.disabled = true;
+      b.setAttribute('aria-busy', 'true');
+      try { await fn(); } catch (e) { console.error(e); } finally { b.disabled = false; b.removeAttribute('aria-busy'); }
+    });
+  }
+  /** Preenche uma lista; sem itens mostra o estado vazio. fmt(item, li) pode devolver texto ou montar o li. */
+  function lista(id, itens, vazio, fmt) {
+    const ul = $(id);
+    if (!ul) return;
+    ul.textContent = '';
+    if (!itens || !itens.length) {
+      const li = document.createElement('li');
+      li.className = 'vazio';
+      li.textContent = vazio;
+      ul.appendChild(li);
+      return;
+    }
+    for (const it of itens) {
+      const li = document.createElement('li');
+      const r = fmt ? fmt(it, li) : String(it);
+      if (typeof r === 'string') li.textContent = r;
+      ul.appendChild(li);
+    }
+  }
+  /** Botão auxiliar dentro de listas. */
+  function botao(texto, fn, classe) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = texto;
+    if (classe) b.className = classe;
+    b.addEventListener('click', async () => { b.disabled = true; try { await fn(); } finally { b.disabled = false; } });
+    return b;
+  }
+  /**
+   * Caso negativo: fn deve REJEITAR com um dos códigos esperados (ou devolver {passou, obtido}).
+   * O resultado obtido aparece ao lado do esperado.
+   */
+  function negativo(codigos, fn) {
+    liga('neg-rodar', async () => {
+      status('neg-saida', 'carregando', 'Executando o caso negativo…');
+      try {
+        const r = await fn();
+        if (r && typeof r.passou === 'boolean') status('neg-saida', r.passou ? 'ok' : 'falha', (r.passou ? 'CONFERE — ' : 'DIVERGENTE — ') + 'obtido: ' + r.obtido);
+        else status('neg-saida', 'falha', 'DIVERGENTE — a chamada deveria falhar, mas resolveu: ' + JSON.stringify(r));
+      } catch (e) {
+        const confere = !codigos.length || codigos.includes(e.code);
+        status('neg-saida', confere ? 'ok' : 'falha', (confere ? 'CONFERE — recusou como esperado. ' : 'DIVERGENTE — recusou com outro código. ') + 'Obtido: ' + erroTexto(e));
+      }
+    });
+  }
+  /** Lê o manifesto embutido (para comparar minQuil com a versão do Quil). */
+  function manifesto() {
+    try { return JSON.parse(document.querySelector('script[type="quil+json"]').textContent); } catch (e) { return {}; }
+  }
+  function versaoMenor(a, b) {
+    const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number);
+    for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) < (y[i] || 0); }
+    return false;
+  }
+  // Setas (teclado, controle remoto de TV e D-pad de controle) movem o foco entre os controles da página.
+  function focaveis() {
+    return [...document.querySelectorAll('button, input, select, textarea, a[href], [tabindex="0"]')]
+      .filter((el) => !el.disabled && !el.hidden && el.offsetParent !== null);
+  }
+  document.addEventListener('keydown', (ev) => {
+    if (!['ArrowDown', 'ArrowUp'].includes(ev.key)) return;
+    const alvo = document.activeElement;
+    if (alvo && (alvo.tagName === 'TEXTAREA' || alvo.tagName === 'SELECT' || (alvo.tagName === 'INPUT' && alvo.type !== 'checkbox' && alvo.type !== 'radio'))) return;
+    const lista2 = focaveis();
+    if (!lista2.length) return;
+    const i = lista2.indexOf(alvo);
+    const prox = ev.key === 'ArrowDown' ? lista2[Math.min(lista2.length - 1, i + 1)] : lista2[Math.max(0, i - 1)];
+    if (prox) { prox.focus(); ev.preventDefault(); }
+  });
+  function iniciar() {
+    const aviso = $('aviso-quil');
+    const fb = $('feedback');
+    if (!temQuil) {
+      // Fora do Quil (navegador comum): explica e desativa o que depende do Quil; os botões data-livre continuam.
+      aviso.hidden = false;
+      aviso.textContent = 'Este app foi feito para o Quil Production. Fora dele (navegador comum) as funções do Quil não existem: '
+        + 'importe o arquivo no Quil para usar. Os botões que dependem do Quil ficam desativados.';
+      document.querySelectorAll('button:not([data-livre])').forEach((b) => { b.disabled = true; });
+      if (fb) fb.hidden = true;
+      return false;
+    }
+    const m = manifesto();
+    if (m.minQuil && Quil.version && versaoMenor(Quil.version, m.minQuil)) {
+      aviso.hidden = false;
+      aviso.textContent = 'Este app pede o Quil ' + m.minQuil + ' ou mais novo; este é o ' + Quil.version + '. Atualize o Quil: algumas funções vão falhar.';
+    }
+    if (fb) {
+      if (!Quil.feedback) fb.hidden = true;
+      else fb.addEventListener('click', () => Quil.feedback.open({ screen: document.title }).catch((e) => { aviso.hidden = false; falha('aviso-quil', e, 'feedback'); }));
+    }
+    return true;
+  }
+  return { $, temQuil, status, erroTexto, falha, liga, lista, botao, negativo, iniciar };
+})();
+</script>
+<script>
+(function () {
+  'use strict';
+  const { $, status, falha, liga, botao, negativo } = UI;
+
+  // diff unificado e aplicação com conferência de contexto (conferidos no Node no PC)
+  function diffLinhas(a, b) { // devolve [{op:' '|'-'|'+', l}]
+    const n = a.length, m = b.length;
+    const t = Array.from({ length: n + 1 }, () => new Uint32Array(m + 1));
+    for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) t[i][j] = a[i] === b[j] ? t[i + 1][j + 1] + 1 : Math.max(t[i + 1][j], t[i][j + 1]);
+    const r = []; let i = 0, j = 0;
+    while (i < n && j < m) { if (a[i] === b[j]) { r.push({ op: ' ', l: a[i] }); i++; j++; } else if (t[i + 1][j] >= t[i][j + 1]) r.push({ op: '-', l: a[i++] }); else r.push({ op: '+', l: b[j++] }); }
+    while (i < n) r.push({ op: '-', l: a[i++] }); while (j < m) r.push({ op: '+', l: b[j++] });
+    return r;
+  }
+  function criarPatch(antigo, novo, nome, ctx = 3) {
+    const a = antigo.split('\n'), b = novo.split('\n'), d = diffLinhas(a, b);
+    const blocos = []; let ia = 0, ib = 0, k = 0;
+    while (k < d.length) {
+      if (d[k].op === ' ') { ia++; ib++; k++; continue; }
+      let ini = Math.max(0, k - ctx), fim = k;
+      // estende o bloco enquanto houver mudança a até 2*ctx linhas
+      while (fim < d.length) { if (d[fim].op !== ' ') { fim++; continue; } let p = fim; while (p < d.length && d[p].op === ' ' && p - fim < 2 * ctx) p++; if (p < d.length && d[p].op !== ' ' && p - fim < 2 * ctx) fim = p; else break; }
+      fim = Math.min(d.length, fim + ctx);
+      let sa = ia - (k - ini), sb = ib - (k - ini); let la = 0, lb = 0; const linhas = [];
+      for (let x = ini; x < fim; x++) { linhas.push(d[x].op + d[x].l); if (d[x].op !== '+') la++; if (d[x].op !== '-') lb++; }
+      blocos.push('@@ -' + (sa + 1) + ',' + la + ' +' + (sb + 1) + ',' + lb + ' @@\n' + linhas.join('\n'));
+      for (let x = k; x < fim; x++) { if (d[x].op !== '+') ia++; if (d[x].op !== '-') ib++; }
+      k = fim;
+    }
+    return blocos.length ? '--- a/' + nome + '\n+++ b/' + nome + '\n' + blocos.join('\n') + '\n' : '';
+  }
+  function aplicarPatch(texto, patch) {
+    const linhas = texto.split('\n'); const saida = []; let pos = 0;
+    const p = patch.replace(/\r/g, '').split('\n'); let k = 0;
+    while (k < p.length && !p[k].startsWith('@@')) k++;
+    while (k < p.length) {
+      const m = /^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@/.exec(p[k]);
+      if (!m) { k++; continue; }
+      const ini = Number(m[1]) - 1 + (m[2] === '0' ? 1 : 0); k++;
+      if (ini < pos) throw Object.assign(new Error('blocos fora de ordem'), { code: 'patch_invalido' });
+      while (pos < ini) saida.push(linhas[pos++]);
+      while (k < p.length && !p[k].startsWith('@@')) {
+        const op = p[k][0], l = p[k].slice(1);
+        if (op === ' ' || op === '-') {
+          if (linhas[pos] !== l) throw Object.assign(new Error('o contexto não confere na linha ' + (pos + 1) + ': esperado "' + l.slice(0, 60) + '", encontrado "' + String(linhas[pos]).slice(0, 60) + '"'), { code: 'patch_conflito' });
+          if (op === ' ') saida.push(l); pos++;
+        } else if (op === '+') saida.push(l);
+        else if (p[k] === '' && k === p.length - 1) { /* fim */ } else if (op !== '\\') throw Object.assign(new Error('linha inválida no patch: ' + p[k].slice(0, 40)), { code: 'patch_invalido' });
+        k++;
+      }
+    }
+    while (pos < linhas.length) saida.push(linhas[pos++]);
+    return saida.join('\n');
+  }
+
+  // ------------------------------------------------------------------ "modelo de exemplo": app fictício com uma falha conhecida
+  const EXEMPLO_V1 = [
+    '<!doctype html>', '<html lang="pt-BR">', '<meta charset="utf-8">', '<meta name="viewport" content="width=device-width, initial-scale=1">',
+    '<title>Copos de água</title>', '<style>body{font:18px system-ui;margin:16px}button{font:inherit;min-height:48px;min-width:96px}</style>',
+    '<h1>Copos de água</h1>', '<p id="total">0 de 8 copos</p>', '<button id="mais" data-teste>+1 copo</button>',
+    '<script>', 'let copos = 0;', 'function registraCopo() {', '  copos++;', "  document.getElementById('total').textContent = copos + ' de 8 copos' + (copos >= 8 ? ' — meta!' : '');", '}',
+    "document.getElementById('mais').onclick = () => registrarCopo();", '<\/script>', '</html>',
+  ].join('\n');
+  const EXEMPLO_V2 = EXEMPLO_V1.replace("onclick = () => registrarCopo();", "onclick = () => registraCopo();");
+
+  let versoes = [], modelo = null, controle = null, ultimoTeste = null;
+  function definirCodigo(c, origem) {
+    versoes.push(c); $('codigo').value = c; $('versao').textContent = String(versoes.length);
+    if (window.Quil) Quil.fs.writeText('versoes/v' + versoes.length + '.html', c).catch(() => {});
+    status('ped-estado', 'ok', 'Versão ' + versoes.length + ' (' + origem + ').');
+    previa();
+  }
+  // ------------------------------------------------------------------ prévia isolada (sandbox sem mesma origem) com repórter de erros
+  const REPORTER = '<script>(function(){var e=[];function m(t){parent.postMessage(Object.assign({estudio:1},t),"*")}'
+    + 'window.onerror=function(msg,src,l,c){e.push(String(msg)+" (linha "+l+")");m({tipo:"erro",msg:String(msg),linha:l})};'
+    + 'window.addEventListener("unhandledrejection",function(ev){e.push(String(ev.reason));m({tipo:"erro",msg:String(ev.reason)})});'
+    + 'window.addEventListener("message",function(ev){if(!ev.data||ev.data.estudio!==2)return;var antes=document.body.innerText;e=[];'
+    + 'var bs=document.querySelectorAll("[data-teste]");bs.forEach(function(b){try{b.click()}catch(x){e.push(String(x))}});'
+    + 'setTimeout(function(){m({tipo:"teste",botoes:bs.length,erros:e,mudou:document.body.innerText!==antes})},300)});'
+    + 'm({tipo:"pronto"})})();<\/script>';
+  let aoTestar = null;
+  window.addEventListener('message', (ev) => {
+    if (ev.source !== $('quadro').contentWindow || !ev.data || ev.data.estudio !== 1) return;
+    const d = ev.data;
+    if (d.tipo === 'erro') status('pre-estado', 'falha', 'Erro na prévia: ' + d.msg + (d.linha ? ' (linha ' + d.linha + ')' : ''));
+    if (d.tipo === 'pronto' && !aoTestar) status('pre-estado', 'ok', 'Prévia carregada.');
+    if (d.tipo === 'teste' && aoTestar) { aoTestar(d); aoTestar = null; }
+  });
+  function previa() { $('quadro').srcdoc = REPORTER + $('codigo').value; }
+  function testar() {
+    return new Promise((ok) => {
+      const limite = setTimeout(() => { aoTestar = null; ok({ botoes: 0, erros: ['o app não respondeu ao teste em 5 s'], mudou: false }); }, 5000);
+      aoTestar = (r) => { clearTimeout(limite); ok(r); };
+      $('quadro').onload = () => $('quadro').contentWindow.postMessage({ estudio: 2 }, '*');
+      previa();
+    });
+  }
+  liga('previa', async () => previa());
+  liga('testar', async () => {
+    status('pre-estado', 'carregando', 'Rodando o teste…');
+    const r = await testar();
+    const passou = r.botoes > 0 && !r.erros.length && r.mudou;
+    ultimoTeste = Object.assign({ passou, versao: versoes.length, em: new Date().toISOString() }, r);
+    status('pre-estado', passou ? 'ok' : 'falha', passou ? 'PASSOU: ' + r.botoes + ' botão(ões) tocados, sem erro, texto mudou.' : 'FALHOU (reproduzível): ' + (r.botoes ? '' : 'nenhum botão data-teste; ') + (r.erros.join('; ') || '') + (r.mudou ? '' : ' · o texto não mudou'));
+  });
+
+  definirCodigo(EXEMPLO_V1, 'modelo de exemplo');
+  negativo([], async () => {
+    const atual = $('codigo').value;
+    const patchVelho = criarPatch(atual + '\nlinha que não existe', atual + '\nlinha trocada', 'app.html'); // patch feito para outro texto
+    const deOutraVersao = patchVelho.replace(/^ (.*)$/m, ' CONTEXTO DE OUTRA VERSÃO');
+    try { aplicarPatch(atual, deOutraVersao); return { passou: false, obtido: 'o patch foi aplicado!' }; }
+    catch (e) { return { passou: e.code === 'patch_conflito' && $('codigo').value === atual, obtido: UI.erroTexto(e) + ' · código atual intacto: ' + ($('codigo').value === atual ? 'sim' : 'não') }; }
+  });
+  liga('aplicar', async () => {
+    try {
+      const novo = aplicarPatch($('codigo').value, $('patch').value);
+      if (novo === $('codigo').value) { status('pat-estado', 'vazio', 'O patch não muda nada.'); return; }
+      definirCodigo(novo, 'patch aplicado');
+      const r = await testar();
+      const passou = r.botoes > 0 && !r.erros.length && r.mudou;
+      status('pat-estado', passou ? 'ok' : 'falha', 'Patch aplicado (versão ' + versoes.length + '). Teste de novo: ' + (passou ? 'PASSOU.' : 'ainda falha — ' + r.erros.join('; ')));
+    } catch (e) { status('pat-estado', e.code === 'patch_conflito' ? 'recusa' : 'falha', UI.erroTexto(e)); }
+  });
+
+  if (!UI.iniciar()) return;
+
+  // ------------------------------------------------------------------ modelo local
+  async function listarModelos() {
+    const sel = $('mod-sel'); const atual = sel.value;
+    while (sel.options.length > 1) sel.remove(1);
+    if (!(await Quil.fs.exists('modelos'))) return;
+    for (const e of (await Quil.fs.list('modelos')).entries.filter((x) => /\.gguf$/i.test(x.name))) { const o = document.createElement('option'); o.value = 'modelos/' + e.name; o.textContent = e.name + ' (' + Math.round(e.size / 1048576) + ' MB)'; sel.appendChild(o); }
+    sel.value = atual;
+  }
+  liga('mod-importar', async () => {
+    try {
+      const [arq] = await Quil.files.pick({ accept: ['application/octet-stream'] });
+      if (!arq) return;
+      if (!/\.gguf$/i.test(arq.name || '')) { status('mod-estado', 'recusa', 'Escolha um arquivo .gguf.'); return; }
+      status('mod-estado', 'carregando', 'Copiando o modelo para o app…');
+      await Quil.fs.mkdir('modelos').catch(() => {});
+      await Quil.fs.writeFile('modelos/' + arq.name, await Quil.files.read(arq, { onProgress: (l, t) => status('mod-estado', 'carregando', 'Copiando… ' + Math.round((l / t) * 100) + '%') }));
+      await listarModelos(); status('mod-estado', 'ok', 'Modelo importado: ' + arq.name);
+    } catch (e) { falha('mod-estado', e, 'importar'); }
+  });
+  liga('mod-carregar', async () => {
+    const p = $('mod-sel').value;
+    try {
+      if (modelo) { await modelo.close().catch(() => {}); modelo = null; }
+      if (!p) { status('mod-estado', 'vazio', 'Usando o modelo de exemplo embutido.'); return; }
+      status('mod-estado', 'carregando', 'Carregando ' + p + '…');
+      modelo = await Quil.llm.load(p, { contextSize: 4096, gpu: 'auto' });
+      status('mod-estado', 'ok', 'Carregado: ' + modelo.info.description + ' · ' + modelo.info.backend + ' · contexto ' + modelo.info.contextSize + '.');
+    } catch (e) { falha('mod-estado', e, 'load'); }
+  });
+  const SISTEMA = 'Você gera apps web pequenos. Responda SOMENTE com um documento HTML completo em português, num único arquivo, sem bibliotecas externas e sem explicações. Marque cada botão principal com o atributo data-teste.';
+  function extrairHtml(t) { const m = /```(?:html)?\s*([\s\S]*?)```/i.exec(t); const c = (m ? m[1] : t).trim(); return /<html|<!doctype/i.test(c) ? c : null; }
+  async function perguntar(mensagens) {
+    controle = new AbortController(); $('parar').disabled = false;
+    const corte = () => modelo.cancel().catch(() => {});
+    controle.signal.addEventListener('abort', corte, { once: true });
+    try { const r = await modelo.chat(mensagens, { maxTokens: 1800, temperature: 0.2, signal: controle.signal }); return r.text; }
+    finally { controle = null; $('parar').disabled = true; }
+  }
+  $('parar').addEventListener('click', () => { if (controle) controle.abort(); });
+  liga('gerar', async () => {
+    if (!modelo) { definirCodigo(EXEMPLO_V1, 'modelo de exemplo: sempre o mesmo contador, com uma falha de propósito'); return; }
+    status('ped-estado', 'carregando', 'Gerando com o modelo local…');
+    try {
+      const t = await perguntar([{ role: 'system', content: SISTEMA }, { role: 'user', content: $('pedido').value }]);
+      const c = extrairHtml(t);
+      if (!c) { status('ped-estado', 'falha', 'O modelo não devolveu um HTML completo. Tente de novo ou simplifique o pedido.'); return; }
+      definirCodigo(c, 'gerado pelo modelo local');
+    } catch (e) { falha('ped-estado', e, 'gerar'); }
+  });
+  $('codigo').addEventListener('change', () => definirCodigo($('codigo').value, 'editado à mão'));
+  liga('exportar', async () => {
+    try { const r = await Quil.files.save($('codigo').value, { name: 'app-gerado-v' + versoes.length + '.html', mime: 'text/html' }); status('ped-estado', 'ok', 'Salvo' + (r.path ? ' em ' + r.path : '') + '.'); }
+    catch (e) { falha('ped-estado', e, 'exportar'); }
+  });
+
+  // ------------------------------------------------------------------ falha reproduzível e feedback
+  const PASSOS = '1. abrir a prévia; 2. tocar em cada [data-teste]; 3. esperar 300 ms; 4. conferir erros e mudança de texto';
+  liga('registrar', async () => {
+    if (!ultimoTeste) { status('fal-estado', 'vazio', 'Rode o teste automático primeiro.'); return; }
+    if (ultimoTeste.passou) { status('fal-estado', 'vazio', 'O último teste passou: nada a registrar.'); return; }
+    try {
+      const resumo = await Quil.crypto.hash($('codigo').value, 'SHA-256');
+      await Quil.errors.report(new Error(ultimoTeste.erros.join('; ') || 'o texto não mudou'), { severity: 'ERROR', code: 'teste_previa', title: 'Falha reproduzível no app gerado (v' + ultimoTeste.versao + ')', context: { passos: PASSOS, versao: ultimoTeste.versao, sha256: resumo, botoes: ultimoTeste.botoes } });
+      status('fal-estado', 'ok', 'Registrado na central Feedback e Erros do Quil (com passos e o resumo SHA-256 do código).');
+    } catch (e) { falha('fal-estado', e, 'report'); }
+  });
+  liga('enviar-feedback', async () => {
+    try {
+      const r = await Quil.feedback.open({ type: 'bug', title: 'App gerado falha no teste automático', steps: PASSOS, expected: 'sem erro e o texto muda após tocar no botão', observed: ultimoTeste ? (ultimoTeste.erros.join('; ') || 'texto não mudou') : 'teste ainda não rodado', screen: 'estudio-criacao', context: { versao: versoes.length } });
+      status('fal-estado', r.sent ? 'ok' : 'info', r.sent ? 'Feedback enviado (n.º ' + r.id + ').' : 'Formulário fechado sem enviar.');
+    } catch (e) { falha('fal-estado', e, 'feedback'); }
+  });
+
+  // ------------------------------------------------------------------ patch
+  liga('propor', async () => {
+    const atual = $('codigo').value;
+    let proposto = null;
+    try {
+      if (modelo && ultimoTeste && !ultimoTeste.passou) {
+        status('pat-estado', 'carregando', 'Pedindo a correção ao modelo local…');
+        const t = await perguntar([{ role: 'system', content: SISTEMA }, { role: 'user', content: 'Corrija este app. Erro do teste: ' + (ultimoTeste.erros.join('; ') || 'o texto não mudou') + '\n\n' + atual }]);
+        proposto = extrairHtml(t);
+      } else if (atual === EXEMPLO_V1) proposto = EXEMPLO_V2;
+      if (!proposto) { status('pat-estado', 'vazio', modelo ? 'O modelo não devolveu um HTML completo.' : 'Sem correção conhecida: carregue um modelo, ou edite o código à mão.'); return; }
+      const p = criarPatch(atual, proposto, 'app.html');
+      $('patch').value = p;
+      status('pat-estado', p ? 'ok' : 'vazio', p ? 'Patch proposto: revise as linhas com - e + e toque em "Aplicar patch".' : 'A correção é igual ao código atual.');
+    } catch (e) { falha('pat-estado', e, 'propor'); }
+  });
+  liga('desfazer', async () => {
+    if (versoes.length < 2) { status('pat-estado', 'vazio', 'Não há versão anterior.'); return; }
+    versoes.pop(); const ant = versoes.pop(); definirCodigo(ant, 'versão anterior restaurada');
+  });
+
+  Quil.fs.mkdir('versoes').catch(() => {});
+  listarModelos().catch((e) => falha('mod-estado', e, 'modelos'));
+})();
+</script>
+</body>
+</html>

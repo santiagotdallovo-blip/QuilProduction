@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cofre de Notas</title>
+<script type="quil+json">
+{ "id": "com.quil.exemplo.cofre", "name": "Cofre de Notas", "version": "1.0.1", "minQuil": "3.0.0",
+  "display": "immersive",
+  "description": "Notas cifradas com chave do Android Keystore, backup protegido por senha.", "permissions": ["storage.files"] }
+</script>
+<script type="application/quil-dev+json">
+{
+ "appVersion": "1.0.1",
+ "changes": [
+  "botão Enviar feedback (Quil.feedback.open) e estas notas da versão, como o padrão da skill pede"
+ ],
+ "pending": [],
+ "limitations": [
+  "a senha esquecida não pode ser recuperada"
+ ],
+ "testsDone": [
+  "validador da skill sem erro nem aviso"
+ ],
+ "testsNotDone": [
+  "aparelho físico"
+ ],
+ "fixedIssues": []
+}
+</script>
+<script type="application/quil-limitations+json">
+{ "schemaVersion": 1, "items": [] }
+</script>
+<style>
+  :root { color-scheme: dark; } * { box-sizing: border-box; }
+  body { margin: 0; padding: 14px; background: #10131b; color: #e6e8ef; font: 15px/1.45 system-ui, sans-serif; }
+  textarea, input, button { font: inherit; border-radius: 12px; border: 1px solid #3a4052; background: #1a1e29; color: inherit; padding: 10px; min-height: 48px; }
+  textarea, input { width: 100%; margin-bottom: 8px; } textarea { min-height: 100px; }
+  li { border-bottom: 1px solid #222838; padding: 8px 0; white-space: pre-wrap; overflow-wrap: anywhere; display: flex; gap: 8px; justify-content: space-between; }
+  ul { padding: 0; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Cofre de Notas</h1>
+  <button id="feedback-app" type="button">Enviar feedback</button>
+  <textarea id="nota" placeholder="Nota secreta" aria-label="Nota"></textarea>
+  <button id="add">Guardar cifrada</button>
+  <ul id="lista"></ul>
+  <input id="senha" type="password" placeholder="Senha do backup (8+)" aria-label="Senha do backup">
+  <button id="backup">Exportar backup cifrado</button>
+  <p id="msg" role="status"></p>
+<script>
+(async function () {
+  'use strict';
+  const $ = (id) => document.getElementById(id);
+  const msg = (t) => { $('msg').textContent = t; };
+  if (!window.Quil) { msg('Abra no Quil Production.'); return; }
+  const enc = new TextEncoder(), dec = new TextDecoder();
+  const b64 = (u8) => btoa(String.fromCharCode(...u8));
+  const unb64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+  await Quil.crypto.createKey('notas', { type: 'aes' }).catch((e) => { if (e.code !== 'exists') throw e; });
+  const load = async () => ((await Quil.fs.exists('notas.json')) ? Quil.fs.readJSON('notas.json') : []);
+  async function render() {
+    const notas = await load();
+    const itens = [];
+    for (const n of notas) {
+      const texto = dec.decode(await Quil.crypto.decrypt('notas', { iv: unb64(n.iv), data: unb64(n.data) }, { aad: n.id }));
+      const li = document.createElement('li');
+      const del = document.createElement('button');
+      del.textContent = 'Apagar';
+      del.onclick = async () => { await Quil.fs.writeJSON('notas.json', (await load()).filter((x) => x.id !== n.id)); render(); };
+      li.append(Object.assign(document.createElement('span'), { textContent: texto }), del);
+      itens.push(li);
+    }
+    $('lista').replaceChildren(...itens);
+  }
+  $('add').onclick = async () => {
+    const texto = $('nota').value.trim();
+    if (!texto) return;
+    try {
+      const id = crypto.randomUUID();
+      const box = await Quil.crypto.encrypt('notas', enc.encode(texto), { aad: id });
+      const notas = await load();
+      notas.unshift({ id, iv: b64(box.iv), data: b64(box.data) });
+      await Quil.fs.writeJSON('notas.json', notas);
+      $('nota').value = '';
+      render();
+    } catch (e) { msg(e.message); }
+  };
+  $('backup').onclick = async () => {
+    try {
+      const r = await Quil.backup.export({ downloadName: 'cofre.qbk', password: $('senha').value });
+      msg('Backup salvo em ' + r.path + '. A chave das notas fica só neste aparelho: o backup serve para restaurar aqui.');
+    } catch (e) { msg(e.message); }
+  };
+  render().catch((e) => msg(e.message));
+})().catch((e) => { document.getElementById('msg').textContent = e.message; });
+</script>
+</main>
+<script>
+// Feedback do app (Quil 4.4.0 ou mais novo): o Quil guarda a mensagem com a versão e os erros recentes; fora do Quil o botão some
+(function () {
+  var b = document.getElementById('feedback-app');
+  if (!b) return;
+  if (!window.Quil || !window.Quil.feedback) { b.hidden = true; return; }
+  b.onclick = function () {
+    Quil.feedback.open({ screen: 'inicio' }).catch(function (e) { b.textContent = 'Feedback indisponível (' + (e.code || e.message) + ')'; });
+  };
+})();
+</script>
+</body>
+</html>

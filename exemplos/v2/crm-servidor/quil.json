@@ -1,0 +1,8 @@
+{
+  "id": "com.quil.crm-local",
+  "name": "CRM Local",
+  "version": "2.0.0",
+  "description": "CRM que roda no celular e atende a equipe pelo Wi-Fi (site + API + SQLite + WebSocket).",
+  "entry": "index.html",
+  "permissions": ["network.server", "background", "notifications"]
+}

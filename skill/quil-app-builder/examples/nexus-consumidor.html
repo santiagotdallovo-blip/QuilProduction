@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Texto da Foto</title>
+<script type="quil+json">
+{ "id": "com.quil.exemplo.texto-da-foto", "name": "Texto da Foto", "version": "1.0.1", "minQuil": "4.11.0",
+  "display": "immersive",
+  "description": "Escolhe uma imagem e pede o texto dela a OUTRO app do Quil (ferramenta imagem.ocr). Se houver mais de um, você escolhe.",
+  "permissions": ["nexus", "storage.files"] }
+</script>
+<script type="application/quil-dev+json">
+{
+ "appVersion": "1.0.1",
+ "changes": [
+  "botão Enviar feedback (Quil.feedback.open) e estas notas da versão, como o padrão da skill pede"
+ ],
+ "pending": [
+  "um provedor de imagem.ocr instalado"
+ ],
+ "limitations": [
+  "sem provedor instalado o botão fica desativado"
+ ],
+ "testsDone": [
+  "validador da skill sem erro nem aviso"
+ ],
+ "testsNotDone": [
+  "aparelho físico"
+ ],
+ "fixedIssues": []
+}
+</script>
+<script type="application/quil-limitations+json">
+{ "schemaVersion": 1, "items": [] }
+</script>
+<style>
+  :root { color-scheme: dark; } * { box-sizing: border-box; }
+  body { margin: 0; padding: 14px; background: #10131b; color: #e6e8ef; font: 15px/1.45 system-ui, sans-serif; }
+  button { font: inherit; border-radius: 12px; border: 1px solid #3a4052; background: #1a1e29; color: inherit; padding: 0 16px; min-height: 48px; margin-right: 8px; }
+  button:focus-visible { outline: 3px solid #7aa2ff; }
+  pre { white-space: pre-wrap; overflow-wrap: anywhere; background: #1a1e29; padding: 10px; border-radius: 10px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Texto da Foto</h1>
+  <button id="feedback-app" type="button">Enviar feedback</button>
+  <p id="quem" role="status">Procurando quem oferece <code>imagem.ocr</code>…</p>
+  <button id="ler">Escolher imagem e ler</button>
+  <button id="parar" disabled>Parar</button>
+  <p id="estado" role="status"></p>
+  <pre id="saida" aria-live="polite"></pre>
+</main>
+<script>
+(function () {
+  'use strict';
+  const $ = (id) => document.getElementById(id);
+  let controle = null;
+  // fora do Quil (ou num Quil anterior à 4.11) não há outros apps para ler a imagem: diz isso em vez de quebrar
+  if (!window.Quil || !window.Quil.nexus) {
+    $('quem').textContent = 'Abra este arquivo no Quil Production 4.11 ou mais novo: é lá que ficam os apps que leem texto de imagens.';
+    $('ler').disabled = true;
+    return;
+  }
+
+  async function atualizar() {
+    const { tools } = await Quil.nexus.list({ tool: 'imagem.ocr' });
+    const ativos = tools.filter((t) => t.ready);
+    $('quem').textContent = ativos.length
+      ? 'Oferecem imagem.ocr: ' + ativos.map((t) => t.app.name + ' ' + t.version).join(', ') + (ativos.length > 1 ? ' (você escolhe qual usar)' : '')
+      : 'Nenhum app instalado oferece imagem.ocr agora.';
+    $('ler').disabled = ativos.length === 0;
+  }
+
+  $('ler').addEventListener('click', async () => {
+    const [foto] = await Quil.files.pick({ accept: 'image/*' });
+    if (!foto) return;
+    controle = new AbortController();
+    $('parar').disabled = false;
+    $('saida').textContent = '';
+    try {
+      const r = await Quil.nexus.invoke('imagem.ocr', { lang: 'por' }, {
+        files: { imagem: foto }, signal: controle.signal,
+        onProgress: (p) => { $('estado').textContent = Math.round(p.fraction * 100) + '% ' + p.text; },
+      });
+      $('estado').textContent = 'Pronto por ' + r.provider.name + ' em ' + r.ms + ' ms';
+      $('saida').textContent = r.output.text;
+    } catch (e) {
+      // cancelled, not_chosen, revoked, provider_gone, permission_denied... a mensagem já diz o que houve
+      $('estado').textContent = e.code + ': ' + e.message;
+    } finally {
+      controle = null;
+      $('parar').disabled = true;
+    }
+  });
+  $('parar').addEventListener('click', () => { if (controle) controle.abort(); });
+
+  atualizar().catch((e) => { $('quem').textContent = e.message; });
+  // a lista se atualiza sozinha quando um app é instalado, atualizado, removido ou perde a permissão
+  Quil.nexus.watch(() => { atualizar().catch(() => {}); }).catch(() => {});
+})();
+</script>
+<script>
+// Feedback do app (Quil 4.4.0 ou mais novo): o Quil guarda a mensagem com a versão e os erros recentes; fora do Quil o botão some
+(function () {
+  var b = document.getElementById('feedback-app');
+  if (!b) return;
+  if (!window.Quil || !window.Quil.feedback) { b.hidden = true; return; }
+  b.onclick = function () {
+    Quil.feedback.open({ screen: 'inicio' }).catch(function (e) { b.textContent = 'Feedback indisponível (' + (e.code || e.message) + ')'; });
+  };
+})();
+</script>
+</body>
+</html>

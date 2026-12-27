@@ -1,0 +1,531 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Computador convidado</title>
+<script type="quil+json">
+{
+  "id": "com.quil.referencia.computador-convidado",
+  "name": "Computador convidado",
+  "version": "1.0.0",
+  "minQuil": "4.4.0",
+  "display": "immersive",
+  "description": "Disco livre, snapshot de pasta, arquivo DOS (CP850), inspeção de PE de teste e lote de comandos sobre o Linux interno.",
+  "permissions": [
+    "linux",
+    "storage.files"
+  ]
+}
+</script>
+<!-- Notas desta versão para a central Feedback e Erros (e para a próxima IA que mexer no app). -->
+<script type="application/quil-dev+json">
+{
+  "appVersion": "1.0.0",
+  "changes": [
+    "primeira versão da app de referência V5"
+  ],
+  "pending": [],
+  "limitations": [
+    "Emulador de PC/DOS: Não existe função para emular PC, DOS ou Windows (nenhum Quil.emulator/Quil.guest no SDK 4.11.0); só há o Linux interno.",
+    "Snapshot da máquina: Não existe snapshot da máquina virtual (Quil.linux.snapshot não existe; só Quil.linux.reset). O app faz snapshot de pasta com tar.",
+    "Executar PE: Executáveis Windows (PE) não rodam no Quil; o app só lê os cabeçalhos, sem executar nada."
+  ],
+  "testsDone": [
+    "validador da skill (scripts/validate.mjs): 0 erros e 0 avisos"
+  ],
+  "testsNotDone": [
+    "aparelho Android físico",
+    "emulador Android",
+    "tar/iconv dentro da máquina virtual real",
+    "PE real de terceiros (só o PE fictício montado aqui)"
+  ],
+  "fixedIssues": []
+}
+</script>
+<!-- Limitações conhecidas (o Quil mostra em Detalhes do app). -->
+<script type="application/quil-limitations+json">
+{
+  "schemaVersion": 1,
+  "items": [
+    {
+      "id": "emulador.pc-ausente",
+      "feature": "Emulador de PC/DOS",
+      "summary": "Não existe função para emular PC, DOS ou Windows (nenhum Quil.emulator/Quil.guest no SDK 4.11.0); só há o Linux interno.",
+      "impact": "high",
+      "evidence": "API do Quil 4.11.0 (scripts/api.json)",
+      "kind": "sdk_gap",
+      "confidence": "reported"
+    },
+    {
+      "id": "snapshot.vm-ausente",
+      "feature": "Snapshot da máquina",
+      "summary": "Não existe snapshot da máquina virtual (Quil.linux.snapshot não existe; só Quil.linux.reset). O app faz snapshot de pasta com tar.",
+      "impact": "medium",
+      "evidence": "API do Quil 4.11.0 (scripts/api.json)",
+      "kind": "sdk_gap",
+      "confidence": "reported"
+    },
+    {
+      "id": "pe.sem-execucao",
+      "feature": "Executar PE",
+      "summary": "Executáveis Windows (PE) não rodam no Quil; o app só lê os cabeçalhos, sem executar nada.",
+      "impact": "medium",
+      "evidence": "API do Quil 4.11.0 (scripts/api.json)",
+      "kind": "sdk_gap",
+      "confidence": "reported"
+    }
+  ]
+}
+</script>
+<style>
+  :root { color-scheme: dark; --fundo: #10131b; --cartao: #171b26; --borda: #343b4f; --texto: #e6e8ef; --suave: #a3abc6; --foco: #7aa2ff;
+    --ok: #4cc38a; --falha: #ff6b6b; --recusa: #f0b84a; --info: #7aa2ff; }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  /* Tela cheia sem esconder nada: as áreas seguras entram UMA vez, aqui na raiz. */
+  body { margin: 0; min-height: 100vh; min-height: 100dvh; background: var(--fundo); color: var(--texto); font: 1rem/1.5 system-ui, sans-serif;
+    padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); }
+  main { max-width: 46rem; margin: 0 auto; }
+  h1 { font-size: 1.45rem; margin: 0; }
+  h2 { font-size: 1.1rem; margin: 0 0 8px; }
+  h3 { font-size: 1rem; margin: 12px 0 6px; }
+  .topo { display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; margin-bottom: 8px; }
+  .intro { color: var(--suave); margin: 4px 0 12px; }
+  .card { background: var(--cartao); border: 1px solid var(--borda); border-radius: 16px; padding: 14px; margin: 12px 0; }
+  .linha { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 8px 0; }
+  :focus-visible { outline: 3px solid var(--foco); outline-offset: 2px; }
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
+  button, input, select, textarea { font: inherit; min-height: 48px; border-radius: 12px; border: 1px solid var(--borda); background: #1f2433; color: inherit; padding: 0 14px; }
+  textarea { padding: 10px 14px; width: 100%; min-height: 96px; resize: vertical; }
+  input, select { max-width: 100%; }
+  input[type="checkbox"], input[type="radio"] { min-height: 24px; width: 24px; height: 24px; }
+  label.opcao { display: inline-flex; align-items: center; gap: 8px; min-height: 48px; }
+  button { cursor: pointer; min-width: 48px; }
+  button.principal { background: #2b4fb3; border-color: #3f66d6; }
+  button.perigo { border-color: var(--falha); }
+  button:disabled { opacity: .55; cursor: default; }
+  button[aria-busy="true"]::after { content: " …"; }
+  .estado { margin: 8px 0; padding: 8px 12px; border-radius: 10px; border-left: 4px solid var(--borda); color: var(--suave); white-space: pre-wrap; overflow-wrap: anywhere; }
+  .estado:empty { display: none; }
+  .estado[data-tipo="carregando"] { border-color: var(--info); color: var(--texto); }
+  .estado[data-tipo="ok"] { border-color: var(--ok); color: var(--texto); }
+  .estado[data-tipo="vazio"] { border-color: var(--borda); }
+  .estado[data-tipo="recusa"] { border-color: var(--recusa); color: var(--texto); }
+  .estado[data-tipo="falha"] { border-color: var(--falha); color: var(--texto); }
+  .estado[data-tipo="info"] { border-color: var(--info); }
+  .aviso { background: #3a2c12; border: 1px solid var(--recusa); border-radius: 12px; padding: 10px 12px; }
+  ul.itens { list-style: none; padding: 0; margin: 8px 0; }
+  ul.itens li { padding: 8px 10px; border-bottom: 1px solid var(--borda); overflow-wrap: anywhere; }
+  ul.itens li.vazio { color: var(--suave); font-style: italic; }
+  ul.itens li button { margin: 4px 4px 0 0; }
+  pre { background: #0b0e14; border: 1px solid var(--borda); border-radius: 10px; padding: 10px; overflow: auto; max-height: 18rem; white-space: pre-wrap; overflow-wrap: anywhere; font: .85rem/1.4 ui-monospace, monospace; }
+  pre:empty { display: none; }
+  .neg { border-color: var(--recusa); }
+  .lacunas li { color: var(--suave); }
+  code { font: .9em ui-monospace, monospace; }
+  canvas { max-width: 100%; border-radius: 10px; background: #0b0e14; }
+  .medidor { height: 12px; background: #0b0e14; border-radius: 6px; overflow: hidden; border: 1px solid var(--borda); }
+  .medidor > span { display: block; height: 100%; background: var(--info); width: 0; }
+</style>
+</head>
+<body>
+<main>
+<header class="topo"><h1>Computador convidado</h1><button id="feedback" type="button">Enviar feedback</button></header>
+<p id="aviso-quil" class="aviso" role="alert" hidden></p>
+<p class="intro">O Quil não tem emulador de PC (DOS/Windows). Este app faz a parte possível com o Linux interno: mostra o disco livre, tira e restaura snapshots da pasta de trabalho, decodifica um arquivo DOS em CP850, inspeciona um executável PE de teste sem executá-lo e roda lotes de comandos.</p>
+<section class="card" aria-labelledby="disco-t">
+  <h2 id="disco-t">1. Disco livre</h2>
+  <div class="linha"><button id="disco-ler" class="principal" type="button">Medir espaço</button></div>
+  <p id="disco-estado" class="estado" role="status"></p>
+  <ul id="disco-lista" class="itens"></ul>
+</section>
+<section class="card" aria-labelledby="snap-t">
+  <h2 id="snap-t">2. Snapshot da pasta de trabalho</h2>
+  <div class="linha">
+    <button id="snap-preparar" type="button">Criar arquivos fictícios</button>
+    <button id="snap-tirar" class="principal" type="button">Tirar snapshot</button>
+    <button id="snap-estragar" class="perigo" type="button">Simular estrago</button>
+  </div>
+  <p id="snap-estado" class="estado" role="status"></p>
+  <ul id="snap-lista" class="itens"></ul>
+</section>
+<section class="card" aria-labelledby="dos-t">
+  <h2 id="dos-t">3. Arquivo DOS (CP850)</h2>
+  <div class="linha">
+    <button id="dos-gerar" class="principal" type="button">Gerar LEIAME.TXT de exemplo</button>
+    <button id="dos-abrir" type="button">Abrir arquivo DOS do aparelho</button>
+    <button id="dos-iconv" type="button">Conferir com iconv do Linux</button>
+  </div>
+  <p id="dos-estado" class="estado" role="status"></p>
+  <pre id="dos-saida" tabindex="0"></pre>
+</section>
+<section class="card" aria-labelledby="pe-t">
+  <h2 id="pe-t">4. PE de teste (só inspeção)</h2>
+  <div class="linha">
+    <button id="pe-gerar" class="principal" type="button">Montar e inspecionar PE de teste</button>
+    <button id="pe-abrir" type="button">Inspecionar .exe do aparelho</button>
+  </div>
+  <p id="pe-estado" class="estado" role="status"></p>
+  <pre id="pe-saida" tabindex="0"></pre>
+</section>
+<section class="card" aria-labelledby="lote-t">
+  <h2 id="lote-t">5. Lote de comandos</h2>
+  <label for="lote">Um comando por linha (rodam na pasta de trabalho)</label>
+  <textarea id="lote" rows="6" spellcheck="false">mkdir -p saida
+echo "relatório fictício" > saida/rel.txt
+ls -la saida
+wc -c saida/rel.txt
+false
+echo "esta linha só roda se não parar no erro"</textarea>
+  <label class="opcao"><input id="lote-parar" type="checkbox" checked> Parar no primeiro erro</label>
+  <div class="linha"><button id="lote-rodar" class="principal" type="button">Rodar lote</button></div>
+  <p id="lote-estado" class="estado" role="status"></p>
+  <ul id="lote-lista" class="itens"></ul>
+</section>
+<section class="card neg" aria-labelledby="neg-t">
+  <h2 id="neg-t">Caso negativo</h2>
+  <p>Restaurar um snapshot que não existe (<code>snapshots/inexistente.tgz</code>).</p>
+  <p><strong>Resultado esperado:</strong> recusa com <code>not_found</code>; a pasta de trabalho não é apagada.</p>
+  <button id="neg-rodar" type="button">Executar caso negativo</button>
+  <p id="neg-saida" class="estado" role="status"></p>
+</section>
+<section class="card lacunas" aria-labelledby="lac-t"><h2 id="lac-t">Limitações declaradas</h2><ul class="itens"><li><strong>Emulador de PC/DOS</strong> — Não existe função para emular PC, DOS ou Windows (nenhum Quil.emulator/Quil.guest no SDK 4.11.0); só há o Linux interno.</li><li><strong>Snapshot da máquina</strong> — Não existe snapshot da máquina virtual (Quil.linux.snapshot não existe; só Quil.linux.reset). O app faz snapshot de pasta com tar.</li><li><strong>Executar PE</strong> — Executáveis Windows (PE) não rodam no Quil; o app só lê os cabeçalhos, sem executar nada.</li></ul></section>
+</main>
+<script>
+// Base comum das apps de referência V5 (igual em todas): estados visíveis, erros com e.code e e.message,
+// aviso fora do Quil, botão de feedback, caso negativo executável e navegação por teclado/controle (setas).
+window.UI = (function () {
+  'use strict';
+  const $ = (id) => document.getElementById(id);
+  const temQuil = typeof window.Quil === 'object' && window.Quil !== null;
+
+  /** Mostra um estado visível: carregando | vazio | recusa | falha | ok | info. */
+  function status(id, tipo, texto) {
+    const el = $(id);
+    if (!el) return;
+    el.dataset.tipo = tipo;
+    el.textContent = texto;
+  }
+  /** Sempre "código: mensagem", para quem lê o erro saber o que aconteceu. */
+  function erroTexto(e) {
+    if (!e) return 'erro: desconhecido';
+    return (e.code || e.name || 'erro') + ': ' + (e.message || String(e));
+  }
+  const RECUSAS = ['permission_denied', 'android_permission_denied', 'android_special_permission_needed', 'not_allowed', 'auth_failed', 'trusted_mode_off'];
+  const ENTRADA = ['not_found', 'bad_args', 'bad_path', 'bad_type'];
+  function tipoDoErro(e) {
+    if (e && e.code === 'cancelled') return 'info';
+    // entrada que não existe ou não serve (arquivo, modelo, argumento): o usuário corrige; não é defeito do app
+    if (e && ENTRADA.includes(e.code)) return 'entrada';
+    return e && RECUSAS.includes(e.code) ? 'recusa' : 'falha';
+  }
+  /** Falha tratada: estado na tela + registro na central Feedback e Erros (menos cancelamento e recusa). */
+  function falha(id, e, onde) {
+    const tipo = tipoDoErro(e);
+    const dica = tipo === 'recusa' ? ' — permita em Detalhes do app, no Quil, e toque de novo.'
+      : tipo === 'info' ? ' — nada foi alterado.' : tipo === 'entrada' ? ' — confira o que foi informado; nada foi alterado.' : ' — toque de novo para tentar outra vez.';
+    status(id, tipo === 'entrada' ? 'recusa' : tipo, (tipo === 'recusa' ? 'Recusado: ' : tipo === 'info' ? 'Cancelado: ' : tipo === 'entrada' ? 'Não deu: ' : 'Falhou: ') + erroTexto(e) + dica);
+    if (temQuil && Quil.errors && tipo === 'falha') Quil.errors.report(e, { code: onde || 'app' }).catch(() => {});
+    return tipo;
+  }
+  /** Liga um botão a uma ação assíncrona; desativa enquanto roda (evita toque duplo). */
+  function liga(id, fn) {
+    const b = $(id);
+    if (!b) return;
+    b.addEventListener('click', async () => {
+      if (b.disabled) return;
+      b.disabled = true;
+      b.setAttribute('aria-busy', 'true');
+      try { await fn(); } catch (e) { console.error(e); } finally { b.disabled = false; b.removeAttribute('aria-busy'); }
+    });
+  }
+  /** Preenche uma lista; sem itens mostra o estado vazio. fmt(item, li) pode devolver texto ou montar o li. */
+  function lista(id, itens, vazio, fmt) {
+    const ul = $(id);
+    if (!ul) return;
+    ul.textContent = '';
+    if (!itens || !itens.length) {
+      const li = document.createElement('li');
+      li.className = 'vazio';
+      li.textContent = vazio;
+      ul.appendChild(li);
+      return;
+    }
+    for (const it of itens) {
+      const li = document.createElement('li');
+      const r = fmt ? fmt(it, li) : String(it);
+      if (typeof r === 'string') li.textContent = r;
+      ul.appendChild(li);
+    }
+  }
+  /** Botão auxiliar dentro de listas. */
+  function botao(texto, fn, classe) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = texto;
+    if (classe) b.className = classe;
+    b.addEventListener('click', async () => { b.disabled = true; try { await fn(); } finally { b.disabled = false; } });
+    return b;
+  }
+  /**
+   * Caso negativo: fn deve REJEITAR com um dos códigos esperados (ou devolver {passou, obtido}).
+   * O resultado obtido aparece ao lado do esperado.
+   */
+  function negativo(codigos, fn) {
+    liga('neg-rodar', async () => {
+      status('neg-saida', 'carregando', 'Executando o caso negativo…');
+      try {
+        const r = await fn();
+        if (r && typeof r.passou === 'boolean') status('neg-saida', r.passou ? 'ok' : 'falha', (r.passou ? 'CONFERE — ' : 'DIVERGENTE — ') + 'obtido: ' + r.obtido);
+        else status('neg-saida', 'falha', 'DIVERGENTE — a chamada deveria falhar, mas resolveu: ' + JSON.stringify(r));
+      } catch (e) {
+        const confere = !codigos.length || codigos.includes(e.code);
+        status('neg-saida', confere ? 'ok' : 'falha', (confere ? 'CONFERE — recusou como esperado. ' : 'DIVERGENTE — recusou com outro código. ') + 'Obtido: ' + erroTexto(e));
+      }
+    });
+  }
+  /** Lê o manifesto embutido (para comparar minQuil com a versão do Quil). */
+  function manifesto() {
+    try { return JSON.parse(document.querySelector('script[type="quil+json"]').textContent); } catch (e) { return {}; }
+  }
+  function versaoMenor(a, b) {
+    const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number);
+    for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) < (y[i] || 0); }
+    return false;
+  }
+  // Setas (teclado, controle remoto de TV e D-pad de controle) movem o foco entre os controles da página.
+  function focaveis() {
+    return [...document.querySelectorAll('button, input, select, textarea, a[href], [tabindex="0"]')]
+      .filter((el) => !el.disabled && !el.hidden && el.offsetParent !== null);
+  }
+  document.addEventListener('keydown', (ev) => {
+    if (!['ArrowDown', 'ArrowUp'].includes(ev.key)) return;
+    const alvo = document.activeElement;
+    if (alvo && (alvo.tagName === 'TEXTAREA' || alvo.tagName === 'SELECT' || (alvo.tagName === 'INPUT' && alvo.type !== 'checkbox' && alvo.type !== 'radio'))) return;
+    const lista2 = focaveis();
+    if (!lista2.length) return;
+    const i = lista2.indexOf(alvo);
+    const prox = ev.key === 'ArrowDown' ? lista2[Math.min(lista2.length - 1, i + 1)] : lista2[Math.max(0, i - 1)];
+    if (prox) { prox.focus(); ev.preventDefault(); }
+  });
+  function iniciar() {
+    const aviso = $('aviso-quil');
+    const fb = $('feedback');
+    if (!temQuil) {
+      // Fora do Quil (navegador comum): explica e desativa o que depende do Quil; os botões data-livre continuam.
+      aviso.hidden = false;
+      aviso.textContent = 'Este app foi feito para o Quil Production. Fora dele (navegador comum) as funções do Quil não existem: '
+        + 'importe o arquivo no Quil para usar. Os botões que dependem do Quil ficam desativados.';
+      document.querySelectorAll('button:not([data-livre])').forEach((b) => { b.disabled = true; });
+      if (fb) fb.hidden = true;
+      return false;
+    }
+    const m = manifesto();
+    if (m.minQuil && Quil.version && versaoMenor(Quil.version, m.minQuil)) {
+      aviso.hidden = false;
+      aviso.textContent = 'Este app pede o Quil ' + m.minQuil + ' ou mais novo; este é o ' + Quil.version + '. Atualize o Quil: algumas funções vão falhar.';
+    }
+    if (fb) {
+      if (!Quil.feedback) fb.hidden = true;
+      else fb.addEventListener('click', () => Quil.feedback.open({ screen: document.title }).catch((e) => { aviso.hidden = false; falha('aviso-quil', e, 'feedback'); }));
+    }
+    return true;
+  }
+  return { $, temQuil, status, erroTexto, falha, liga, lista, botao, negativo, iniciar };
+})();
+</script>
+<script>
+(function () {
+  'use strict';
+  const { $, status, falha, liga, lista, botao, negativo } = UI;
+  if (!UI.iniciar()) return;
+
+  const MB = 1048576;
+  const enc = new TextEncoder();
+  const dec = new TextDecoder();
+  const ws = () => Quil.linux.workspace('convidado');
+
+  // ------------------------------------------------------------------ disco livre
+  liga('disco-ler', async () => {
+    status('disco-estado', 'carregando', 'Medindo (liga a máquina se precisar)…');
+    try {
+      const u = await Quil.fs.usage();
+      const st = await Quil.linux.status();
+      const linhas = ['Pasta do app: ' + (u.privateBytes / MB).toFixed(1) + ' MB usados, cota ' + (u.quotaBytes / MB / 1024).toFixed(0) + ' GB, livre no aparelho ' + (u.freeBytes / MB).toFixed(0) + ' MB',
+        'Disco da máquina virtual: ' + (st.diskBytes / MB).toFixed(0) + ' MB (' + st.distro + ' ' + st.arch + ')'];
+      const s = await Quil.linux.stats();
+      linhas.push('Livre dentro do Linux: ' + (s.disk.free / MB).toFixed(0) + ' de ' + (s.disk.total / MB).toFixed(0) + ' MB · sistema ' + (s.storage.system / MB).toFixed(0) + ' MB · dados ' + (s.storage.data / MB).toFixed(0) + ' MB');
+      lista('disco-lista', linhas, 'Sem dados.');
+      status('disco-estado', s.disk.free < 50 * MB ? 'falha' : 'ok', s.disk.free < 50 * MB ? 'Pouco espaço no Linux (menos de 50 MB).' : 'Espaço suficiente.');
+    } catch (e) { falha('disco-estado', e, 'disco'); }
+  });
+
+  // ------------------------------------------------------------------ snapshot de pasta (tar)
+  async function listarSnaps() {
+    const itens = (await Quil.fs.exists('snapshots')) ? (await Quil.fs.list('snapshots')).entries.filter((e) => e.name.endsWith('.tgz')) : [];
+    lista('snap-lista', itens.sort((a, b) => b.mtime - a.mtime), 'Nenhum snapshot ainda.', (f, li) => {
+      li.textContent = f.name + ' — ' + (f.size / 1024).toFixed(1) + ' KB ';
+      li.appendChild(botao('Restaurar', () => restaurar('snapshots/' + f.name)));
+      li.appendChild(botao('Apagar', async () => { await Quil.fs.remove('snapshots/' + f.name).catch((e) => falha('snap-estado', e, 'apagar')); await listarSnaps(); }, 'perigo'));
+    });
+  }
+  async function restaurar(caminho) {
+    status('snap-estado', 'carregando', 'Restaurando ' + caminho + '…');
+    try {
+      const bytes = await Quil.fs.readBytes(caminho); // falha com not_found ANTES de mexer na pasta
+      const pasta = await ws();
+      await Quil.linux.writeFile('/tmp/restaurar.tgz', bytes);
+      const r = await Quil.linux.exec('cd "$1" && find . -mindepth 1 -delete && tar xzf /tmp/restaurar.tgz -C "$1" && rm /tmp/restaurar.tgz && ls -R "$1"', { args: [pasta] });
+      status('snap-estado', r.ok ? 'ok' : 'falha', r.ok ? 'Restaurado. Conteúdo:\n' + r.stdout : 'tar falhou: ' + r.stderr);
+    } catch (e) { falha('snap-estado', e, 'restaurar'); throw e; }
+  }
+  liga('snap-preparar', async () => {
+    try {
+      const r = await Quil.linux.exec('cd "$1" && mkdir -p docs && echo "planilha fictícia" > docs/contas.csv && echo "AUTOEXEC fictício" > AUTOEXEC.BAT && ls -R', { args: [await ws()] });
+      status('snap-estado', r.ok ? 'ok' : 'falha', r.ok ? 'Arquivos criados:\n' + r.stdout : r.stderr);
+    } catch (e) { falha('snap-estado', e, 'preparar'); }
+  });
+  liga('snap-tirar', async () => {
+    status('snap-estado', 'carregando', 'Compactando a pasta de trabalho…');
+    try {
+      const r = await Quil.linux.exec('tar czf /tmp/snap.tgz -C "$1" .', { args: [await ws()] });
+      if (!r.ok) { status('snap-estado', 'falha', 'tar falhou: ' + r.stderr); return; }
+      const bytes = await Quil.linux.readFile('/tmp/snap.tgz', { maxBytes: 64 * MB });
+      const nome = 'snapshots/snap-' + new Date().toISOString().replace(/[:.]/g, '-') + '.tgz';
+      await Quil.fs.writeFile(nome, bytes);
+      status('snap-estado', 'ok', 'Snapshot salvo no app: ' + nome + ' (' + bytes.length + ' bytes).');
+      await listarSnaps();
+    } catch (e) { falha('snap-estado', e, 'snapshot'); }
+  });
+  liga('snap-estragar', async () => {
+    try {
+      const r = await Quil.linux.exec('cd "$1" && rm -rf docs && echo "lixo" > AUTOEXEC.BAT && ls -R', { args: [await ws()] });
+      status('snap-estado', 'info', 'Pasta "estragada" (docs apagada). Restaure um snapshot para voltar:\n' + r.stdout);
+    } catch (e) { falha('snap-estado', e, 'estragar'); }
+  });
+
+  // ------------------------------------------------------------------ DOS CP850
+  const CP850 = '\u00c7\u00fc\u00e9\u00e2\u00e4\u00e0\u00e5\u00e7\u00ea\u00eb\u00e8\u00ef\u00ee\u00ec\u00c4\u00c5\u00c9\u00e6\u00c6\u00f4\u00f6\u00f2\u00fb\u00f9\u00ff\u00d6\u00dc\u00f8\u00a3\u00d8\u00d7\u0192\u00e1\u00ed\u00f3\u00fa\u00f1\u00d1\u00aa\u00ba\u00bf\u00ae\u00ac\u00bd\u00bc\u00a1\u00ab\u00bb\u2591\u2592\u2593\u2502\u2524\u00c1\u00c2\u00c0\u00a9\u2563\u2551\u2557\u255d\u00a2\u00a5\u2510\u2514\u2534\u252c\u251c\u2500\u253c\u00e3\u00c3\u255a\u2554\u2569\u2566\u2560\u2550\u256c\u00a4\u00f0\u00d0\u00ca\u00cb\u00c8\u0131\u00cd\u00ce\u00cf\u2518\u250c\u2588\u2584\u00a6\u00cc\u2580\u00d3\u00df\u00d4\u00d2\u00f5\u00d5\u00b5\u00fe\u00de\u00da\u00db\u00d9\u00fd\u00dd\u00af\u00b4\u00ad\u00b1\u2017\u00be\u00b6\u00a7\u00f7\u00b8\u00b0\u00a8\u00b7\u00b9\u00b3\u00b2\u25a0\u00a0';
+  const decodificar = (b) => Array.from(b, (x) => (x < 128 ? String.fromCharCode(x) : CP850[x - 128])).join('');
+  function codificar(t) {
+    const out = [];
+    for (const ch of t) { const c = ch.charCodeAt(0); if (c < 128) out.push(c); else { const i = CP850.indexOf(ch); out.push(i >= 0 ? 128 + i : 0x3f); } }
+    return new Uint8Array(out);
+  }
+  function mostrarDos(bytes, origem) {
+    const crlf = (decodificar(bytes).match(/\r\n/g) || []).length;
+    const fim = bytes.indexOf(0x1a);
+    const texto = decodificar(fim >= 0 ? bytes.slice(0, fim) : bytes).replace(/\r\n/g, '\n');
+    $('dos-saida').textContent = texto;
+    status('dos-estado', 'ok', origem + ': ' + bytes.length + ' bytes, ' + crlf + ' quebras CRLF' + (fim >= 0 ? ', marca de fim ^Z na posição ' + fim : '') + '. Convertido de CP850 para UTF-8.');
+  }
+  const LEIAME = 'LEIAME.TXT (arquivo fictício)\r\nAção de Graças em São João, 1923.\r\nPreço: 5 réis. Coração, pão, maçã.\r\n';
+  liga('dos-gerar', async () => {
+    try {
+      const bytes = new Uint8Array([...codificar(LEIAME), 0x1a]);
+      await Quil.fs.writeFile('dos/LEIAME.TXT', bytes);
+      mostrarDos(bytes, 'LEIAME.TXT gerado');
+    } catch (e) { falha('dos-estado', e, 'dos'); }
+  });
+  liga('dos-abrir', async () => {
+    try {
+      const [info] = await Quil.files.pick({ accept: ['text/plain', 'application/octet-stream'] });
+      if (!info) { status('dos-estado', 'info', 'Nada escolhido.'); return; }
+      const f = await Quil.files.read(info);
+      mostrarDos(new Uint8Array(await f.arrayBuffer()), info.name);
+    } catch (e) { falha('dos-estado', e, 'dos-abrir'); }
+  });
+  liga('dos-iconv', async () => {
+    try {
+      if (!(await Quil.fs.exists('dos/LEIAME.TXT'))) { status('dos-estado', 'vazio', 'Gere o LEIAME.TXT primeiro.'); return; }
+      await Quil.linux.writeFile('/tmp/LEIAME.TXT', await Quil.fs.readBytes('dos/LEIAME.TXT'));
+      const r = await Quil.linux.exec("tr -d '\\032' < /tmp/LEIAME.TXT | iconv -f CP850 -t UTF-8 | tr -d '\\r'");
+      const igual = r.ok && r.stdout.trim() === LEIAME.replace(/\r\n/g, '\n').trim();
+      status('dos-estado', igual ? 'ok' : 'falha', igual ? 'iconv do Linux produziu o mesmo texto que o decodificador do app.' : 'iconv divergiu ou falhou (código ' + r.exitCode + '): ' + (r.stderr || r.stdout).slice(0, 300));
+    } catch (e) { falha('dos-estado', e, 'iconv'); }
+  });
+
+  // ------------------------------------------------------------------ PE de teste (montado e lido, nunca executado)
+  function montarPE() {
+    const b = new Uint8Array(0x400);
+    const v = new DataView(b.buffer);
+    b.set([0x4d, 0x5a]); v.setUint32(0x3c, 0x80, true);
+    b.set(enc.encode('Programa de teste: nao roda no DOS.\r\n$'), 0x40);
+    b.set([0x50, 0x45, 0, 0], 0x80);
+    v.setUint16(0x84, 0x014c, true); v.setUint16(0x86, 1, true); v.setUint32(0x88, 0x5f5e1000, true);
+    v.setUint16(0x94, 0xe0, true); v.setUint16(0x96, 0x0102, true);
+    const o = 0x98;
+    v.setUint16(o, 0x10b, true); v.setUint32(o + 4, 0x200, true); v.setUint32(o + 16, 0x1000, true);
+    v.setUint32(o + 28, 0x400000, true); v.setUint32(o + 32, 0x1000, true); v.setUint32(o + 36, 0x200, true);
+    v.setUint32(o + 56, 0x2000, true); v.setUint32(o + 60, 0x200, true); v.setUint16(o + 68, 3, true);
+    const s = o + 0xe0;
+    b.set(enc.encode('.text'), s); v.setUint32(s + 8, 0x10, true); v.setUint32(s + 12, 0x1000, true);
+    v.setUint32(s + 16, 0x200, true); v.setUint32(s + 20, 0x200, true); v.setUint32(s + 36, 0x60000020, true);
+    b[0x200] = 0xc3; // ret
+    return b;
+  }
+  function inspecionarPE(b) {
+    const v = new DataView(b.buffer, b.byteOffset, b.byteLength);
+    if (b.length < 0x40 || b[0] !== 0x4d || b[1] !== 0x5a) throw Object.assign(new Error('sem assinatura MZ'), { code: 'nao_pe' });
+    const pe = v.getUint32(0x3c, true);
+    if (pe + 24 > b.length || v.getUint32(pe, true) !== 0x4550) throw Object.assign(new Error('sem assinatura PE'), { code: 'nao_pe' });
+    const maq = { 0x14c: 'x86 (i386)', 0x8664: 'x86-64', 0xaa64: 'ARM64', 0x1c4: 'ARMv7' }[v.getUint16(pe + 4, true)] || 'desconhecida';
+    const nsec = v.getUint16(pe + 6, true);
+    const opt = pe + 24;
+    const tamOpt = v.getUint16(pe + 20, true);
+    const magic = v.getUint16(opt, true);
+    const sub = { 1: 'nativo', 2: 'janela (GUI)', 3: 'console' }[v.getUint16(opt + 68, true)] || 'outro';
+    const secoes = [];
+    for (let i = 0; i < Math.min(nsec, 32); i++) {
+      const s = opt + tamOpt + i * 40;
+      if (s + 40 > b.length) break;
+      secoes.push(dec.decode(b.slice(s, s + 8)).replace(/\0+$/, '') + ' (dados ' + v.getUint32(s + 16, true) + ' bytes)');
+    }
+    return ['Máquina: ' + maq, 'Formato: ' + (magic === 0x10b ? 'PE32' : magic === 0x20b ? 'PE32+' : 'desconhecido'), 'Subsistema: ' + sub,
+      'Ponto de entrada (RVA): 0x' + v.getUint32(opt + 16, true).toString(16), 'Data no cabeçalho: ' + new Date(v.getUint32(pe + 8, true) * 1000).toISOString(),
+      'Seções (' + nsec + '): ' + secoes.join(', '), 'Executado: NÃO (o Quil não roda executáveis Windows)'].join('\n');
+  }
+  liga('pe-gerar', async () => {
+    try {
+      const b = montarPE();
+      await Quil.fs.writeFile('pe/TESTE.EXE', b);
+      $('pe-saida').textContent = inspecionarPE(b) + '\nSHA-256: ' + (await Quil.crypto.hash(b, 'SHA-256'));
+      status('pe-estado', 'ok', 'TESTE.EXE fictício montado (' + b.length + ' bytes) e inspecionado.');
+    } catch (e) { falha('pe-estado', e, 'pe'); }
+  });
+  liga('pe-abrir', async () => {
+    try {
+      const [info] = await Quil.files.pick({ accept: ['application/x-msdownload', 'application/octet-stream'] });
+      if (!info) { status('pe-estado', 'info', 'Nada escolhido.'); return; }
+      const b = new Uint8Array(await (await Quil.files.read(info)).arrayBuffer());
+      $('pe-saida').textContent = inspecionarPE(b);
+      status('pe-estado', 'ok', info.name + ' inspecionado (sem executar).');
+    } catch (e) { if (e.code === 'nao_pe') status('pe-estado', 'falha', 'nao_pe: ' + e.message + ' — o arquivo não é um executável PE.'); else falha('pe-estado', e, 'pe-abrir'); }
+  });
+
+  // ------------------------------------------------------------------ lote
+  liga('lote-rodar', async () => {
+    const linhas = $('lote').value.split('\n').map((l) => l.trim()).filter(Boolean);
+    if (!linhas.length) { status('lote-estado', 'vazio', 'Lote vazio.'); return; }
+    const res = [];
+    status('lote-estado', 'carregando', 'Rodando ' + linhas.length + ' comando(s)…');
+    try {
+      const pasta = await ws();
+      for (const [i, cmd] of linhas.entries()) {
+        const r = await Quil.linux.exec('cd "$1" && ' + cmd, { args: [pasta], timeout: 60000 });
+        res.push((i + 1) + '. ' + cmd + ' → código ' + r.exitCode + (r.stdout ? '\n' + r.stdout.trim() : '') + (r.stderr ? '\n[stderr] ' + r.stderr.trim() : ''));
+        lista('lote-lista', res, 'Nada rodado.');
+        if (!r.ok && $('lote-parar').checked) { status('lote-estado', 'falha', 'Parou no comando ' + (i + 1) + ' (código ' + r.exitCode + ').'); return; }
+      }
+      status('lote-estado', 'ok', 'Lote concluído: ' + res.length + ' comando(s).');
+    } catch (e) { falha('lote-estado', e, 'lote'); }
+  });
+  lista('lote-lista', [], 'Nada rodado.');
+
+  negativo(['not_found'], () => restaurar('snapshots/inexistente.tgz'));
+  listarSnaps().catch((e) => falha('snap-estado', e, 'snapshots'));
+})();
+</script>
+</body>
+</html>

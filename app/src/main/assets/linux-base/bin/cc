@@ -1,0 +1,3 @@
+#!/bin/sh
+# compilador C que já vem instalado; com build-base ou clang instalados, o cc deles vem antes no PATH
+exec tcc "$@"

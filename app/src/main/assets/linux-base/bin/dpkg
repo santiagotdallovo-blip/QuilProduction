@@ -1,0 +1,12 @@
+#!/bin/sh
+# O pouco do dpkg que os roteiros antigos consultam, respondido pelo banco do apk.
+case "$1" in
+  --print-architecture) apk --print-arch | sed 's/^armv7$/arm/; s/^armhf$/arm/; s/^x86$/i686/' ;;
+  -l|--list) shift; [ $# -gt 0 ] && exec apk info -v "$@"; apk info -v | sort ;;
+  -s|--status) shift; e=0; for p in "$@"; do if v=$(apk info -ve "$p" 2>/dev/null) && [ -n "$v" ]; then echo "Package: $p"; echo "Status: install ok installed"; echo "Version: ${v#"$p"-}"; else echo "dpkg: $p não está instalado" >&2; e=1; fi; done; exit $e ;;
+  -L|--listfiles) shift; exec apk info -L "$@" ;;
+  -S|--search) shift; exec apk info -W "$@" ;;
+  --configure|--audit|-C|--force-*) exit 0 ;;
+  -i|--install) echo "dpkg: pacotes .deb do Termux não servem no Linux do Quil; use pkg install <nome>" >&2; exit 2 ;;
+  *) echo "dpkg: opção sem equivalente: $1" >&2; exit 2 ;;
+esac

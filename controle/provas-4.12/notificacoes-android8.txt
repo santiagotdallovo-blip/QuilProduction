@@ -1,0 +1,18 @@
+# NotificationsTest no Quil_Android8 (API 26 x86, WebView 69). 1ª rodada: NoSuchMethodError em getNotificationChannelGroup(String) (API 28+) — corrigido. Partes pelo SDK puladas: o Quil recusa apps sem WebView 83+.
+
+com.santiovox.quilproduction.NotificationsTest:...
+
+Time: 4.749
+
+OK (4 tests)
+
+
+
+# 1ª rodada (falha real achada):
+java.lang.NoSuchMethodError: No virtual method getNotificationChannelGroup(Ljava/lang/String;)Landroid/app/NotificationChannelGroup; in class Landroid/app/NotificationManager; or its super classes (declaration of 'android.app.NotificationManager' appears in /system/framework/framework.jar)
+	at com.santiovox.quilproduction.runtime.Notifier.ensureChannel(Notifier.kt:206)
+	at com.santiovox.quilproduction.runtime.Notifier.show(Notifier.kt:70)
+--
+java.lang.NoSuchMethodError: No virtual method getNotificationChannelGroup(Ljava/lang/String;)Landroid/app/NotificationChannelGroup; in class Landroid/app/NotificationManager; or its super classes (declaration of 'android.app.NotificationManager' appears in /system/framework/framework.jar)
+	at com.santiovox.quilproduction.runtime.Notifier.ensureChannel(Notifier.kt:206)
+	at com.santiovox.quilproduction.runtime.Notifier.show(Notifier.kt:70)

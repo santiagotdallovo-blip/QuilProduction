@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <style name="Theme.App" parent="android:Theme.Material.NoActionBar">
+        <item name="android:statusBarColor">#0C0E13</item>
+        <item name="android:navigationBarColor">#0C0E13</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar" tools:targetApi="27">false</item>
+        <item name="android:windowBackground">#0C0E13</item>
+        <item name="android:alertDialogTheme">@style/Theme.Quil.Dialogo.Escuro</item>
+        <!-- data, hora e cor que a página pede: o WebView desenha as dele com as cores da janela, o GeckoView com o tema do diálogo -->
+        <item name="android:colorAccent">#A99BFF</item>
+        <item name="android:colorBackgroundFloating">#262533</item>
+        <item name="android:datePickerDialogTheme">@style/Theme.Quil.Dialogo.Escuro</item>
+        <item name="android:timePickerDialogTheme">@style/Theme.Quil.Dialogo.Escuro</item>
+        <item name="android:datePickerStyle">@style/Widget.Quil.Data</item>
+    </style>
+</resources>

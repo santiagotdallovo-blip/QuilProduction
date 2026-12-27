@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Diagnóstico do aparelho</title>
+<script type="quil+json">
+{
+  "id": "com.quil.diagnostico-aparelho",
+  "name": "Diagnóstico do Aparelho",
+  "version": "4.2.0",
+  "minQuil": "4.2.0",
+  "description": "Testa neste aparelho as partes do Quil que só foram testadas no emulador: bibliotecas nativas, processos isolados, GPU, IA e Linux.",
+  "permissions": ["shell.sandbox", "linux", "storage.files"]
+}
+</script>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 14px; background: #10131b; color: #e6e8ef; font: 16px/1.45 system-ui, sans-serif; }
+  button { font: inherit; min-height: 48px; padding: 0 16px; border-radius: 12px; border: 1px solid #3a4052; background: #1a1e29; color: inherit; margin: 0 8px 8px 0; }
+  .row { padding: 8px 0; border-bottom: 1px solid #222838; }
+  .ok { color: #6fdc8c; } .bad { color: #ff7b7b; } .skip { color: #e6c86f; }
+  .d { color: #9aa3c0; font-size: 13px; word-break: break-word; }
+</style>
+</head>
+<body>
+<h1 style="font-size:20px">Diagnóstico do aparelho</h1>
+<p class="d">Toque em "Rodar tudo" e depois em "Compartilhar resultado". Nada é enviado sozinho.</p>
+<button id="all">Rodar tudo</button><button id="linux">Linux (demora)</button><button id="pick">Escolher modelo .gguf</button><button id="share">Compartilhar resultado</button>
+<div id="out" aria-live="polite"></div>
+<script>
+'use strict';
+var out = document.getElementById('out'), report = [];
+function line(name, state, detail) {
+  var r = document.createElement('div'); r.className = 'row';
+  var t = document.createElement('div'); t.className = state === 'ok' ? 'ok' : state === 'pulado' ? 'skip' : 'bad';
+  t.textContent = (state === 'ok' ? '✔ ' : state === 'pulado' ? '– ' : '✘ ') + name;
+  var d = document.createElement('div'); d.className = 'd'; d.textContent = detail;
+  r.append(t, d); out.appendChild(r); report.push(state.toUpperCase() + ' | ' + name + ' | ' + detail);
+}
+function must(c, m) { if (!c) throw new Error(typeof m === 'string' ? m : JSON.stringify(m).slice(0, 600)); }
+function Skip(why) { this.why = why; }
+var ONNX = 'CAgSBHF1aWw6nwEKFwoBWAoBVxICWFcaA211bCIGTWF0TXVsChUKAlhXCgFCEgFZGgRzb21hIgNBZGQSC3F1aWwtbWluaW1vKiMIAwgCEAFCAVdKGAAAgD8AAABAAABAQAAAgEAAAKBAAADAQCoRCAIQAUIBQkoIAAAAPwAAAL9aEwoBWBIOCgwIARIICgIIAQoCCANiEwoBWRIOCgwIARIICgIIAQoCCAJCBAoAEA0=';
+
+var tests = [
+  ['Aparelho', async function () {
+    var c = await Quil.capabilities(), p = await Quil.hardware.profile();
+    return 'Quil ' + c.sdk + ' · Android API ' + c.androidSdk + ' · ' + c.abis.join(', ') + ' · ' + p.soc.model + ' · ' + p.cpu.cores + ' núcleos · ' + Math.round(p.memory.totalBytes / 1073741824) + ' GB';
+  }],
+  ['Banco cifrado (SQLCipher)', async function () {
+    var db = await Quil.sql.open('diag-cifrado', { encrypted: true });
+    try {
+      await db.exec('CREATE TABLE IF NOT EXISTS t(v TEXT)'); await db.exec('DELETE FROM t'); await db.exec('INSERT INTO t VALUES (?)', ['ok']);
+      must((await db.get('SELECT v FROM t')).v === 'ok' && db.encrypted, 'leitura errada'); return 'gravou e leu';
+    } finally { await db.close(); }
+  }],
+  ['OCR (Tesseract)', async function () {
+    var c = document.createElement('canvas'); c.width = 700; c.height = 140;
+    var g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, 700, 140); g.fillStyle = '#000'; g.font = '56px sans-serif'; g.fillText('Total: 1234 peças', 30, 90);
+    await Quil.fs.writeFile('ocr.png', await new Promise(function (r) { c.toBlob(r, 'image/png'); }));
+    var r = await Quil.ocr.run('ocr.png'); var text = typeof r === 'string' ? r : r.text; must(/1234/.test(text), text); return text.trim();
+  }],
+  ['WebAssembly isolado', async function () {
+    var r = await Quil.wasm.script('return input * 2', 21); var v = r && r.result !== undefined ? r.result : r; must(v === 42, r); return '42';
+  }],
+  ['Shell: 4 processos isolados', async function () {
+    var r = await Promise.all([0, 1, 2, 3].map(function () { return Quil.shell.exec('id -u; sleep 1'); }));
+    var ids = r.map(function (x) { return x.stdout.trim(); }); must(new Set(ids).size === 4, ids); return 'UIDs ' + ids.join(', ');
+  }],
+  ['Shell: texto do comando escondido', async function () {
+    var p = await Quil.shell.spawn(': SEGREDO_DIAG_55; echo pronto; sleep 20; : fim');
+    await new Promise(function (r) { p.on('stdout', r); setTimeout(r, 5000); });
+    var r = await Quil.shell.exec('m=SEGREDO_; m=${m}DIAG_; for d in /proc/[0-9]*; do c=$(cat $d/cmdline 2>/dev/null | tr "\\0" " "); case "$c" in *"$m"*) echo VAZOU;; esac; done; echo fim');
+    await p.kill(); must(r.stdout.indexOf('VAZOU') < 0, 'outro processo leu o texto do comando'); return 'não legível';
+  }],
+  ['GPU: compute shader', async function () {
+    var data = new Uint32Array(20000); for (var i = 0; i < data.length; i++) data[i] = i;
+    var r = await Quil.compute.gpu.run({
+      shader: '#version 310 es\nlayout(local_size_x=64) in;\nlayout(std430,binding=0) buffer B{uint v[];};\nvoid main(){uint i=gl_GlobalInvocationID.x; if(i<uint(v.length())) v[i]=v[i]*3u+7u;}',
+      dispatch: [Math.ceil(data.length / 64), 1, 1], buffers: [{ binding: 0, data: data, read: true }]
+    });
+    var o = new Uint32Array(r.outputs[0].buffer, r.outputs[0].byteOffset, data.length);
+    must(o.every(function (v, k) { return v === k * 3 + 7; }), 'resultado errado'); return r.renderer;
+  }],
+  ['IA: modelo ONNX', async function () {
+    await Quil.fs.writeFile('minimo.onnx', Uint8Array.from(atob(ONNX), function (c) { return c.charCodeAt(0); }));
+    var m = await Quil.models.load('minimo.onnx');
+    try {
+      var o = await m.run({ X: { data: new Float32Array([1, 1, 1]), dims: [1, 3] } }); var y = Array.from(o.Y.data).join(' ');
+      must(y === '9.5 11.5', y); return y;
+    } finally { await m.close(); }
+  }],
+  ['IA: modelo de linguagem', async function () {
+    var info = await Quil.llm.info(); if (!info.supported) throw new Skip('processador sem suporte');
+    if (!info.models.length) throw new Skip('nenhum .gguf: use "Escolher modelo" e rode de novo');
+    var m = await Quil.llm.load(info.models[0].path, { contextSize: 512 });
+    try { var r = await m.generate({ prompt: 'The capital of France is', maxTokens: 16, temperature: 0 }); must(r.tokens > 0, r); return r.tokensPerSecond.toFixed(1) + ' tokens/s · ' + r.text.trim().slice(0, 80); }
+    finally { await m.close(); }
+  }]
+];
+
+async function run(name, fn) {
+  var t = performance.now();
+  try { var detail = await fn(); line(name, 'ok', detail + ' · ' + Math.round(performance.now() - t) + ' ms'); }
+  catch (e) { if (e instanceof Skip) line(name, 'pulado', e.why); else line(name, 'falhou', (e.code ? e.code + ': ' : '') + e.message); }
+}
+function busy(b) { ['all', 'linux'].forEach(function (id) { document.getElementById(id).disabled = b; }); }
+document.getElementById('all').onclick = async function () {
+  if (!window.Quil) return line('Quil', 'falhou', 'abra este arquivo no Quil');
+  busy(true); out.textContent = ''; report = [];
+  for (var i = 0; i < tests.length; i++) await run(tests[i][0], tests[i][1]);
+  line('Fim', 'ok', 'compartilhe o resultado'); busy(false);
+};
+document.getElementById('linux').onclick = async function () {
+  busy(true);
+  await run('Linux interno', async function () { var r = await Quil.linux.exec('uname -m; python3 -c "print(6*7)" 2>/dev/null || echo "(sem python)"'); must(r.ok, r); return r.stdout.trim().replace(/\n/g, ' · '); });
+  busy(false);
+};
+document.getElementById('pick').onclick = async function () {
+  try { var f = (await Quil.files.pick({}))[0]; if (!f) return; await Quil.fs.writeFile(f.name, await Quil.files.read(f)); line('Modelo importado', 'ok', f.name); }
+  catch (e) { line('Importar modelo', 'falhou', e.message); }
+};
+document.getElementById('share').onclick = async function () {
+  try { await Quil.share.text(report.join('\n') || 'sem resultados'); } catch (e) { line('Compartilhar', 'falhou', e.message); }
+};
+</script>
+</body>
+</html>

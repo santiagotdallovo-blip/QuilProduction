@@ -1,0 +1,10 @@
+{
+ "version": "4.13.0",
+ "essencialChars": 249418,
+ "zipSha256": "c88fd72761065525ae25a58de68f8c75f50088eb1b10755e55d56fa8f1c44a35",
+ "apk": {
+  "versionName": "4.13.0",
+  "versionCode": 65
+ },
+ "apiSha256": "d202aad20d0e2abdf6b56679a8a691fd043c03b0b5350c5ba72a79d02be22b9f"
+}

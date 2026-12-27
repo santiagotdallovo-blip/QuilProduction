@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rede local</title>
+<script type="quil+json">
+{
+  "id": "quil.exemplo.rede-local",
+  "name": "Rede local",
+  "version": "1.0.0",
+  "description": "Fala com um servidor da sua rede (http), testa o segundo plano e a janela flutuante.",
+  "permissions": ["network.local", "background", "overlay"]
+}
+</script>
+<style>
+  :root { color-scheme: dark; }
+  body { font: 15px/1.45 system-ui, sans-serif; margin: 0; padding: 16px; background: #10131b; color: #e6e8ef; min-height: 100vh; }
+  h1 { font-size: 20px; margin: 0 0 6px; }
+  input { font: inherit; width: 100%; box-sizing: border-box; padding: 12px; border-radius: 10px; border: 1px solid #3a4052; background: #0b0d12; color: inherit; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
+  button { font: inherit; padding: 12px 14px; border-radius: 10px; border: 1px solid #3a4052; background: #1a1e29; color: inherit; min-height: 48px; }
+  pre { white-space: pre-wrap; word-break: break-word; background: #0b0d12; padding: 12px; border-radius: 10px; font-size: 12.5px; }
+  small { color: #9aa3c0; }
+</style>
+</head>
+<body>
+<h1>Rede local</h1>
+<small>Sem "Internet": só a rede local. No emulador, 10.0.2.2 é o seu PC.</small>
+<p><input id="url" value="http://10.0.2.2:8099/ping" inputmode="url" aria-label="URL"></p>
+<div class="row">
+  <button id="bGet">Buscar</button>
+  <button id="bTests">Rodar testes</button>
+  <button id="bKeep">Segundo plano: ligar</button>
+  <button id="bKeepOff">desligar</button>
+</div>
+<div id="clock">tick: 0</div>
+<pre id="out">carregando…</pre>
+<script>
+(function () {
+  var out = document.getElementById('out');
+  function show(o) { out.textContent = JSON.stringify(o, null, 2); }
+  function tag(p) { return p.then(function (v) { return { ok: true, v: v }; }, function (e) { return { ok: false, code: e && e.code, e: String(e && e.message || e) }; }); }
+  function get(url, init) { return Quil.http.fetch(url, init).then(function (r) { return r.text().then(function (t) { return { status: r.status, body: t.slice(0, 200) }; }); }); }
+
+  // um relógio no JavaScript da página: prova se o app continua rodando em segundo plano
+  var ticks = 0;
+  setInterval(function () { ticks++; document.getElementById('clock').textContent = 'tick: ' + ticks; window.__ticks = ticks; }, 1000);
+
+  async function tests() {
+    var base = document.getElementById('url').value.replace(/\/ping.*$/, '');
+    var r = {};
+    r.lanGet = await tag(get(base + '/ping'));
+    r.lanPost = await tag(get(base + '/echo', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ oi: 1 }) }));
+    r.loopbackBlocked = await tag(get('http://127.0.0.1:8099/ping'));
+    r.localhostBlocked = await tag(get('http://localhost:8099/ping'));
+    r.publicHttpBlocked = await tag(get('http://example.com/'));
+    r.publicHttpsNeedsInternet = await tag(get('https://example.com/'));
+    r.permissions = await tag(Quil.permissions.list());
+    window.__lan = r; show(r); console.log('QUIL_LAN ' + JSON.stringify(r));
+    return r;
+  }
+  window.runLan = tests;
+  document.getElementById('bGet').onclick = async function () { show(await tag(get(document.getElementById('url').value))); };
+  document.getElementById('bTests').onclick = tests;
+  document.getElementById('bKeep').onclick = async function () { var r = await tag(Quil.background.keepAlive(true)); show(r); console.log('QUIL_KEEP ' + JSON.stringify(r)); };
+  document.getElementById('bKeepOff').onclick = async function () { var r = await tag(Quil.background.keepAlive(false)); show(r); console.log('QUIL_KEEP ' + JSON.stringify(r)); };
+  tests();
+})();
+</script>
+</body>
+</html>

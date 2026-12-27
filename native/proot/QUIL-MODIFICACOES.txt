@@ -1,0 +1,13 @@
+Modificações do Quil Production sobre o proot 5.1.107.105 do Termux (GPL-2.0-or-later)
+
+src/tracee/event.c
+  PTRACE_O_EXITKILL: se o proot morrer, o kernel mata todos os programas que ele acompanha, inclusive os que
+  saíram do grupo de processos com setsid(). Sem isso, a parada de emergência deixava um programa vivo.
+src/tracee/tracee.c
+  PROOT_MAX_TASKS: número máximo de processos e tarefas ao mesmo tempo; passou disso, o programa e os filhos são
+  encerrados, com um aviso na saída de erro.
+src/tracee/abi.h
+  O x32 (ABI_3) nunca é deduzido do registrador DS: o Android não tem esse ABI, e o Wine em modo wow64 faz chamadas
+  de 64 bits com DS = 0x2B. Os endereços eram cortados para 32 bits e nenhum programa de 32 bits achava arquivo algum.
+
+Compilação: python tools/linux-base/construir_proot.py  (só precisa do NDK; sem make, awk ou git)

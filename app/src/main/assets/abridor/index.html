@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Abridor do Quil</title>
+<style>
+:root { color-scheme: dark; --bg:#0c0e13; --card:#161a24; --line:#2a3040; --text:#edeff5; --dim:#a4abbd; --accent:#8b7cff; --bad:#ff8a8a; --ok:#7fe0b0; font-family: system-ui, sans-serif; }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); }
+body { display: flex; flex-direction: column; min-height: 100dvh; height: 100dvh; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+header { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-bottom: 1px solid var(--line); flex: none; flex-wrap: wrap; }
+header h1 { font-size: 1rem; margin: 0; flex: 1 1 8rem; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+main { flex: 1 1 auto; min-height: 0; overflow: auto; position: relative; }
+button, .button { font: inherit; color: var(--text); background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 8px 14px; min-height: 44px; min-width: 44px; cursor: pointer; touch-action: manipulation; }
+button.primary { background: var(--accent); border-color: var(--accent); color: #0c0e13; font-weight: 600; }
+button:focus-visible, input:focus-visible, [tabindex]:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+button:disabled { opacity: .5; }
+input, textarea { font: inherit; color: var(--text); background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 10px; min-height: 44px; }
+.pad { padding: 16px; max-width: 900px; margin: 0 auto; }
+.note { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; margin: 0 0 12px; line-height: 1.5; }
+.dim { color: var(--dim); } .bad { color: var(--bad); }
+pre { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font: .875rem/1.45 ui-monospace, monospace; tab-size: 4; }
+.console { height: 100%; display: flex; flex-direction: column; }
+.console .screen { flex: 1 1 auto; min-height: 0; overflow: auto; padding: 10px 12px; font: clamp(.72rem, 2.6vw, 1rem)/1.35 ui-monospace, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
+.console form { display: flex; gap: 8px; padding: 8px; border-top: 1px solid var(--line); }
+.console form input { flex: 1; min-width: 0; font-family: ui-monospace, monospace; }
+.files { list-style: none; margin: 0; padding: 0; }
+.files button { width: 100%; text-align: left; display: flex; gap: 10px; align-items: center; margin-bottom: 8px; overflow-wrap: anywhere; }
+.ico { flex: none; width: 24px; height: 24px; display: inline-block; } .ico svg { display: block; width: 100%; height: 100%; }
+.files small { margin-left: auto; color: var(--dim); white-space: nowrap; }
+.center { display: grid; place-items: center; width: 100%; height: 100%; padding: 8px; }
+.center img, .center video { max-width: 100%; max-height: 100%; object-fit: contain; }
+.scroll { overflow: auto; max-width: 100%; }
+table { border-collapse: collapse; font-size: .9rem; } td, th { border: 1px solid var(--line); padding: 6px 10px; text-align: left; max-width: 28rem; overflow-wrap: anywhere; vertical-align: top; } th { background: var(--card); position: sticky; top: 0; }
+.pc { height: 100%; display: flex; flex-direction: column; }
+.pc .monitor { flex: 1 1 auto; min-height: 0; display: grid; place-items: center; overflow: hidden; background: #000; touch-action: none; }
+.pc .monitor > div { transform-origin: center; }
+.pc .keys { flex: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(48px, 1fr)); gap: 4px; padding: 6px; border-top: 1px solid var(--line); max-height: 34dvh; overflow: auto; }
+.pc .keys button { padding: 4px; font-size: .8rem; } .pc .keys button[aria-pressed=true] { background: var(--accent); color: #0c0e13; }
+#tools { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+canvas.view3d { width: 100%; height: 100%; display: block; touch-action: none; }
+.bubble { border-radius: 14px; padding: 10px 12px; margin: 0 0 10px; background: var(--card); white-space: pre-wrap; overflow-wrap: anywhere; } .bubble.me { background: #2b2760; margin-left: 12%; }
+@media (prefers-reduced-motion: no-preference) { .files button { transition: background .15s; } }
+</style>
+</head>
+<body>
+<header id="bar"><button id="back" hidden aria-label="Voltar para a lista"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg></span></button><h1 id="title">…</h1><span id="tools"></span></header>
+<main id="main" tabindex="-1"><p class="pad dim">Abrindo…</p></main>
+<script type="module" src="/_quil/runtime/abridor/abridor.js"></script>
+</body>
+</html>

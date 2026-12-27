@@ -1,0 +1,4 @@
+#!/bin/sh
+export TERM=xterm-256color HOME=/root
+cd /root || exit 1
+exec /bin/bash -l

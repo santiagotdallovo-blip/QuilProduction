@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Laboratório de Shell</title>
+<script type="quil+json">
+{ "id": "com.quil.exemplo.shell-lab", "name": "Laboratório de Shell", "version": "1.0.1", "minQuil": "3.0.0",
+  "display": "immersive",
+  "description": "Filtra textos com sed, awk e sort num processo isolado (sem rede nem arquivos).", "permissions": ["shell.sandbox"] }
+</script>
+<script type="application/quil-dev+json">
+{
+ "appVersion": "1.0.1",
+ "changes": [
+  "botão Enviar feedback (Quil.feedback.open) e estas notas da versão, como o padrão da skill pede"
+ ],
+ "pending": [],
+ "limitations": [
+  "o shell isolado não enxerga arquivos de outros apps"
+ ],
+ "testsDone": [
+  "validador da skill sem erro nem aviso"
+ ],
+ "testsNotDone": [
+  "aparelho físico"
+ ],
+ "fixedIssues": []
+}
+</script>
+<script type="application/quil-limitations+json">
+{ "schemaVersion": 1, "items": [] }
+</script>
+<style>
+  :root { color-scheme: dark; } * { box-sizing: border-box; }
+  body { margin: 0; padding: 14px; background: #10131b; color: #e6e8ef; font: 15px/1.45 system-ui, sans-serif; }
+  textarea, input, select, button { font: inherit; width: 100%; border-radius: 12px; border: 1px solid #3a4052; background: #1a1e29; color: inherit; padding: 10px; margin-bottom: 8px; min-height: 48px; }
+  textarea { min-height: 120px; font-family: monospace; } pre { background: #0b0d12; padding: 10px; border-radius: 12px; white-space: pre-wrap; overflow-wrap: anywhere; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Laboratório de Shell</h1>
+  <button id="feedback-app" type="button">Enviar feedback</button>
+  <textarea id="in" aria-label="Texto de entrada">banana
+maçã
+banana
+uva
+maçã
+banana</textarea>
+  <select id="preset" aria-label="Exemplos">
+    <option value="sort | uniq -c | sort -rn">Contar repetidos</option>
+    <option value="awk '{ print NR \": \" $0 }'">Numerar linhas</option>
+    <option value="grep -i an">Filtrar linhas com "an"</option>
+    <option value="sha256sum">SHA-256 do texto</option>
+  </select>
+  <input id="cmd" aria-label="Comando" value="sort | uniq -c | sort -rn">
+  <button id="run">Executar</button>
+  <pre id="out" role="status"></pre>
+<script>
+(function () {
+  'use strict';
+  const $ = (id) => document.getElementById(id);
+  $('preset').onchange = () => { $('cmd').value = $('preset').value; };
+  $('run').onclick = async () => {
+    if (!window.Quil) { $('out').textContent = 'Abra no Quil Production.'; return; }
+    $('run').disabled = true;
+    try {
+      const r = await Quil.shell.exec($('cmd').value, { stdin: $('in').value + '\n', timeout: 10000 });
+      $('out').textContent = r.stdout + (r.stderr ? '\n[erros]\n' + r.stderr : '') + (r.timedOut ? '\n[tempo esgotado]' : '') + '\n(saída ' + r.exitCode + ')';
+    } catch (e) {
+      $('out').textContent = e.code === 'permission_denied' ? 'Permita "Comandos isolados" para usar.' : e.message;
+    } finally { $('run').disabled = false; }
+  };
+})();
+</script>
+</main>
+<script>
+// Feedback do app (Quil 4.4.0 ou mais novo): o Quil guarda a mensagem com a versão e os erros recentes; fora do Quil o botão some
+(function () {
+  var b = document.getElementById('feedback-app');
+  if (!b) return;
+  if (!window.Quil || !window.Quil.feedback) { b.hidden = true; return; }
+  b.onclick = function () {
+    Quil.feedback.open({ screen: 'inicio' }).catch(function (e) { b.textContent = 'Feedback indisponível (' + (e.code || e.message) + ')'; });
+  };
+})();
+</script>
+</body>
+</html>

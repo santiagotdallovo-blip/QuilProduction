@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Toques fora do Quil (touch.outside): só age enquanto roda um roteiro que o usuário iniciou no painel. Lê a janela apenas para achar o botão pelo
+     texto e para reconhecer senhas e telas proibidas; nada do que lê é entregue aos apps. As teclas só passam por aqui com a opção "botão Xbox abre
+     a Central fora do Quil" ligada (o serviço muda as próprias flags). -->
+<accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
+    android:accessibilityEventTypes="typeWindowStateChanged"
+    android:accessibilityFeedbackType="feedbackGeneric"
+    android:accessibilityFlags="flagReportViewIds|flagRetrieveInteractiveWindows"
+    android:canPerformGestures="true"
+    android:canRequestFilterKeyEvents="true"
+    android:canRetrieveWindowContent="true"
+    android:description="@string/touch_description"
+    android:notificationTimeout="100"
+    android:summary="@string/touch_summary" />

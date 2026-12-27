@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Contador simples</title>
+<style>
+  body { font: 18px system-ui, sans-serif; background: #10131b; color: #e6e8ef; display: grid; place-items: center; min-height: 100dvh; margin: 0; }
+  button { font: inherit; padding: 16px 28px; border-radius: 14px; border: 0; background: #8b7cff; color: #14102e; min-height: 48px; }
+  #n { font-size: 56px; margin: 12px 0; text-align: center; }
+</style>
+</head>
+<body>
+  <main>
+    <div id="n">0</div>
+    <button id="b">Somar</button>
+    <p id="msg"></p>
+  </main>
+  <script>
+    // Sem manifesto quil+json: roda sem NENHUMA permissão. O contador sobrevive ao fechar o app (localStorage isolado).
+    var n = Number(localStorage.getItem('n') || 0);
+    var el = document.getElementById('n'); el.textContent = n;
+    document.getElementById('b').onclick = function () { n++; localStorage.setItem('n', n); el.textContent = n; };
+    document.getElementById('msg').textContent = 'Quil: ' + (window.Quil ? 'v' + Quil.version : 'ausente');
+  </script>
+</body>
+</html>

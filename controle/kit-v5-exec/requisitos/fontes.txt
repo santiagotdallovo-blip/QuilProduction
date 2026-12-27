@@ -1,0 +1,24 @@
+09  •  Referências técnicas para conferência na implementação
+
+Usar a documentação da versão efetiva de cada dependência. Conferir mudanças desde esta análise.
+Controle e Home — https://developer.android.com/reference/android/view/KeyEvent#KEYCODE_HOME
+Entrada de controle — https://developer.android.com/games/sdk/game-controller/controller-input
+Tela imersiva — https://developer.android.com/develop/ui/views/layout/immersive
+Widgets — https://developer.android.com/develop/ui/views/appwidgets/host
+Notificações — https://developer.android.com/develop/ui/views/notifications/custom-notification
+Toque encoberto — https://developer.android.com/about/versions/12/behavior-changes-all
+Acessibilidade — https://developer.android.com/reference/android/accessibilityservice/AccessibilityService
+Distribuição Play — https://support.google.com/googleplay/android-developer/answer/10964491?hl=pt-BR
+Trabalho periódico — https://developer.android.com/develop/background-work/background-tasks/persistent/getting-started/define-work
+WebView e origens — https://developer.android.com/develop/ui/views/layout/webapps/load-local-content
+Contas e Drive — https://developer.android.com/identity/authorization
+OAuth — https://developers.google.com/identity/protocols/oauth2/policies
+ARCore — https://developers.google.com/ar/develop/java/enable-arcore
+Vulkan — https://developer.android.com/games/develop/vulkan/overview
+NNAPI — https://developer.android.com/ndk/guides/neuralnetworks/migration-guide
+QNN — https://onnxruntime.ai/docs/execution-providers/QNN-ExecutionProvider
+Páginas de memória — https://developer.android.com/guide/practices/page-sizes
+Execução de binários no Android — https://developer.android.com/about/versions/10/behavior-changes-10
+Emulação de sistemas — https://www.qemu.org/docs/master/system/introduction.html
+
+Retomar como referências conceituais o DroidScript, Dweb Browser, SoifGo, iappyxOS e Launcher, Mini App Runtime, AppFromAI, WebToApp, Nothing Playground, FinClip e trabalhos W3C MiniApps. Verificar licenças e versões antes de incorporar algo. Priorizar ideias transferíveis de ciclo de vida, registro de serviços, pontes nativas, experiência de criação e portabilidade. Evitar dependências que imponham outro formato, geração de APK ou framework obrigatório.
